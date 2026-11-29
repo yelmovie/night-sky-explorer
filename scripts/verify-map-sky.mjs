@@ -60,7 +60,8 @@ const overlaps = page => page.evaluate(() => {
 });
 const tidyCheck = async (page, tag) => { await page.waitForTimeout(260); for (const o of await overlaps(page)) problems.push(`${tag} overlap ${o}`); };
 
-for (const [width, height] of [[1280, 800], [1024, 768], [844, 390]]) {
+// SKIP_GRID=1이면 저장×화면 크기 표를 건너뛰고 조작 흐름만 본다(운영 주소는 느려서 둘로 나눠 돌린다).
+for (const [width, height] of process.env.SKIP_GRID ? [] : [[1280, 800], [1024, 768], [844, 390]]) {
   for (const name of ['fresh', 'mid', 'done']) {
     const { page, context, tag } = await open(name, { width, height });
     assert.equal(await page.locator('[data-direction]').count(), 0, tag + ' no direction pad');
