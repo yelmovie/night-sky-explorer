@@ -198,3 +198,8 @@ Google Flow 영상에는 계정 지역 설정상 필수인 작은 「Veo」 표�
 
 - `audio/voices/el-model-phase-scope.mp3`는 기존 달토끼 기록원 루미와 같은 `Aria – Bright & Youthful Korean` 음성(ID `O2KReOFLpoR65nz6C9Se`)으로 생성했다. ElevenLabs Creator 유료 플랜의 Eleven v4를 사용했다.
 - 화면 문구와 일치하는 한국어 전사, 음량, SHA-256과 [서비스 이용 조건](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)은 `docs/VOICE-LOCAL-20261123.json`에 기록했다.
+
+## 2026-11-30 지도 고도화 그림 (GPT 이미지)
+
+- `map-sky/medal-{0..5}.webp`(시설별 금빛 별 메달), `star-on`·`star-off`(별 3개), `badge-lock`·`badge-camera`, `orb`·`sparkle`·`moon-socket`, `ring`·`burst`·`meteor`·`attack`, `beam`·`plaque`: 2026-11-30 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬)로 이 프로젝트를 위해 생성한 투명 PNG 시트 4장(메달, 별·배지, 이펙트, 빛줄기·띠 틀)을 `scripts/slice-map-art.mjs`로 잘라 webp로 변환했다. 참고 그림은 이 프로젝트의 지도 캡처와 지도 시안이다. 원본 시트는 `asset-bank/map-sky-20261130/`(저장소 밖 보관).
+- 글자는 그림에 없다("완벽!"은 코드로 올린 글자). 실제 인물·상표·타사 캐릭터 없음.

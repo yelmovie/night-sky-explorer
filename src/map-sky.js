@@ -6,8 +6,11 @@ import { nodes, siteNodes, WORLD } from './world-path.js';
 
 // 깬 순서대로 이어지는 별자리: 관측소 1~5, 마지막에 중앙 코어. 코어를 복구하면 코어→1로 고리가 닫힌다.
 const CHAIN = [1, 2, 3, 4, 5, 0];
-// 점은 문 위 공중에 뜬다(세계 좌표). 선과 점이 같은 자리를 쓴다.
-export const pinPoint = id => { const [x, y] = nodes[siteNodes[id]]; return [x, y - 80]; };
+// 그림은 GPT로 만든 투명 webp(public/assets/map-sky, 출처 public/assets/CREDITS.md). CSS는 배치·움직임·빛만 맡는다.
+const ART = '/assets/map-sky/';
+const art = (name, cls = '') => `<img${cls ? ` class="${cls}"` : ''} src="${ART}${name}.webp" alt="" draggable="false">`;
+// 메달은 문 위 공중에 뜬다(세계 좌표). 빛줄기와 메달이 같은 자리를 쓴다.
+export const pinPoint = id => { const [x, y] = nodes[siteNodes[id]]; return [x, y - 110]; };
 const done = (state, id) => id ? !!state.evidence[id] : !!state.core.restored;
 
 /** 점 아래 별 3개: 관측 완료 · 지도 악당 격퇴(성취 카드) · 별 사진 복구(지도 복구 작업대). 코어는 별이 없다. */
@@ -23,18 +26,21 @@ export function constellationLinks(state) {
 /** 0 = 초저녁, 1 = 깊은 밤. 다섯 관측과 코어 복구가 같은 몫. */
 export const nightDepth = state => (CHAIN.filter(id => done(state, id)).length) / CHAIN.length;
 
-const starPath = 'M12 2.6l2.8 6.2 6.7.6-5.1 4.4 1.6 6.6L12 16.9l-6 3.5 1.6-6.6-5.1-4.4 6.7-.6z';
-export const starRow = count => `<span class="world-pin-stars" data-stars="${count}" aria-hidden="true">${[0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < count ? 'on' : ''}"><path d="${starPath}"/></svg>`).join('')}</span>`;
+export const starRow = count => `<span class="world-pin-stars" data-stars="${count}" aria-hidden="true">${[0, 1, 2].map(i => art(i < count ? 'star-on' : 'star-off')).join('')}</span>`;
+/** 시설마다 다른 금빛 별 메달. 잠긴 곳은 같은 메달을 어둡게 하고 자물쇠 배지를 얹는다. */
+export const medalMarkup = (id, locked) => `<span class="sky-medal">${art('medal-' + id)}${locked ? art('badge-lock', 'sky-lock') : ''}</span>`;
 
 /** 지도 층(세계 좌표) 안의 밤 덮개와 별자리 선. fresh는 방금 기록된 시설 id(연출용). */
 export function skyLayerMarkup(state, fresh = []) {
-  const p = id => pinPoint(id).join(' ');
-  const lines = constellationLinks(state).map(({ a, b, lit }) => {
-    const [x1, y1] = pinPoint(a), [x2, y2] = pinPoint(b), isNew = lit && (fresh.includes(a) || fresh.includes(b));
-    const mid = `<circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="5" class="sky-mid"/>`;
-    return `<g class="sky-link ${lit ? 'is-lit' : ''}${isNew ? ' is-new' : ''}" data-link="${a}-${b}"><path d="M${p(a)}L${p(b)}" pathLength="1" class="sky-glow"/><path d="M${p(a)}L${p(b)}" pathLength="1" class="sky-line"/>${lit ? mid : ''}</g>`;
+  const links = constellationLinks(state).map(({ a, b, lit }) => {
+    const isNew = lit && (fresh.includes(a) || fresh.includes(b));
+    // 방금 깬 쪽으로 빛줄기가 그어진다.
+    const [from, to] = fresh.includes(a) && !fresh.includes(b) ? [b, a] : [a, b];
+    const [x1, y1] = pinPoint(from), [x2, y2] = pinPoint(to), length = Math.hypot(x2 - x1, y2 - y1);
+    const knots = lit ? [25, 50, 75].map((at, i) => `<b class="sky-knot" style="left:${at}%;--i:${i}">${art('orb')}</b>`).join('') : '';
+    return `<i class="sky-link ${lit ? 'is-lit' : ''}${isNew ? ' is-new' : ''}" data-link="${a}-${b}" style="left:${x1 / WORLD.width * 100}%;top:${y1 / WORLD.height * 100}%;width:${length / WORLD.width * 100}%;--angle:${Math.atan2(y2 - y1, x2 - x1)}rad"><span class="sky-beam"></span>${knots}</i>`;
   }).join('');
-  return `<div class="sky-veil" aria-hidden="true"></div><svg class="sky-lines" viewBox="0 0 ${WORLD.width} ${WORLD.height}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
+  return `<div class="sky-veil" aria-hidden="true"></div><div class="sky-links" aria-hidden="true">${links}</div>`;
 }
 
 /** 위쪽 달 모양 띠: 2장에서 실제로 관측해 담은 날의 달만 그 모양(관측 모형 그대로)으로, 나머지는 빈 동그라미. */
@@ -43,7 +49,7 @@ export function moonBandMarkup(state) {
   const count = discoveryDays.filter(day => seen.includes(day)).length;
   return `<div class="sky-band map-label" role="img" aria-label="달 모양 관측 기록 ${count}/${discoveryDays.length}">${discoveryDays.map(day => seen.includes(day)
     ? `<span class="sky-moon is-seen" title="${day}일째 달">${observedMoonSVG(day)}</span>`
-    : `<span class="sky-moon" title="${day}일째 · 아직 관측 전"></span>`).join('')}</div>`;
+    : `<span class="sky-moon" title="${day}일째 · 아직 관측 전">${art('moon-socket')}</span>`).join('')}</div>`;
 }
 
 const RING = 1300, ZONE = [0.85, 1.3];
@@ -62,7 +68,7 @@ export function mountSky(root, { state, fresh = [], reduced, blocked, tone = () 
   if (!reduced() && before !== depth) later(() => veil?.style.setProperty('--night', String(depth)), 900);
   for (const id of fresh) root.querySelector(`.world-pin[data-site="${id}"]`)?.classList.add('just-lit');
 
-  const meteor = doc.createElement('span'); meteor.className = 'sky-meteor'; meteor.setAttribute('aria-hidden', 'true'); viewport.append(meteor);
+  const meteor = doc.createElement('span'); meteor.className = 'sky-meteor'; meteor.setAttribute('aria-hidden', 'true'); meteor.innerHTML = art('meteor'); viewport.append(meteor);
   function shoot() {
     later(shoot, 9000 + Math.random() * 7000);
     if (reduced() || blocked()) return;
@@ -70,6 +76,27 @@ export function mountSky(root, { state, fresh = [], reduced, blocked, tone = () 
     meteor.classList.remove('go'); void meteor.offsetWidth; meteor.classList.add('go');
   }
   later(shoot, 2500 + Math.random() * 3000);
+
+  // 겹침 정리(말풍선 > 공격 칸 > 메달 > 별·대화 아이콘): 낮은 쪽이 잠깐 비킨다.
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const boxes = selector => [...viewport.querySelectorAll(selector)].filter(el => el.checkVisibility?.({ visibilityProperty: true }) ?? !el.hidden).map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+  const companion = root.querySelector('#map-companion');
+  let tidiedAt = -Infinity;
+  function tidy(time) {
+    if (time - tidiedAt < 120) return; tidiedAt = time;
+    const speech = boxes('.map-encounter-say, .map-encounter-clear'), foes = boxes('.map-encounter-meter, .map-encounter-body'), medals = [];
+    for (const pin of root.querySelectorAll('.world-pin[data-site]')) {
+      const medal = pin.querySelector('.sky-medal').getBoundingClientRect(), stars = pin.querySelector('.world-pin-stars');
+      const away = speech.some(s => hit(medal, s)) || foes.some(f => hit(medal, f));
+      pin.toggleAttribute('data-sky-yield', away);
+      if (!away && !pin.hasAttribute('data-map-label-covered')) medals.push(pin.getBoundingClientRect());
+      if (stars) { const box = stars.getBoundingClientRect(); stars.toggleAttribute('data-sky-yield', speech.concat(foes).some(o => hit(box, o))); }
+    }
+    // 고정 HUD(달 띠·위쪽 버튼) 밑으로 들어간 악당의 공격 칸은 숨긴다.
+    const hud = [...doc.querySelectorAll('#world .sky-band, .floating-controls button, #world .map-repair > summary')].map(el => el.getBoundingClientRect()).filter(r => r.width);
+    for (const meter of viewport.querySelectorAll('.map-encounter-meter')) { const box = meter.getBoundingClientRect(); meter.toggleAttribute('data-sky-yield', !!box.width && hud.some(h => hit(box, h))); }
+    if (companion) { const box = companion.getBoundingClientRect(); companion.toggleAttribute('data-sky-yield', speech.concat(foes, medals).some(o => hit(box, o))); }
+  }
 
   let starKey = '', attack = null, ring = null, ringScale = 2, shownAt = 0;
   function syncStars() {
@@ -81,7 +108,7 @@ export function mountSky(root, { state, fresh = [], reduced, blocked, tone = () 
     }
   }
   function frame(time) {
-    syncStars();
+    syncStars(); tidy(time);
     if (!attack?.isConnected) { attack = doc.querySelector('.map-encounter-attack'); ring = null; }
     if (!attack) return;
     if (!ring || !attack.contains(ring)) { ring = doc.createElement('span'); ring.className = 'sky-timing'; ring.setAttribute('aria-hidden', 'true'); attack.append(ring); }
@@ -90,7 +117,7 @@ export function mountSky(root, { state, fresh = [], reduced, blocked, tone = () 
     shownAt ||= time; ring.hidden = false;
     const phase = ((time - shownAt) % RING) / RING;
     ringScale = 2.3 - 1.5 * phase;
-    ring.style.transform = `scale(${ringScale.toFixed(3)})`;
+    ring.style.transform = `scale(${ringScale.toFixed(3)}) rotate(${(phase * 90).toFixed(1)}deg)`;
     ring.style.opacity = String(Math.min(1, phase * 4, (1 - phase) * 6));
     ring.classList.toggle('is-zone', ringScale >= ZONE[0] && ringScale <= ZONE[1]);
   }
@@ -101,8 +128,8 @@ export function mountSky(root, { state, fresh = [], reduced, blocked, tone = () 
     if (!box) return false;
     const burst = doc.createElement('span'); burst.className = 'sky-perfect'; burst.setAttribute('aria-hidden', 'true');
     burst.style.left = `${box.left + box.width / 2 - view.left}px`; burst.style.top = `${box.top + box.height / 2 - view.top}px`;
-    burst.innerHTML = '<b>완벽!</b>' + Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join('');
-    viewport.append(burst); later(() => burst.remove(), 1000);
+    burst.innerHTML = `${art('burst', 'sky-flare')}<b>완벽!</b>` + Array.from({ length: 6 }, (_, i) => `<i style="--a:${i * 60 + 20}deg">${art('sparkle')}</i>`).join('');
+    viewport.append(burst); later(() => burst.remove(), 1300);
     live.textContent = '완벽한 타이밍!';
     tone('openSparkle');
     return true;

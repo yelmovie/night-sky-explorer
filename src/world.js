@@ -5,7 +5,7 @@ import { encounterLook,encounterStage,loadEncounterActor,drawEncounterActor } fr
 import { rewardCardDue,rewardCardPending } from './map-reward-cards.js';
 import { drawMapSprite } from './map-sprite.js';
 import {assistMapStep,mapKeyDirection} from './map-controls.js';
-import { pinPoint,siteStars,starRow,skyLayerMarkup,moonBandMarkup,mountSky } from './map-sky.js';
+import { pinPoint,siteStars,starRow,medalMarkup,skyLayerMarkup,moonBandMarkup,mountSky } from './map-sky.js';
 import { chapters } from './data.js';
 import { stageOpen,completedCount } from './state.js';
 import { imageFor,icon } from './ui.js';
@@ -15,14 +15,14 @@ const sites = [{ id: 0, place: '중앙 코어', icon: 'spark' }, ...chapters];
 const chatIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 3-2Z"/><path d="M7 10h1m3 0h1m3 0h1"/></svg>';
 const siteOpen = (state, id) => id ? stageOpen(state, id) : completedCount(state) === chapters.length || state.settings.adminUnlock;
 
-function sitePin(state, { id, place, icon: symbol }, next) {
+function sitePin(state, { id, place }, next) {
   const [x, y] = pinPoint(id);
   const open = siteOpen(state, id);
   const done = id ? !!state.evidence[id] : state.core.restored;
   const style = done ? 'done' : !open ? 'locked' : id === next ? 'current' : '';
   const label = open ? done ? '관측 완료' : '열림' : '잠김', stars = siteStars(state, id);
   return `<button type="button" class="world-pin ${style}" data-site="${id}" style="left:${x / WORLD.width * 100}%;top:${y / WORLD.height * 100}%" aria-label="${place} · ${label}${id && open ? ` · 별 ${stars}개` : ''}">
-    <span class="world-pin-icon">${icon(open ? symbol : 'lock', 22)}${done ? `<span class="world-pin-check">${icon('check', 12)}</span>` : ''}</span>
+    ${medalMarkup(id, !open)}
     <span class="world-pin-name" aria-hidden="true">${place}</span>
     ${id && open ? starRow(stars) : ''}
   </button>`;

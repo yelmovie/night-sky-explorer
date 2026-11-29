@@ -39,15 +39,40 @@ const covered = page => page.evaluate(() => [...document.querySelectorAll('#worl
   return el.matches('.sky-band') ? false : !(top && (el === top || el.contains(top)));
 }).map(el => el.getAttribute('aria-label') || el.className));
 
+// 12-3 겹침 검사: 말풍선·공격 칸·메달·별·대화 아이콘·HUD의 사각형이 서로 겹치면 안 된다(비킨 요소는 제외).
+const overlaps = page => page.evaluate(() => {
+  const away = ':not([data-sky-yield]):not([data-map-label-covered])';
+  const groups = {
+    speech: '.map-encounter-say, .map-encounter-clear', meter: '.map-encounter-meter',
+    medal: `#world .world-pin${away} .sky-medal`, stars: `#world .world-pin${away} .world-pin-stars:not([data-sky-yield])`,
+    chat: `#map-companion${away}`, hud: '.floating-controls button, #world .sky-band, #next-destination, .world-map-tools button, .map-repair summary',
+  };
+  const items = Object.entries(groups).flatMap(([kind, selector]) => [...document.querySelectorAll(selector)].filter(el => (el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true)).map(el => ({ kind, el, r: el.getBoundingClientRect() })))
+    .filter(({ r }) => r.width > 2 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight);
+  const found = [];
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    const a = items[i], b = items[j];
+    if (a.el.contains(b.el) || b.el.contains(a.el) || a.el.closest('.world-pin') && a.el.closest('.world-pin') === b.el.closest('.world-pin')) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w > 4 && h > 4) found.push(`${a.kind}(${a.el.getAttribute('aria-label') || a.el.className})×${b.kind}(${b.el.getAttribute('aria-label') || b.el.className}) ${Math.round(w)}x${Math.round(h)}`);
+  }
+  return found;
+});
+const tidyCheck = async (page, tag) => { await page.waitForTimeout(260); for (const o of await overlaps(page)) problems.push(`${tag} overlap ${o}`); };
+
 for (const [width, height] of [[1280, 800], [1024, 768], [844, 390]]) {
   for (const name of ['fresh', 'mid', 'done']) {
     const { page, context, tag } = await open(name, { width, height });
     assert.equal(await page.locator('[data-direction]').count(), 0, tag + ' no direction pad');
     assert.equal(await page.locator('#world .world-pin').count(), 6, tag);
-    const lit = await page.locator('.sky-link.is-lit').count(), seen = await page.locator('.sky-moon.is-seen').count(), stars = await page.locator('.world-pin-stars svg.on').count();
+    const lit = await page.locator('.sky-link.is-lit').count(), seen = await page.locator('.sky-moon.is-seen').count(), stars = await page.locator('.world-pin-stars img[src*="star-on"]').count();
     const expect = { fresh: [0, 0, 0], mid: [1, 6, 2], done: [6, 6, 15] }[name];
     assert.deepEqual([lit, seen, stars], expect, `${tag} lines/moons/stars`);
     const bad = await covered(page); if (bad.length) problems.push(`${tag} covered ${bad.join(', ')}`);
+    await tidyCheck(page, tag);
+    await page.locator('[data-world-overview]').click(); await tidyCheck(page, tag + ' overview');
+    if (width === 1280) await shot(page, `${name}-overview`);
+    await page.locator('[data-world-overview]').click();
     if (width !== 1024) await shot(page, `${name}-${width}`);
     log(`${tag}: ${lit} lines, ${seen} moons, ${stars} stars, nothing covered`);
     await context.close();
@@ -79,21 +104,23 @@ for (const [width, height] of [[1280, 800], [1024, 768], [844, 390]]) {
   await page.keyboard.down('ArrowRight'); await page.keyboard.up('ArrowRight');
   await page.waitForTimeout(300);
   await shot(page, 'villain-ring');
+  await tidyCheck(page, tag + ' villain bubble');
   for (let n = 1; n <= 3; n++) {
     if (n === 1) await page.evaluate(() => new Promise(done => { const t = () => { if (document.querySelector('.sky-timing.is-zone')) { document.querySelector('.map-encounter-attack').click(); done(); } else requestAnimationFrame(t); }; t(); }));
     else { await page.waitForTimeout(450); await page.locator('.map-encounter-attack').click(); }
-    if (n === 1) { await page.locator('.sky-perfect b').waitFor({ timeout: 2000 }); await page.waitForTimeout(280); await shot(page, 'villain-perfect'); }
+    if (n === 1) { await page.locator('.sky-perfect b').waitFor({ timeout: 2000 }); await page.waitForTimeout(280); await shot(page, 'villain-perfect'); await tidyCheck(page, tag + ' villain hit'); }
   }
   const hits = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).mapHits, SAVE_KEY);
   assert.equal(hits['1'], 3, tag + ' three presses defeat');
   await page.locator('.rc-take').waitFor({ timeout: 15000 });
   await shot(page, 'card');
   await page.locator('.rc-take').click();
-  await page.waitForFunction(() => document.querySelectorAll('.world-pin[data-site="1"] .world-pin-stars svg.on').length === 2, null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelectorAll('.world-pin[data-site="1"] .world-pin-stars img[src*="star-on"]').length === 2, null, { timeout: 8000 });
   assert.ok(await page.locator('#world').count(), 'still on map');
   log(`${tag}: perfect burst, 3-hit defeat, card, star row 2`);
   // 타이밍을 일부러 놓쳐도 3번이면 격퇴(2번 악당).
-  await page.locator('#world .world-pin[data-site="2"]').click();
+  await page.waitForFunction(() => !document.querySelector('#app').inert, null, { timeout: 8000 }); await page.waitForTimeout(400);
+  await page.locator('#world .world-pin[data-site="2"]').evaluate(el => el.click());
   await page.locator('.map-encounter-attack:not([hidden])').waitFor({ timeout: 15000 });
   await page.keyboard.down('ArrowLeft'); await page.keyboard.up('ArrowLeft');
   for (let n = 1; n <= 3; n++) { await page.waitForFunction(() => document.querySelector('.sky-timing') && !document.querySelector('.sky-timing.is-zone')); await page.locator('.map-encounter-attack').click(); await page.waitForTimeout(420); }
