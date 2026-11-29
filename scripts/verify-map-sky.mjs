@@ -1,0 +1,118 @@
+// 2학기 지도 고도화(2026-11-30) 헤드리스 검증: 저장 3상태 × 화면 크기, 별자리 점 탭 이동·입장, 악당 3타(타이밍 원), 카드, 404·콘솔.
+// PLAYWRIGHT_MODULE, BROWSER_EXECUTABLE, TEST_URL(기본 http://127.0.0.1:4183), OUT(스크린샷 폴더)
+import { pathToFileURL } from 'node:url';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { freshState, SAVE_KEY } from '../src/state.js';
+import { completedState } from './shot-fixture.mjs';
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const base = process.env.TEST_URL || 'http://127.0.0.1:4183', out = process.env.OUT || '.tmp/map-upgrade-20261130';
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ready = s => Object.assign(s, { started: true, intro: true, introFilm: true, scene: 'map', resume: 'map' });
+const saves = {
+  fresh: () => ready(freshState()),
+  mid: () => ready(completedState(2)),
+  done: () => { const s = ready(completedState(5)); s.core = { connections: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, angle: 180, restored: true, reportSeen: true }; s.mapHits = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 }; s.mapRepairs = [0, 1, 2, 3, 4]; return s; },
+};
+const problems = [], audio = new Set(), log = m => console.log('PASS: ' + m);
+async function open(name, { width = 1280, height = 800, reduced = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  const page = await context.newPage(), tag = `${name}@${width}x${height}${reduced ? '-rm' : ''}`;
+  page.on('pageerror', e => problems.push(`${tag} pageerror ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error') problems.push(`${tag} console ${m.text()}`); });
+  page.on('response', r => { if (r.status() >= 400) problems.push(`${tag} ${r.status()} ${r.url()}`); if (/\.(mp3|m4a|ogg)$/.test(r.url())) audio.add(r.url().replace(base, '')); });
+  const state = saves[name](); state.settings.muted = false;
+  await page.addInitScript(([key, value]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(key, value); sessionStorage.setItem('seeded', '1'); } }, [SAVE_KEY, JSON.stringify(state)]);
+  await page.goto(base + '/');
+  await page.locator('#world').waitFor();
+  await page.waitForFunction(() => !document.querySelector('#world-loading'), null, { timeout: 20000 });
+  await page.waitForTimeout(700);
+  return { page, context, tag };
+}
+const shot = (page, file) => page.screenshot({ path: `${out}/${file}.png` });
+// 겹침·잘림: 점·버튼이 화면 안에 있고 가장 위에 보이는지(덮인 이름표 가드 제외).
+const covered = page => page.evaluate(() => [...document.querySelectorAll('#world .world-pin, .floating-controls button, #next-destination, .sky-band')].filter(el => {
+  const r = el.getBoundingClientRect(); if (!r.width || el.hasAttribute('data-map-label-covered') || getComputedStyle(el).opacity === '0') return false;
+  if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return false;
+  const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)), top = document.elementFromPoint(x, y);
+  return el.matches('.sky-band') ? false : !(top && (el === top || el.contains(top)));
+}).map(el => el.getAttribute('aria-label') || el.className));
+
+for (const [width, height] of [[1280, 800], [1024, 768], [844, 390]]) {
+  for (const name of ['fresh', 'mid', 'done']) {
+    const { page, context, tag } = await open(name, { width, height });
+    assert.equal(await page.locator('[data-direction]').count(), 0, tag + ' no direction pad');
+    assert.equal(await page.locator('#world .world-pin').count(), 6, tag);
+    const lit = await page.locator('.sky-link.is-lit').count(), seen = await page.locator('.sky-moon.is-seen').count(), stars = await page.locator('.world-pin-stars svg.on').count();
+    const expect = { fresh: [0, 0, 0], mid: [1, 6, 2], done: [6, 6, 15] }[name];
+    assert.deepEqual([lit, seen, stars], expect, `${tag} lines/moons/stars`);
+    const bad = await covered(page); if (bad.length) problems.push(`${tag} covered ${bad.join(', ')}`);
+    if (width !== 1024) await shot(page, `${name}-${width}`);
+    log(`${tag}: ${lit} lines, ${seen} moons, ${stars} stars, nothing covered`);
+    await context.close();
+  }
+}
+
+// 새로 시작: 현재 점(달 관측대) 탭 → 자동 걷기 → 입장.
+{
+  const { page, context, tag } = await open('fresh');
+  await page.locator('#world .world-pin[data-site="2"]').click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#world').count(), 1, 'locked pin keeps map');
+  await page.locator('#world .world-pin[data-site="1"]').click();
+  await page.waitForTimeout(400);
+  await page.locator('#world .world-pin[data-site="3"]').click({ force: true }); // 이동 중 다른(잠긴) 점 탭
+  await page.locator('#world .world-pin[data-site="1"]').click();
+  await page.waitForFunction(() => !document.querySelector('#world'), null, { timeout: 15000 });
+  const scene = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).scene, SAVE_KEY);
+  assert.equal(scene, 's1a', tag + ' tap walks in');
+  log(`${tag}: star tap walks and enters ${scene}`);
+  await context.close();
+}
+
+// 중간 저장: 1번 악당에게 다가가 타이밍 원으로 "완벽" → 3번 만에 격퇴 → 카드 → 별 2개.
+{
+  const { page, context, tag } = await open('mid');
+  await page.locator('#world .world-pin[data-site="1"]').click();
+  await page.locator('.map-encounter-attack:not([hidden])').waitFor({ timeout: 15000 });
+  await page.keyboard.down('ArrowRight'); await page.keyboard.up('ArrowRight');
+  await page.waitForTimeout(300);
+  await shot(page, 'villain-ring');
+  for (let n = 1; n <= 3; n++) {
+    if (n === 1) await page.evaluate(() => new Promise(done => { const t = () => { if (document.querySelector('.sky-timing.is-zone')) { document.querySelector('.map-encounter-attack').click(); done(); } else requestAnimationFrame(t); }; t(); }));
+    else { await page.waitForTimeout(450); await page.locator('.map-encounter-attack').click(); }
+    if (n === 1) { await page.locator('.sky-perfect b').waitFor({ timeout: 2000 }); await page.waitForTimeout(280); await shot(page, 'villain-perfect'); }
+  }
+  const hits = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).mapHits, SAVE_KEY);
+  assert.equal(hits['1'], 3, tag + ' three presses defeat');
+  await page.locator('.rc-take').waitFor({ timeout: 15000 });
+  await shot(page, 'card');
+  await page.locator('.rc-take').click();
+  await page.waitForFunction(() => document.querySelectorAll('.world-pin[data-site="1"] .world-pin-stars svg.on').length === 2, null, { timeout: 8000 });
+  assert.ok(await page.locator('#world').count(), 'still on map');
+  log(`${tag}: perfect burst, 3-hit defeat, card, star row 2`);
+  // 타이밍을 일부러 놓쳐도 3번이면 격퇴(2번 악당).
+  await page.locator('#world .world-pin[data-site="2"]').click();
+  await page.locator('.map-encounter-attack:not([hidden])').waitFor({ timeout: 15000 });
+  await page.keyboard.down('ArrowLeft'); await page.keyboard.up('ArrowLeft');
+  for (let n = 1; n <= 3; n++) { await page.waitForFunction(() => document.querySelector('.sky-timing') && !document.querySelector('.sky-timing.is-zone')); await page.locator('.map-encounter-attack').click(); await page.waitForTimeout(420); }
+  assert.equal((await page.evaluate(k => JSON.parse(localStorage.getItem(k)).mapHits, SAVE_KEY))['2'], 3, 'missed timing still defeats');
+  log(`${tag}: missed timing still defeats in 3`);
+  await context.close();
+}
+
+// 동작 줄이기: 원 없이도 3번에 격퇴, 점 탭은 바로 입장.
+{
+  const { page, context, tag } = await open('mid', { reduced: true });
+  await page.locator('#world .world-pin[data-site="3"]').evaluate(el => el.click());
+  await page.waitForFunction(() => !document.querySelector('#world'), null, { timeout: 8000 });
+  assert.match(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).scene, SAVE_KEY), /^s3[ab]$/);
+  log(`${tag}: reduced motion enters at once`);
+  await context.close();
+}
+
+console.log('AUDIO ' + [...audio].sort().join(' '));
+await browser.close();
+if (problems.length) { console.log('PROBLEMS\n' + problems.join('\n')); process.exit(1); }
+console.log('ALL OK');

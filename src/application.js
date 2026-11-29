@@ -475,7 +475,7 @@ function render() {
   const failure = screenFailure?.scene === state.scene ? screenFailure.kind : null;
   const waiting = needsCode || failure;
   const scene = state.scene, signal = events.signal;
-  app.innerHTML = (waiting ? controls() + screenLoading(map, failure) : learning ? observationScreen.learningView(state, controls()) : controls() + (scene === 'home' ? home() : map ? mapScreen.worldMarkup(state) : scene === 'core' ? coreView() : resultsView())) + '<dialog id="dialog" aria-labelledby="dialog-title"></dialog>';
+  app.innerHTML = (waiting ? controls() + screenLoading(map, failure) : learning ? observationScreen.learningView(state, controls()) : controls() + (scene === 'home' ? home() : map ? mapScreen.worldMarkup(state, studentSnapshot ? [] : pendingRestoration) : scene === 'core' ? coreView() : resultsView())) + '<dialog id="dialog" aria-labelledby="dialog-title"></dialog>';
   const certificate=app.querySelector('#starlight-certificate');if(certificate)mountCertificateWax(certificate,{label:'별빛 관측\n탐구 인증',reduced:reduced(),onImpact:()=>sound.mapCue('heavy')});
   on($('#dialog'), 'cancel', event => { event.preventDefault(); closeModal(); });
   bindActions(app);

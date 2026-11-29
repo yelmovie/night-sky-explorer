@@ -4,33 +4,35 @@ import { mountMapEncounters } from './map-encounters.js';
 import { encounterLook,encounterStage,loadEncounterActor,drawEncounterActor } from './map-encounter-theme.js';
 import { rewardCardDue,rewardCardPending } from './map-reward-cards.js';
 import { drawMapSprite } from './map-sprite.js';
-import {bindDirectionPad,assistMapStep,mapKeyDirection,MAP_VECTORS} from './map-controls.js';
+import {assistMapStep,mapKeyDirection} from './map-controls.js';
+import { pinPoint,siteStars,starRow,skyLayerMarkup,moonBandMarkup,mountSky } from './map-sky.js';
 import { chapters } from './data.js';
 import { stageOpen,completedCount } from './state.js';
 import { imageFor,icon } from './ui.js';
 import { WORLD, nodes, edges, siteNodes, routeBetween, nearestNode, nearestEdgePoint, returnPosition, doorAt } from './world-path.js';
 export { WORLD, nodes, edges, siteNodes, routeBetween } from './world-path.js';
 const sites = [{ id: 0, place: '중앙 코어', icon: 'spark' }, ...chapters];
-const directions = { up: ['위로', -90], left: ['왼쪽으로', 180], down: ['아래로', 90], right: ['오른쪽으로', 0] };
 const chatIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 3-2Z"/><path d="M7 10h1m3 0h1m3 0h1"/></svg>';
 const siteOpen = (state, id) => id ? stageOpen(state, id) : completedCount(state) === chapters.length || state.settings.adminUnlock;
 
 function sitePin(state, { id, place, icon: symbol }, next) {
-  const [x, y] = nodes[siteNodes[id]];
+  const [x, y] = pinPoint(id);
   const open = siteOpen(state, id);
   const done = id ? !!state.evidence[id] : state.core.restored;
   const style = done ? 'done' : !open ? 'locked' : id === next ? 'current' : '';
-  const label = open ? done ? '관측 완료' : '열림' : '잠김';
-  return `<button type="button" class="world-pin ${style}" data-site="${id}" style="left:${x / WORLD.width * 100}%;top:${(y - 64) / WORLD.height * 100}%" aria-label="${place} · ${label}">
+  const label = open ? done ? '관측 완료' : '열림' : '잠김', stars = siteStars(state, id);
+  return `<button type="button" class="world-pin ${style}" data-site="${id}" style="left:${x / WORLD.width * 100}%;top:${y / WORLD.height * 100}%" aria-label="${place} · ${label}${id && open ? ` · 별 ${stars}개` : ''}">
     <span class="world-pin-icon">${icon(open ? symbol : 'lock', 22)}${done ? `<span class="world-pin-check">${icon('check', 12)}</span>` : ''}</span>
     <span class="world-pin-name" aria-hidden="true">${place}</span>
+    ${id && open ? starRow(stars) : ''}
   </button>`;
 }
 
-export function worldMarkup(state) {
+export function worldMarkup(state, fresh = []) {
   const next = chapters.find(chapter => !state.evidence[chapter.id])?.id ?? 0;
   const destination = state.core.restored ? '중앙 코어 보기' : `${sites[next].place}로 가기`;
-  return `<main class="world-screen" id="world" tabindex="0" aria-label="별빛 연구소 지도. 건물을 누르면 걸어가고, 방향키나 WASD로도 움직일 수 있어.">
+  return `<main class="world-screen" id="world" tabindex="0" aria-label="별빛 연구소 지도. 별 모양 점을 누르면 걸어가고, 방향키나 WASD로도 움직일 수 있어.">
+    ${moonBandMarkup(state)}
     <div class="activity-action">
       <button type="button" class="btn primary${state.settings.reducedMotion || state.core.restored ? '' : ' map-next-cue'}" id="next-destination" data-site="${next}"><span>${destination}</span>${icon('arrow')}</button>
       <div class="world-map-tools" role="group" aria-label="지도 보기">
@@ -41,13 +43,11 @@ export function worldMarkup(state) {
     <div class="world-viewport">
       <div class="world-layer" id="world-layer">
         <img class="world-terrain" src="${imageFor('world')}" alt="숲길과 계단으로 연결된 다섯 연구 시설과 중앙 돔"/>
+        ${skyLayerMarkup(state, fresh)}
         <canvas id="world-canvas" width="1672" height="941" aria-label="학생 연구원과 길을 따라오는 달토끼" role="img"></canvas>
         ${sites.map(site => sitePin(state, site, next)).join('')}
         <button type="button" class="map-companion" id="map-companion" aria-label="달토끼에게 다음 목표 묻기" aria-haspopup="dialog">${chatIcon}</button>
       </div>
-    </div>
-    <div class="world-controls" role="group" aria-label="이동 방향판">
-      ${Object.entries(directions).map(([dir, [label, angle]]) => `<button type="button" class="btn chip" data-direction="${dir}" style="--map-arrow-angle:${angle}deg" aria-label="지도 ${label}">${icon('arrow')}</button>`).join('')}
     </div>
     <div id="world-loading" class="world-loading" role="status">숲길을 준비하고 있어…</div>
   </main>`;
@@ -72,6 +72,7 @@ function paintRoute(ctx, player, route) {
 export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,save,tone,say,onMapHits,onStep,lastSite=null,restoredSites=[]}){const canvas=root.querySelector('#world-canvas'),ctx=canvas.getContext('2d'),layer=root.querySelector('#world-layer'),companion=root.querySelector('#map-companion');let stop=false,raf,route=[],dest=null,keys=new Set(),heldCodes=new Set(),pointerDirections=new Set(),last=0,frame=0,wasPaused=false,lastStep=-Infinity;const start=returnPosition(lastSite);let player={...start,dir:0},trail=[{...player}],rabbit={...player,x:player.x-45,y:player.y+25},images={},atlas={},assetRevision=0,lastPaintKey='',lastTransform='',lastScale=0;
   const motionQuery=matchMedia('(prefers-reduced-motion: reduce)'), stillFrames=()=>state.settings.reducedMotion||motionQuery.matches;
   const reduced=stillFrames(), reveal=buildingReveal(reduced,restoredSites);
+  const sky=mountSky(root,{state,fresh:restoredSites,reduced:stillFrames,blocked:()=>blocked(),tone:kind=>tone?.(kind)});
   const nextButton=root.querySelector('#next-destination'), nextText=nextButton.querySelector('span'), nextLabel=nextText.textContent;
   const events=new AbortController(),on=(el,type,fn)=>el?.addEventListener(type,fn,{signal:events.signal});
   const keyDirections={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
@@ -135,9 +136,9 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
       x=nx;y=ny;left-=d;
     }
     return {...encounterStage(c.id-1,c.id,c.place,{x,y}),patrolRadius:19};
-  }),progress:state.mapHits,onSave:patch=>{const before=state.mapHits;state.mapHits={...state.mapHits,...patch};save?.();onMapHits?.(before,patch);},blocked:()=>blocked()||rewardCardDue(),reduced:()=>reduced,tone:(kind,hits)=>{if(kind!=='victory'||!rewardCardPending())tone?.(kind,hits);},say,reach:90,contact:23,canPatrol:p=>nearestEdgePoint(p).dist<=29,...encounterLook});
+  }),progress:state.mapHits,onSave:patch=>{const before=state.mapHits;for(const id of Object.keys(patch))if(patch[id]!==before?.[id])sky.judge(id);state.mapHits={...state.mapHits,...patch};save?.();onMapHits?.(before,patch);},blocked:()=>blocked()||rewardCardDue(),reduced:()=>reduced,tone:(kind,hits)=>{if(kind!=='victory'||!rewardCardPending())tone?.(kind,hits);},say,reach:90,contact:23,canPatrol:p=>nearestEdgePoint(p).dist<=29,...encounterLook});
   const heroPose=completed.length?loadEncounterActor('hero'):null,allyPose=completed.length?loadEncounterActor('ally'):null;
-  const guardLabels=mapLabelGuard(viewport,'.world-pin, .map-companion','.floating-controls button,#world .world-controls button,#world .activity-action button,#world .map-repair summary');
+  const guardLabels=mapLabelGuard(viewport,'.world-pin, .map-companion','.floating-controls button,#world .sky-band,#world .activity-action button,#world .map-repair summary');
   function apply(dt=0){
     camera.update(player,dt);
     if(camera.scale!==lastScale){guardLabels();lastScale=camera.scale;layer.style.width=WORLD.width*lastScale+'px';layer.style.height=WORLD.height*lastScale+'px';}
@@ -173,6 +174,7 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
     // frame back ~0.25 s (audio start-up), and timing from the old timestamp put the second step only 30-100 ms after the first.
     if(walking&&time-lastStep>=300){lastStep=time-lastStep<600?lastStep+300:performance.now();onStep?.();}
     if(!paused)apply(dt);
+    sky.frame(time);
     const reactions=encounters.update({hero:player,ally:rabbit,project:p=>({x:p.x*camera.scale+camera.x,y:p.y*camera.scale+camera.y}),scale:camera.scale,now:time});
     const reactionKey=[reactions.hero,reactions.ally].map(p=>p&&[p.kind,p.direction,p.frame,p.dx.toFixed(1)].join(',')).join('/');
     const progress=images.world?reveal(time):()=>0;
@@ -183,11 +185,11 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
     if(dest!==null&&route.length)paintRoute(ctx,player,route);
     [ {id:'student',p:player}, {id:'rabbit-walk',p:rabbit} ].sort((a,b)=>a.p.y-b.p.y).forEach(({id,p})=>{ctx.fillStyle='#06112466';ctx.beginPath();ctx.ellipse(p.x,p.y+1,id==='student'?14:12,5,0,0,Math.PI*2);ctx.fill();const main=id==='student';if(!drawEncounterActor(ctx,main?heroPose:allyPose,p,main?87:67,main?reactions.hero:reactions.ally,{native:-1}))drawSprite(id,p,time,walking);});companion.style.left=(rabbit.x/WORLD.width*100)+'%';companion.style.top=((rabbit.y-62)/WORLD.height*100)+'%';frame++;raf=requestAnimationFrame(tick);}
   on(window,'keydown',e=>{if(document.hidden||document.querySelector('dialog[open]')||root.querySelector('.map-repair[open]')||root.closest('[inert]')||e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;const k=mapKeyDirection(e);if(k){e.preventDefault();if(dest!==null||route.length)cancelMovement();follow();heldCodes.add(e.code);updateKeys();}if(e.code==='Enter'&&!e.repeat&&!e.target.closest('button,a')){const n=doorAt(player,45);if(n>=0)onSite(n);}});on(window,'keyup',e=>{if(keyDirections[e.code]){heldCodes.delete(e.code);updateKeys();}});on(window,'blur',cancelMovement);on(document,'visibilitychange',cancelMovement);
-  root.querySelectorAll('[data-site]').forEach(el=>on(el,'click',()=>travel(+el.dataset.site,el===nextButton)));bindDirectionPad(root,'[data-direction]',b=>b.dataset.direction,{signal:events.signal,blocked:()=>stop||document.hidden||!!document.querySelector('dialog[open]'),press:d=>{if(dest!==null||route.length)cancelMovement();follow();pointerDirections.add(d);updateKeys();},release:d=>{pointerDirections.delete(d);updateKeys();},tap:d=>{cancelMovement();follow();const v=MAP_VECTORS[d],p=assistMapStep(player,{x:v.x*10,y:v.y*10},q=>nearestEdgePoint(q).dist<=34);player.x=p.x;player.y=p.y;}});on(companion,'click',()=>{cancelMovement();onHint();});on(canvas,'click',e=>{if(camera.mode==='hand'||blocked())return;const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*WORLD.width,y:(e.clientY-r.top)/r.height*WORLD.height},near=nearestEdgePoint(p);if(near.dist>70)return onStatus('흙길을 따라 걸어가 보자. 건물을 눌러도 안내해 줄게.');cancelMovement();follow();route=routeBetween(nearestNode(player),nearestNode(near)).map(id=>nodes[id]);});raf=requestAnimationFrame(tick);
+  root.querySelectorAll('[data-site]').forEach(el=>on(el,'click',()=>travel(+el.dataset.site,el===nextButton)));on(companion,'click',()=>{cancelMovement();onHint();});on(canvas,'click',e=>{if(camera.mode==='hand'||blocked())return;const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*WORLD.width,y:(e.clientY-r.top)/r.height*WORLD.height},near=nearestEdgePoint(p);if(near.dist>70)return onStatus('흙길을 따라 걸어가 보자. 건물을 눌러도 안내해 줄게.');cancelMovement();follow();route=routeBetween(nearestNode(player),nearestNode(near)).map(id=>nodes[id]);});raf=requestAnimationFrame(tick);
 
   const afterGesture=()=>{apply();syncTools();};
   const clearPointer=bindMapCameraPointer(viewport,{camera,player:()=>player,blocked,control:el=>!!el.closest('#map-companion'),onStart:cancelMovement,onMove:afterGesture,signal:events.signal});
   on(handButton,'click',()=>{clearPointer();cancelMovement();camera.hand(player);afterGesture();});
   on(overviewButton,'click',()=>{clearPointer();cancelMovement();camera.overview(player);afterGesture();});
-  return {travel,dispose(){stop=true;encounters.destroy();clearTimeout(assetDeadline);assets.abort();cancelAnimationFrame(raf);resizeObserver.disconnect();events.abort();clear();}};
+  return {travel,dispose(){stop=true;sky.dispose();encounters.destroy();clearTimeout(assetDeadline);assets.abort();cancelAnimationFrame(raf);resizeObserver.disconnect();events.abort();clear();}};
 }
