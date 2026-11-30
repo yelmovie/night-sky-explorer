@@ -1,5 +1,6 @@
 import { bodies, patternRegions, solarOrder } from './data.js';
 import { firstReady, stageReady, photoReady } from './state.js';
+import { spotsLeft } from './planet-spots.js';
 
 const regions = ['cassiopeia', 'dipper'];
 const hasFinal = word => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
@@ -113,6 +114,7 @@ export function getLearningGuide(state, ui) {
         : { target: ui.predictionAdjusted?.[round] ? '[data-learning="reveal-phase"]' : '.prediction-adjust', text: ui.predictionAdjusted?.[round] ? '예상과 실제 달을 비교해요.' : '달의 밝은 부분과 방향을 조절해요.' };
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };
+      if (ui.three && !d.planets.records[d.planets.selected] && spotsLeft(d.planets.selected, ui.spots?.[d.planets.selected]) > 0) return { target: '#planet-viewer', text: '행성을 돌려 반짝이는 곳을 찾아요.' };
       return { target: '#planet-feature', text: '행성 그림에서 보이는 특징을 골라요.' };
     case 's3b':
       if (round === 0 && d.planets.order.every(Boolean) && !ui.piece)

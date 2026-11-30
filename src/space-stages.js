@@ -6,6 +6,7 @@ import { conceptArt } from './concept-assets.js';
 import { classificationFeedback, solarFeedback } from './learning-flow.js';
 import './space-stages.css';
 import { patternChoices, choiceMarkup } from './reflection-chips.js';
+import { planetSpots, spotsLeft } from './planet-spots.js';
 
 const featureOrder = [2, 6, 0, 4, 7, 1, 5, 3];
 const featureLabels = {
@@ -66,7 +67,9 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
         ${ui.three ? '<div id="planet-viewer" class="planet-viewer"></div>' : planetImage(current.id, `${current.name} 학습용 외형 그림`, 'planet-portrait').replace('<img ',`<img style="transform:scale(${ui.zoom}) rotate(${ui.rotation}deg)" `)}
         ${cloud ? `<canvas class="planet-fog" tabindex="0" role="button" aria-label="관측 구름을 문질러 행성 드러내기"></canvas><span class="fog-tip" aria-hidden="true">${icon('hand', 30)}</span>` : ''}
         </div><span class="model-note">8개 중 수성~토성 6개 조사</span></div>`;
-      const choices = `<div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징">${featureOrder.map(index => {
+      const seen = ui.spots?.[current.id] || [];
+      const searching = ui.three && !p.records[current.id] && spotsLeft(current.id, seen) > 0;
+      const choices = `<p class="spot-progress" ${searching ? '' : 'hidden'}><span>반짝이는 곳 찾기</span>${planetSpots[current.id].map((_, index) => `<i class="${index < seen.length ? 'is-on' : ''}"></i>`).join('')}</p><div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징" ${searching ? 'hidden' : ''}>${featureOrder.map(index => {
         const planet = planets[index], selected = p.feature === planet.feature;
         return b(featureLabels[planet.id], 'feature-' + index, `choice-card ${selected ? (planet.feature === current.feature ? 'is-right' : 'is-wrong') : ''}`, `aria-pressed="${selected}"`);
       }).join('')}</div>`;

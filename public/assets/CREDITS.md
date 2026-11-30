@@ -1,5 +1,17 @@
 # 도구·자료·라이선스 기록
 
+## 2026-11-30 행성 3D 모형 (NASA)
+
+행성 조사 화면의 입체 모형 `generated/planets/*.glb` 여덟 개는 NASA 자료로 만들었다. NASA 자료는 저작권 없이 쓸 수 있고, NASA가 이 콘텐츠를 보증한다는 표현과 NASA 휘장은 쓰지 않는다([NASA Images and Media Usage Guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)).
+
+| 파일 | 원본 |
+|---|---|
+| mercury·venus·jupiter·saturn·uranus·neptune | NASA Science 3D Resources의 행성 모형(`https://science.nasa.gov/resource/<행성>-3d-model/`의 GLB, NASA Visualization Technology Applications and Development) |
+| earth | 위 금성 모형의 구 + NASA Blue Marble 「Land Surface, Ocean Color, Sea Ice and Clouds」(Wikimedia Commons `Land ocean ice cloud hires.jpg`, 퍼블릭 도메인) |
+| mars | 위 금성 모형의 구 + [NASA-3D-Resources](https://github.com/nasa/NASA-3D-Resources) `Images and Textures/Mars/Mars.jpg` |
+
+`scripts/build-planet-models.mjs`가 내장 그림을 너비 1024~2048px JPEG로 줄여 다시 묶었다(합계 약 2.5MB). 형태와 표면 무늬는 바꾸지 않았다. 지구의 높낮이 지도는 뺐다. 천왕성의 옅은 고리와 관찰 지점 표식·설명(`src/planet-spots.js`)은 코드로 그린 학습용 표시다. 토성은 고리가 보이도록 기울였고 실제 자전축 기울기와 같지 않다.
+
 ## 2026-11-25 달 위상 관측 모형
 
 `generated/lunar-observation/moon.glb`는 사용자가 제공한 Meshy 구체의 정점을 둥글게 보정하고 다시 삼각형으로 연결한 교육용 모형이다. `surface.webp`는 NASA Scientific Visualization Studio의 [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) 색상 지도(`lroc_color_2k.jpg`, Lunar Reconnaissance Orbiter Camera 및 Lunar Orbiter Laser Altimeter 자료)를 웹용으로 변환한 것이다. `near-side.webp`는 같은 지도를 달의 위도·경도 0°를 중심으로 정사영한 그림이다. 관측 방향을 고정한 평균 29.53일 주기로 햇빛 각도를 계산하며, 실제 관측 시각별 기울기와 칭동은 생략했다.

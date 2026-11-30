@@ -1,6 +1,29 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-export function mountPlanet(host, planet, onView, onUnavailable) {
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const RADIUS = 1.15,
+  MODEL_RADIUS = 500; // NASA 행성 모형은 모두 적도 반지름이 500이다
+// 모형 그림 위의 자리(u, v)와 가장 가까운 꼭짓점을 찾아 행성 표면의 자리로 바꾼다.
+function surfacePoint(model, spot) {
+  if (spot.at) return new THREE.Vector3(...spot.at).multiplyScalar(MODEL_RADIUS * model.scale.x).applyEuler(model.rotation);
+  let best = Infinity;
+  const point = new THREE.Vector3();
+  model.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material.transparent) return;
+    const { uv, position } = mesh.geometry.attributes;
+    for (let i = 0; i < uv.count; i++) {
+      const distance = (uv.getX(i) - spot.u) ** 2 + (uv.getY(i) - spot.v) ** 2;
+      if (distance < best) {
+        best = distance;
+        mesh.localToWorld(point.fromBufferAttribute(position, i));
+      }
+    }
+  });
+  return point;
+}
+
+export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUnavailable } = {}) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -26,113 +49,112 @@ export function mountPlanet(host, planet, onView, onUnavailable) {
   control.minDistance = 3.4;
   control.maxDistance = 8;
   control.enableDamping = false;
-  scene.add(new THREE.AmbientLight("#dceaff", 2));
-  const key = new THREE.DirectionalLight("#fff2d7", 3);
-  key.position.set(-3, 4, 5);
-  scene.add(key);
-  const tex = document.createElement("canvas");
-  tex.width = 1024;
-  tex.height = 512;
-  const ctx = tex.getContext("2d");
-  ctx.fillStyle = planet.color;
-  ctx.fillRect(0, 0, 1024, 512);
-  let seed = planet.id.length * 100 + 7;
-  function rand() {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
+  control.autoRotateSpeed = 1.2;
+  // 빛이 카메라를 따라다녀서 어느 쪽으로 돌려도 보는 면이 밝다.
+  scene.add(new THREE.AmbientLight("#dceaff", 0.5), camera);
+  const key = new THREE.DirectionalLight("#fff6e6", 3);
+  key.position.set(-4, 3, 4);
+  camera.add(key);
+
+  const layer = document.createElement("div");
+  layer.className = "planet-spots";
+  const caption = document.createElement("p");
+  caption.className = "spot-caption";
+  caption.setAttribute("role", "status");
+  const hint = document.createElement("span");
+  hint.className = "spot-hint";
+  hint.textContent = "↔ 돌려서 반짝이는 곳을 찾아요";
+  host.append(layer, caption, hint);
+  const seen = new Set(found);
+  let current = -1,
+    touched = false,
+    disposed = false,
+    frame = 0;
+  function describe(spot) {
+    caption.innerHTML = "<strong></strong><span></span>";
+    caption.firstChild.textContent = spot.title;
+    caption.lastChild.textContent = spot.text;
+    caption.classList.remove("is-shown");
+    void caption.offsetWidth; // 같은 설명을 다시 띄워도 등장 효과가 처음부터 돈다
+    caption.classList.add("is-shown");
   }
-  if (["bands", "rings", "cloud", "ice"].includes(planet.type)) {
-    for (let y = 0; y < 512; y += 3) {
-      ctx.fillStyle = `rgba(${y % 31 < 15 ? "255,242,214" : "92,69,54"},${0.04 + rand() * 0.24})`;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      for (let x = 0; x <= 1024; x += 8)
-        ctx.lineTo(x, y + Math.sin(x / 55 + y) * 4);
-      ctx.lineTo(1024, y + 6);
-      ctx.lineTo(0, y + 6);
-      ctx.fill();
-    }
-    if (planet.id === "jupiter") {
-      ctx.fillStyle = "#b55f42";
-      ctx.beginPath();
-      ctx.ellipse(300, 310, 62, 27, -0.04, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#f2ca9d";
-      ctx.lineWidth = 8;
-      ctx.stroke();
-    }
-  }
-  if (planet.type === "rock") {
-    for (let i = 0; i < 160; i++) {
-      const x = rand() * 1024,
-        y = rand() * 512,
-        r = rand() * 30 + 2;
-      ctx.fillStyle = `rgba(63,38,31,${0.05 + rand() * 0.2})`;
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#f2c19a22";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    if (planet.id === "mars") {
-      ctx.fillStyle = "#e9ddd0";
-      ctx.fillRect(0, 0, 1024, 20);
-    }
-  }
-  if (planet.type === "earth") {
-    for (let i = 0; i < 50; i++) {
-      ctx.fillStyle = i % 2 ? "#60815a" : "#8a9970";
-      const x = rand() * 1024,
-        y = 80 + rand() * 330;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let j = 0; j < 9; j++)
-        ctx.lineTo(
-          x + Math.cos((j / 8) * Math.PI * 2) * (15 + rand() * 65),
-          y + Math.sin((j / 8) * Math.PI * 2) * (15 + rand() * 35),
-        );
-      ctx.fill();
-    }
-    for (let i = 0; i < 28; i++) {
-      ctx.fillStyle = "#ffffff66";
-      ctx.fillRect(
-        rand() * 1024,
-        rand() * 512,
-        30 + rand() * 100,
-        4 + rand() * 12,
-      );
-    }
-  }
-  const texture = new THREE.CanvasTexture(tex);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const globe = new THREE.Mesh(
-    new THREE.SphereGeometry(1.15, 64, 48),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 }),
-  );
-  scene.add(globe);
-  if (planet.id === "saturn" || planet.id === "uranus") {
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.4, 2.1, 96),
-      new THREE.MeshStandardMaterial({
-        color: planet.id === "saturn" ? "#c9b383" : "#96b6bb",
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: planet.id === "saturn" ? 0.82 : 0.25,
-        roughness: 1,
-      }),
-    );
-    ring.rotation.x = Math.PI / 2.4;
-    ring.rotation.y = 0.15;
-    scene.add(ring);
-  }
+  const marks = spots.map((spot, index) => {
+    // 표식이 드래그를 가로채지 않게 누를 수 없는 요소로 둔다. 설명은 아래 안내문(role=status)이 읽어 준다.
+    const mark = document.createElement("div");
+    mark.className = "planet-spot";
+    mark.innerHTML = "<i></i><span></span>";
+    mark.lastChild.textContent = spot.title;
+    layer.append(mark);
+    return { spot, mark, point: null };
+  });
+  const view = new THREE.Vector3(),
+    projected = new THREE.Vector3();
   function render() {
     renderer.render(scene, camera);
-    onView?.({
-      rotation: Math.round((control.getAzimuthalAngle() * 180) / Math.PI),
-      distance: Number(camera.position.length().toFixed(2)),
+    view.copy(camera.position).normalize();
+    let front = -1,
+      nearest = 0.8;
+    marks.forEach(({ mark, point }, index) => {
+      if (!point) return;
+      const facing = projected.copy(point).normalize().dot(view);
+      if (facing > nearest) (nearest = facing), (front = index);
+      projected.copy(point).project(camera);
+      mark.style.left = `${(projected.x + 1) * 50}%`;
+      mark.style.top = `${(1 - projected.y) * 50}%`;
+      mark.hidden = facing < 0.2;
+      mark.classList.toggle("is-found", seen.has(index));
     });
+    // 정면으로 돌려 온 지점을 찾은 것으로 치고, 다시 돌아오면 설명을 다시 보여 준다.
+    if (!touched || front < 0 || front === current) return;
+    current = front;
+    describe(marks[front].spot);
+    if (seen.has(front)) return;
+    seen.add(front);
+    marks[front].mark.classList.add("is-found");
+    onFind?.(front);
   }
+  function touch() {
+    touched = true;
+    control.autoRotate = false;
+    hint.remove();
+  }
+  control.addEventListener("start", touch);
+  control.addEventListener("change", render);
+  new GLTFLoader().load(
+    `/assets/generated/planets/${planet.id}.glb`,
+    (gltf) => {
+      if (disposed) return;
+      const model = gltf.scene,
+        size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      // 토성은 고리까지 화면에 들어오게 줄이고, 고리가 보이게 기울인다.
+      model.scale.setScalar(Math.min(RADIUS / MODEL_RADIUS, 4.2 / Math.max(size.x, size.z)));
+      if (planet.id === "saturn") model.rotation.set(0.3, 0, 0.08);
+      scene.add(model);
+      if (planet.id === "uranus") {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.76, 1.8, 96),
+          new THREE.MeshBasicMaterial({ color: "#b9d3d6", side: THREE.DoubleSide, transparent: true, opacity: 0.35 }),
+        );
+        ring.rotation.x = Math.PI / 2.4;
+        scene.add(ring);
+      }
+      model.updateMatrixWorld(true);
+      for (const item of marks) item.point = surfacePoint(model, item.spot);
+      host.classList.add("is-ready");
+      // 처음 손대기 전까지만 천천히 돌려서 돌려 볼 수 있다는 것을 알린다.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        control.autoRotate = true;
+        (function spin() {
+          if (disposed || !control.autoRotate) return;
+          control.update();
+          frame = requestAnimationFrame(spin);
+        })();
+      }
+      render();
+    },
+    undefined,
+    () => !disposed && onUnavailable?.(),
+  );
   const resize = new ResizeObserver(() => {
     const w = host.clientWidth,
       h = host.clientHeight;
@@ -144,8 +166,6 @@ export function mountPlanet(host, planet, onView, onUnavailable) {
     }
   });
   resize.observe(host);
-  control.addEventListener("change", render);
-  render();
   function lost(e) {
     e.preventDefault();
     onUnavailable?.();
@@ -153,7 +173,8 @@ export function mountPlanet(host, planet, onView, onUnavailable) {
   renderer.domElement.addEventListener("webglcontextlost", lost);
   return {
     available: true,
-    setView(rotation, zoom) {
+    setView(rotation, zoom, byUser) {
+      if (byUser) touch();
       const a = (rotation * Math.PI) / 180,
         r = 7 - zoom;
       camera.position.set(Math.sin(a) * r, 1, Math.cos(a) * r);
@@ -161,6 +182,8 @@ export function mountPlanet(host, planet, onView, onUnavailable) {
       render();
     },
     dispose() {
+      disposed = true;
+      cancelAnimationFrame(frame);
       resize.disconnect();
       control.dispose();
       renderer.domElement.removeEventListener("webglcontextlost", lost);
@@ -174,6 +197,9 @@ export function mountPlanet(host, planet, onView, onUnavailable) {
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
+      layer.remove();
+      caption.remove();
+      hint.remove();
     },
   };
 }
