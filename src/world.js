@@ -31,7 +31,7 @@ function sitePin(state, { id, place }, next) {
 export function worldMarkup(state, fresh = []) {
   const next = chapters.find(chapter => !state.evidence[chapter.id])?.id ?? 0;
   const destination = state.core.restored ? '중앙 코어 보기' : `${sites[next].place}로 가기`;
-  return `<main class="world-screen" id="world" tabindex="0" aria-label="별빛 연구소 지도. 별 모양 점을 누르면 걸어가고, 방향키나 WASD로도 움직일 수 있어.">
+  return `<main class="world-screen" id="world" tabindex="0" aria-label="별빛 연구소 지도. 관측소 메달을 누르면 걸어가고, 방향키나 WASD로도 움직일 수 있어.">
     ${moonBandMarkup(state)}
     <div class="activity-action">
       <button type="button" class="btn primary${state.settings.reducedMotion || state.core.restored ? '' : ' map-next-cue'}" id="next-destination" data-site="${next}"><span>${destination}</span>${icon('arrow')}</button>

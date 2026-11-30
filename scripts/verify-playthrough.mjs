@@ -92,6 +92,14 @@ try {
   await centerMoon();
   await setRange('moon-focus', 72); await setRange('moon-zoom', 1.5); await learn('capture-moon');
   await setRange('moon-zoom', 2); await learn('capture-moon');
+  // 2026-11-30: 두 사진을 담으면 「달 자체가 커졌을까」를 먼저 고른다. 틀린 문장은 저장되지 않고 다음 활동도 열리지 않는다.
+  assert.equal(await page.locator('#scope-drag.is-aligned').count(), 1);
+  await learn('pick-zoom-grow');
+  assert.equal((await stored()).drafts.moon.zoomNote, '');
+  assert.equal(await page.locator('#stage-next').isDisabled(), true);
+  await learn('pick-zoom-look');
+  assert.ok((await stored()).drafts.moon.zoomNote.length > 3);
+  pass('Two zoom photos are followed by a judged size-versus-appearance sentence');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await nextActivity(); await scene('s1b');
@@ -133,7 +141,8 @@ try {
     await learn('overlay-phase'); await learn('overlay-phase');
     assert.deepEqual((await stored()).drafts.phases.predictions[day].original, firstPrediction);
     if (!round) { await learn('pick-size-bigger'); assert.equal((await stored()).drafts.phases.predictions[day].reflection, ''); }
-    await learn('pick-size-similar'); await learn('pick-side-same-side');
+    // 2026-11-30: 14일째(거의 보름)는 그림에서 밝은 쪽을 가릴 수 없어 방향 문장을 묻지 않는다.
+    await learn('pick-size-similar'); if (round) await learn('pick-side-same-side'); else assert.equal(await page.locator('[data-learning^="pick-side-"]').count(), 0);
     assert.ok((await stored()).drafts.phases.predictions[day].reflection.length > 3);
     if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.match(await page.locator('.phase-result').innerText(),/처음 예상/); await nextActivity(); await roundOpens(1); }
   }

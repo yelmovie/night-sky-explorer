@@ -116,6 +116,15 @@
   filter: drop-shadow(0 3px 5px #050b1acc);
   pointer-events: none;
 }
+/* 지도의 금빛 선과 메달은 진행 표시다. 실제 밤하늘 별자리(5장 관측)와 헷갈리지 않게 달 띠 바로 아래에 한 줄로 밝힌다. */
+#world .sky-note {
+  position: absolute; z-index: 21; top: calc(max(8px, env(safe-area-inset-top)) + 62px); left: 50%; translate: -50% 0;
+  margin: 0; padding: 2px 12px; border-radius: 999px; background: #0a1730cc; color: #ffe9b0;
+  font-size: 14px; line-height: 1.4; white-space: nowrap; pointer-events: none;
+}
+/* 작은 화면에서는 지도를 가리지 않게 숨긴다(지도 이름표는 「관측소 메달」로 읽어 준다). */
+@media (max-width: 900px), (max-height: 520px) { #world .sky-note { display: none; } }
+#app[inert] #world .sky-note { opacity: .25; }
 .sky-moon { display: grid; width: 32px; height: 32px; }
 .sky-moon.is-seen { filter: drop-shadow(0 0 4px #fff3c4aa); }
 .sky-moon :is(svg, img) { width: 100%; height: 100%; image-rendering: auto; }

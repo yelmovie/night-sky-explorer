@@ -47,7 +47,7 @@ try{
     await page.locator('[data-phase-model-voice] button').click();
     await input(page,'prediction-amount',25);await learn(page,'side-left');await learn(page,'reveal-phase');
     await learn(page,'pick-size-smaller');assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
-    await learn(page,'pick-size-bigger');await learn(page,'pick-side-other-side');await page.waitForTimeout(1700);
+    await learn(page,'pick-size-bigger');await page.waitForTimeout(1700); // 14일째(거의 보름)는 밝은 쪽 방향을 묻지 않는다(2026-11-30)
     assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true');
     assert.match(await page.locator('.phase-result').innerText(),/처음 예상 25%/);
     await page.screenshot({path:join(output,`phase-comparison-${width}.png`)});

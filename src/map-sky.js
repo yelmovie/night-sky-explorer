@@ -49,7 +49,8 @@ export function moonBandMarkup(state) {
   const count = discoveryDays.filter(day => seen.includes(day)).length;
   return `<div class="sky-band map-label" role="img" aria-label="달 모양 관측 기록 ${count}/${discoveryDays.length}">${discoveryDays.map(day => seen.includes(day)
     ? `<span class="sky-moon is-seen" title="${day}일째 달">${observedMoonSVG(day)}</span>`
-    : `<span class="sky-moon" title="${day}일째 · 아직 관측 전">${art('moon-socket')}</span>`).join('')}</div>`;
+    : `<span class="sky-moon" title="${day}일째 · 아직 관측 전">${art('moon-socket')}</span>`).join('')}</div>
+    <p class="sky-note">금빛 선은 내가 관측한 순서예요 · 실제 별자리가 아니에요</p>`;
 }
 
 const RING = 1300, ZONE = [0.85, 1.3];

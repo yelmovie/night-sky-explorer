@@ -5,7 +5,8 @@ import { lunarModelVoice } from './lunar-model.js';
 import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litPercentage } from './drawing.js';
 import { learnButton as b, range, imageFor, icon, esc } from './ui.js';
 import './moon-stages.css';
-import { moonSurfaceChoices, phaseChoices, choiceMarkup } from './reflection-chips.js';
+import { moonSurfaceChoices, phaseChoices, zoomChoices, choiceMarkup } from './reflection-chips.js';
+import { zoomNotePending } from './progression.js';
 
 const modelScope = () => `<aside class="phase-model-scope"><p>${lunarModelVoice.text}</p><span data-phase-model-voice></span></aside>`;
 
@@ -38,9 +39,10 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         </div></div>
         <span class="scope-gesture" aria-hidden="true">${icon('hand', 28)}</span>
 `;
+      // 두 장을 담은 직후에는 조작 막대 자리에 비교 질문을 둔다(칸 높이를 늘리지 않는다). 답하면 막대가 돌아온다.
       tools = `
-        ${range('배율', 'moon-zoom', 1, 3, m.zoom, .1, '×')}${range('초점', 'moon-focus', 0, 100, m.focus)}
-        ${b(`${icon('camera')} <span>사진 담기</span>`, 'capture-moon', 'secondary', 'id="capture-moon"')}
+        ${zoomNotePending(s) ? choiceMarkup(zoomChoices(), ui.picks?.['s1a-' + i], m.zoomNote) : `${range('배율', 'moon-zoom', 1, 3, m.zoom, .1, '×')}${range('초점', 'moon-focus', 0, 100, m.focus)}
+        ${b(`${icon('camera')} <span>사진 담기</span>`, 'capture-moon', 'secondary', 'id="capture-moon"')}`}
         <div class="photo-grid">${[0, 1].map(j => {
           const photo = m.photos[j];
           return `<div class="photo-mini ${photo ? 'is-recorded' : 'is-empty'}" aria-label="${j + 1}번 사진 ${photo ? '저장됨' : '촬영 전'}">${photo ? moonSVG() : `<span class="photo-placeholder" aria-hidden="true">${icon('camera', 24)}</span>`}<b>${photo ? photo.zoom + '×' : j + 1}</b></div>`;
@@ -50,10 +52,13 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
     }
     case 's1b': {
       const card = d.moon.comparisons[i];
+      // 다른 카드의 비교가 끝나면 그 카드가 쓴 위치 버튼은 지운다. 중복 방지(learning.js spot)는 그대로라, 눌러도 안내만 뜨던 버튼이 남지 않는다.
+      const used = d.moon.comparisons.filter((other, j) => j !== i && comparisonReady(other)).flatMap(other => other.spots);
+      const freeChoices = spotChoices.filter(([x, y]) => !used.some(point => Math.hypot(x - point.x, y - point.y) < 10));
       instruction = '두 곳의 무늬와 밝기를 비교해요.';
       main = `${tabs(['비교 카드 하나', '비교 카드 둘'], d.moon.comparisons.map(comparisonReady))}
         <div class="lunar-surface-stage"><div class="surface-v2" id="surface-moon" aria-label="달 표면의 관찰 위치. 아래 위치 버튼으로도 고를 수 있어요.">${moonSVG()}${card.spots.map((point, j) => `<span class="spot-marker lunar-spot-${j + 1}" style="left:${point.x}%;top:${point.y}%">${j + 1}</span>`).join('')}</div></div>
-        <div class="surface-targets" role="group" aria-label="달 표면 관찰 위치">${spotChoices.map(([x, y, label]) => b(label, `spot-${x}-${y}`, 'chip')).join('')}</div>
+        <div class="surface-targets" role="group" aria-label="달 표면 관찰 위치">${freeChoices.map(([x, y, label]) => b(label, `spot-${x}-${y}`, 'chip')).join('')}</div>
 `;
       tools = `
         <div class="comparison-grid">${[0, 1].map(j => {
@@ -73,8 +78,10 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         </div>
         <div id="capture-strip">${phaseRecordCollection(p.captures)}</div>
         ${modelScope()}`;
+      // 「두 날 비교」는 선택 활동이라 완료 조건과 무관하다. 기록 버튼과 한 줄에 두어 칸 높이를 늘리지 않는다.
       tools = `${discoveryRoute(p.captures, p.day)}${range('관찰 시점', 'phase-day', 0, 29, p.day, 1, '일째')}
-        ${b(`${icon('camera')} <span>이 모습 기록</span>`, 'capture-phase', 'secondary', `id="capture-phase" ${p.captures.includes(p.day) ? 'disabled' : ''}`)}`;
+        <div class="phase-comparison-actions">${b(`${icon('camera')} <span>이 모습 기록</span>`, 'capture-phase', 'secondary', `id="capture-phase" ${p.captures.includes(p.day) ? 'disabled' : ''}`)}
+        ${b(`+1 두 날 비교${p.compare.note ? ' ✓' : ''}`, 'phase-compare', 'secondary', `id="phase-compare" ${p.captures.length < 2 ? 'disabled' : ''}`)}</div>`;
       break;
     }
     case 's2b': {

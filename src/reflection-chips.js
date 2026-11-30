@@ -17,6 +17,43 @@ export function moonSurfaceChoices() {
   }];
 }
 
+// 거의 삭이거나 보름이면 그림에서 밝은 쪽을 가릴 수 없다. 볼 수 없는 것은 묻거나 판정하지 않는다.
+const sideVisible = moon => moon.amount > 5 && moon.amount < 95;
+
+// 1장 첫 활동: 배율을 바꾼 두 사진을 비교한다(달 자체의 크기와 커 보이는 모습 구분).
+export function zoomChoices() {
+  return [{
+    key: 'zoom',
+    title: '배율을 높여 찍은 사진에서 달은?',
+    options: [
+      { id: 'look', text: '달은 그대로이고, 더 크게 보였어요.', ok: true },
+      { id: 'grow', text: '달 자체가 더 커졌어요.', ok: false, hint: '같은 달을 배율만 바꿔서 봤어. 달이 정말 커졌을까?' },
+    ],
+  }];
+}
+
+// 선택 활동: 날짜가 다른 달 그림(학습 모형) 두 장에서 같은 점과 달라진 점을 하나씩 고른다. 두 그림의 값으로 판정한다.
+export function dayCompareChoices([first, second]) {
+  const a = phase(first), b = phase(second), gap = Math.abs(a.amount - b.amount);
+  const flipped = a.side !== b.side && sideVisible(a) && sideVisible(b);
+  return [{
+    key: 'same',
+    title: '두 날의 같은 점은?',
+    options: [
+      { id: 'moon', label: '같은 둥근 달', text: '두 날 모두 같은 둥근 달이에요.', ok: true },
+      { id: 'shape', label: '밝은 모양이 같음', text: '두 날의 밝은 부분 모양이 같아요.', ok: gap <= 5 && !flipped, hint: '두 그림의 밝은 부분을 나란히 놓고 다시 봐.' },
+    ],
+  }, {
+    key: 'changed',
+    title: '달라진 점은?',
+    options: [
+      { id: 'size', label: '밝은 부분의 크기', text: '밝은 부분의 크기가 달라졌어요.', ok: gap > 5, hint: '이 두 날은 밝은 부분의 크기가 거의 같아. 날짜가 더 떨어진 두 장을 골라도 돼.' },
+      { id: 'side', label: '밝은 쪽', text: '밝은 쪽이 반대가 됐어요.', ok: flipped, hint: '두 그림에서 오른쪽과 왼쪽 중 어디가 밝은지 다시 봐.' },
+      { id: 'moon', label: '달의 크기', text: '달 자체의 크기가 달라졌어요.', ok: false, hint: '달의 크기는 그대로야. 밝게 보이는 부분이 달라졌는지 봐.' },
+    ],
+  }];
+}
+
 export function phaseChoices(day, original) {
   const actual = phase(day), diff = actual.amount - (original?.amount ?? 0);
   return [{
@@ -34,7 +71,7 @@ export function phaseChoices(day, original) {
       { id: 'same-side', label: '같아요', text: '밝은 쪽 방향이 예상과 같았어요.', ok: original?.side === actual.side, hint: '관측 자료에서 오른쪽과 왼쪽 중 어디가 밝은지 다시 봐.' },
       { id: 'other-side', label: '반대예요', text: '밝은 쪽 방향이 예상과 반대였어요.', ok: original?.side !== actual.side, hint: '관측 자료에서 오른쪽과 왼쪽 중 어디가 밝은지 다시 봐.' },
     ],
-  }];
+  }].slice(0, sideVisible(actual) ? 2 : 1);
 }
 
 export function patternChoices(region, lines = []) {

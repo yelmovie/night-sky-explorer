@@ -25,14 +25,20 @@ const lockedReasons = {
   s4b: '천체마다 종류와 근거를 골라 모두 맞히면 열려요.',
   s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준과 비교해요. 다시 잇기는 선택이에요.',
 };
+// 두 배율 사진을 담은 뒤 「달 자체가 커졌을까」 문장을 아직 고르지 않았는지.
+// 이미 표면 비교를 시작했거나 1장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
+export const zoomNotePending = state => firstReady(state, 1) && !hasText(state.drafts.moon.zoomNote) &&
+  !state.evidence[1] && !state.drafts.moon.comparisons.some(card => card.spots.length);
 export function getStageAction(state, round = 0) {
   if (!/^s[1-5][ab]$/.test(state.scene)) return null;
   const number = +state.scene[1], first = state.scene.endsWith('a'), drafts = state.drafts;
-  const ready = first ? firstReady(state, number) : stageReady(state, number);
+  const ask = state.scene === 's1a' && zoomNotePending(state);
+  const ready = (first ? firstReady(state, number) : stageReady(state, number)) && !ask;
   const result = { label: first ? '다음 활동으로' : '연구 기록 완성', action: first ? 'next' : 'complete', disabled: !ready };
   if (ready) return result;
   // 잠긴 버튼 옆 이유 한 줄(B15, docs/reviews/COPY-DRAFT-20261121.md 제안 1). s5a는 조건이 북극성 찾기로 바뀌어 넣지 않았다.
-  if (lockedReasons[state.scene]) result.reason = lockedReasons[state.scene];
+  if (ask) result.reason = '두 사진을 비교한 문장을 고르면 열려요.';
+  else if (lockedReasons[state.scene]) result.reason = lockedReasons[state.scene];
   let done, labels;
   switch (state.scene) {
     case 's1b':
@@ -84,6 +90,7 @@ export function getLearningGuide(state, ui) {
   switch (state.scene) {
     case 's1a': {
       const m = d.moon;
+      if (zoomNotePending(state)) return { target: '.reflection-choices', text: '두 사진을 비교하고 맞는 문장을 골라요.' };
       if (Math.abs(m.x) > 12 || Math.abs(m.y) > 12) return { target: '#scope-drag', text: '달을 손가락으로 끌어 가운데 원에 놓아요.' };
       if (Math.abs(m.focus - 72) > 12) return { target: '#moon-focus', text: '초점 막대로 달을 선명하게 맞춰요.' };
       const sameZoom = m.photos.some((p, index) => index !== round && Math.abs(p.zoom - m.zoom) < .09);

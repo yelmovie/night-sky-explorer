@@ -42,9 +42,12 @@ export function freshState() {
       moon: {
         x: 30, y: -20, zoom: 1, focus: 30,
         photos: [],
+        // 두 배율 사진을 비교해 고른 문장(2026-11-30). 이 값이 없는 옛 저장의 진행은 그대로 열린다(progression.js zoomNotePending).
+        zoomNote: "",
         comparisons: [{ spots: [], observation: "" }, { spots: [], observation: "" }],
       },
-      phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left") } },
+      // compare: 선택 활동 「두 날의 달 비교」(2026-11-30). 완료 조건에는 넣지 않는다.
+      phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left") }, compare: { days: [], note: "" } },
       planets: {
         selected: "mars", records: {}, feature: "", candidate: "",
         order: Array(9).fill(null), groups: {},
@@ -229,6 +232,10 @@ function normalizeDrafts(s) {
   });
   d.phases.day = Math.round(bounded(d.phases.day, 0, 29, 3));
   d.phases.captures = validCaptureDays(d.phases.captures);
+  {
+    const raw = d.phases.compare, days = validCaptureDays(raw?.days).filter((day) => d.phases.captures.includes(day)).slice(0, 2);
+    d.phases.compare = { days, note: days.length === 2 && typeof raw?.note === "string" ? raw.note.slice(0, 600) : "" };
+  }
   for (const day of predictionDays) d.phases.predictions[day] = normalizePrediction(d.phases.predictions[day], day === 24 ? "left" : "right");
   if (!planets.some((p) => p.id === d.planets.selected)) d.planets.selected = "mars";
   // Keep an unfinished choice as a draft. Completion validates the observed feature separately.

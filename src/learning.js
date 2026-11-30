@@ -13,7 +13,7 @@ import { getStageAction, getLearningGuide } from './progression.js';
 import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage } from './moon-stages.js';
 import { renderSpaceStage } from './space-stages.js';
-import { moonSurfaceChoices, phaseChoices, patternChoices, composeReflection } from './reflection-chips.js';
+import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, dayCompareChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
 import { discoveryDays, discoveryStopLabel } from './discovery-route.js';
 import { recordPhase, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars } from './learning-flow.js';
@@ -74,7 +74,11 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     const m=d.moon,same=m.photos.some((p,j)=>j!==round()&&Math.abs(p.zoom-m.zoom)<.09);
     const ready=photoReady(m)&&!same&&(round()===0||!!m.photos[0]);
     $('#scope-moon').style.cssText=`transform:translate(${m.x}%,${m.y}%) scale(${m.zoom*.65});filter:blur(${Math.abs(m.focus-72)/9}px)`;
-    $('#capture-moon').disabled=!ready;
+    // 정렬 성공은 가운데 원과 렌즈 테두리로도 알린다(안내 글·읽어 주는 이름과 같은 기준 12).
+    const aligned=Math.abs(m.x)<=12&&Math.abs(m.y)<=12,scope=$('#scope-drag');
+    scope.classList.toggle('is-aligned',aligned);
+    scope.setAttribute('aria-label',`망원경 시야: 드래그나 방향키로 달 이동${aligned?' · 가운데에 맞았어요':''}`);
+    const shot=$('#capture-moon');if(shot)shot.disabled=!ready; // 비교 질문이 떠 있는 동안에는 촬영 버튼이 없다
   }
   function pan(dx,dy){d.moon.x=Math.max(-80,Math.min(80,d.moon.x+dx));d.moon.y=Math.max(-80,Math.min(80,d.moon.y+dy));updateScope();commit();}
   function spot(x,y){const c=d.moon.comparisons[round()];if(Math.hypot(x-50,y-50)>48)return;if(d.moon.comparisons.some(other=>other.spots.some(p=>Math.hypot(x-p.x,y-p.y)<10)))return notify('앞서 고른 곳과 조금 떨어진 다른 표면을 골라 봐.');if(c.spots.length===2)c.spots.shift();c.spots.push({x,y});track(s,'observations');redraw();}
@@ -91,6 +95,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(nextPlanet(d.planets))queueNext('planet',d.planets.selected);else redraw();
   }
   function reflectionTarget(){
+    if(scene==='s1a')return {groups:zoomChoices(),obj:d.moon,key:'zoomNote'};
     if(scene==='s1b')return {groups:moonSurfaceChoices(),obj:d.moon.comparisons[round()],key:'observation'};
     if(scene==='s2b')return {groups:phaseChoices(day(),prediction().original),obj:prediction(),key:'reflection'};
     if(scene==='s5b')return {groups:patternChoices(regions[round()],pattern().lines),obj:pattern(),key:'reflection'};
@@ -125,6 +130,37 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     commit();
     if (restoreFocus && captureButton.disabled) $('#screen-title').focus({ preventScroll: true });
   }
+  // 선택 활동(+1): 담아 둔 달 그림(학습 모형) 두 장을 골라 같은 점·달라진 점을 하나씩 고르면 관측일지에 남는다. 완료 조건은 바꾸지 않는다.
+  function openPhaseCompare(){
+    const c=d.phases.compare;let picks={};
+    const body=()=>`<p>담아 둔 달 그림 가운데 날짜가 다른 두 장을 골라요. 그림은 실제 관측 사진이 아니라 학습 모형이에요.</p>
+      <div class="phase-compare-days" role="group" aria-label="비교할 날짜 두 개">${[...d.phases.captures].sort((x,y)=>x-y).map(day=>`<button type="button" class="btn chip" data-compare-day="${day}" aria-pressed="${c.days.includes(day)}">${observedMoonSVG(day)}<small>${day}일째</small></button>`).join('')}</div>
+      ${c.days.length===2?choiceMarkup(dayCompareChoices(c.days),picks,c.note,{compact:true}):''}
+      <p class="inline-feedback" role="status" data-tone="success" ${c.note?'':'hidden'}>관측일지에 남겼어요.</p>`;
+    dialog('+1 · 두 날의 달 비교',`<div id="phase-compare-host">${body()}</div>`,element=>{
+      const host=element.querySelector('#phase-compare-host');
+      on(host,'click',event=>{
+        const dayButton=event.target.closest('[data-compare-day]'),chip=event.target.closest('[data-learning^="pick-"]');
+        if(!dayButton&&!chip)return;
+        if(dayButton){
+          const value=+dayButton.dataset.compareDay;
+          c.days=c.days.includes(value)?c.days.filter(x=>x!==value):[...c.days,value].slice(-2);
+          c.note='';picks={};sound?.play('click');
+        }else{
+          const [group,id]=chip.dataset.learning.slice(5).split('-'),groups=dayCompareChoices(c.days);
+          picks[group]=id;
+          if(!groups.find(item=>item.key===group)?.options.find(item=>item.id===id)?.ok){track(s,'retries');sound?.play('retry');}
+          c.note=composeReflection(groups,picks);
+          if(c.note){sound?.play('success');track(s,'reviews');}
+        }
+        const focus=dayButton?`[data-compare-day="${dayButton.dataset.compareDay}"]`:`[data-learning="${chip.dataset.learning}"]`;
+        host.innerHTML=body();host.querySelector(focus)?.focus({preventScroll:true});
+        commit();
+        const opener=$('#phase-compare');if(opener)opener.textContent=`+1 두 날 비교${c.note?' ✓':''}`;
+      });
+    });
+  }
+  const compareLine=()=>{const c=d.phases.compare;return c.note?`<p><b>+1 두 날 비교 · 학습 모형</b> · ${[...c.days].sort((x,y)=>x-y).join('일째와 ')}일째 · ${esc(c.note)}</p>`:'';};
   function guide(){
     const next=getLearningGuide(s,learningUI);
     const target=$(next.target);
@@ -156,7 +192,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a.startsWith('planet-')){choosePlanet(a.slice(7));track(s,'observations');redraw();return;}
     if(a==='clear-cloud'){learningUI.revealed[d.planets.selected]=true;sound?.play('discover');redraw();return;}
     if(a==='toggle-three'){learningUI.three=!learningUI.three;learningUI.threeUnavailable=false;if(learningUI.three)track(s,'observations');commit();render();return;}
-    if(a==='phase-note'){const p=prediction();dialog(scene==='s2b'?'앞선 달 관측 기록':'모은 달 관측 기록',`<p>북반구에서 본 학습용 모형이에요. 학습용 날짜는 실제 달력과 달라요.</p>${phaseRecordStrip(d.phases.captures)}${scene==='s2b'&&p.original?`<p>처음 예상: 밝은 부분 ${p.original.amount}% · ${p.original.side==='right'?'오른쪽':'왼쪽'}</p>`:''}`);return;}
+    if(a==='phase-note'){const p=prediction();dialog(scene==='s2b'?'앞선 달 관측 기록':'모은 달 관측 기록',`<p>북반구에서 본 학습용 모형이에요. 학습용 날짜는 실제 달력과 달라요.</p>${phaseRecordStrip(d.phases.captures)}${scene==='s2b'&&p.original?`<p>처음 예상: 밝은 부분 ${p.original.amount}% · ${p.original.side==='right'?'오른쪽':'왼쪽'}</p>`:''}${compareLine()}`);return;}
+    if(a==='phase-compare'){openPhaseCompare();return;}
     if(a==='body-note'){
       const body=selectedBody();
       dialog(body.name+' · 관측 기록',`<p>${body.look}</p><p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
@@ -191,6 +228,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     $('#phase-moon-image').innerHTML = observedMoonSVG(day);
     viewer?.setDay(day);
     $('#capture-phase').disabled = d.phases.captures.includes(day);
+    $('#phase-compare').disabled = d.phases.captures.length < 2;
     $$('.discovery-stops button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.learning===`seek-day-${day}`)));
   }
   if(scene==='s2a'){
