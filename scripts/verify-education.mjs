@@ -43,9 +43,9 @@ try {
   assert.equal(await page.locator('#phase-moon image').getAttribute('href'), '/assets/generated/lunar-observation/near-side.webp');
   checks.push('Tapping a date records it, then next-date guidance and the Moon art agree');
   await seed('s4a', state => { state.drafts.classification.viewed = []; });
-  await learn('body-sun');
-  assert.equal(await page.locator('[data-learning="body-sirius"].is-next').count(), 1);
-  checks.push('Reading a body advances the highlighted target to unread evidence');
+  // 2026-12-01: 4a는 카드 읽기 대신 가림판 예상 → 실험으로 시작한다. 지금 할 곳 하나만 빛난다.
+  assert.equal(await page.locator('.is-next').count(), 1);
+  checks.push('4a starts from the shield experiment with one highlighted target');
   await seed('s3b', state => { state.drafts.planets.order = Array(9).fill(null); state.drafts.planets.groups = {}; });
   await learn('solar-note');
   const distanceRows = page.locator('.distance-row');

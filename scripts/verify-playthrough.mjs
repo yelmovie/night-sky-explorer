@@ -63,6 +63,11 @@ async function drag(source, target, touchscreen = false) {
   await page.mouse.down(); await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(90);
 }
+// 2026-12-01: 1·3·5장은 처음 들어갈 때 「먼저 예상해 봐요」 창이 뜬다(맞고 틀림 없음). 고르면 저장되고 바로 들어간다.
+async function guess(number) {
+  await page.locator('.guess-option').first().waitFor({ timeout: 20000 }); await page.locator('.guess-option').first().click();
+  assert.equal((await stored()).guesses[number], 0); pass('Stage ' + number + ': prediction before entering is saved');
+}
 async function complete(number) {
   await nextActivity(); await page.locator('[data-action="reward-video-' + number + '"]').waitFor();
   await click('reward-video-' + number); await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
@@ -71,7 +76,7 @@ async function complete(number) {
   // Completion shows the restored map first; the next destination is one obvious button.
   await page.locator('#next-destination, .core-v3').first().waitFor();
   if (await page.locator('#next-destination').count()) await page.locator('#next-destination').click();
-  if (number < 5) await scene(`s${number + 1}a`); else await page.locator('.core-v3').waitFor();
+  if (number < 5) { if ((number + 1) % 2) await guess(number + 1); await scene(`s${number + 1}a`); } else await page.locator('.core-v3').waitFor();
   if (number === 5) { await page.locator('.final-report').waitFor(); await page.locator('.dialog-footer [data-action="close-modal"]').click(); }
   pass('Stage ' + number + ': real completion, optional concept, direct continuation');
 }
@@ -85,7 +90,7 @@ try {
   await page.locator('.story-dialog').waitFor(); await click('story-next-1-0'); await click('story-next-2-0'); await click('story-done');
   assert.equal((await stored()).intro, true);
   pass('Incident intro plays once before the first mission and is saved');
-  await page.locator('#next-destination').click(); await scene('s1a');
+  await page.locator('#next-destination').click(); await guess(1); await scene('s1a');
   assert.equal(await page.locator('#enter-room').count(), 0);
   pass('Unfinished map destination enters directly without an entry confirmation');
   assert.equal(await page.locator('[data-learning^="pan-"]').count(), 0);

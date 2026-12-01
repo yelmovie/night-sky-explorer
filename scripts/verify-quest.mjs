@@ -34,12 +34,13 @@ assert.ok((await stored(p)).stats.retries >= 5); console.log('PASS retries track
 await p.close();
 // movie skip (motion) and stepwise (reduced)
 const ready = s => Object.assign(s, { scene: 'core' }) && Object.assign(s.core, { connections: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, angle: 180, reportSeen: true });
+// 2026-11-21부터 마무리 영상은 films.js 영상 창이다(옛 .final-movie 장면 넘기기 대신). 건너뛰기 → 인증서로 간다.
 p = await open(ready);
-await p.click('#restore-core'); await p.waitForTimeout(1500);
-await p.click('#movie-skip');
-assert.equal(await p.locator('.final-movie').getAttribute('data-scene'), '4'); assert.equal(await p.locator('#movie-skip').count(), 0);
-await p.keyboard.press('Escape'); await p.locator('.results-v2').waitFor(); console.log('PASS movie skip, Esc goes to certificate');
-await p.close();
+await p.click('[data-action="restore"]'); await p.locator('.film-dialog video').waitFor();
+await p.locator('#movie-skip').click(); await p.locator('#movie-done').click();
+await p.locator('.certificate').waitFor(); assert.equal((await stored(p)).core.restored, true);
+console.log('PASS ending film skip goes to certificate'); await p.close();
+// 동작 줄이기에서는 한 장면씩 넘기는 기존 엔딩을 그대로 쓴다(application.js showFinalFilm).
 p = await open(ready, true);
 await p.click('#restore-core');
 for (let i = 1; i <= 4; i++) { await p.click('#movie-skip').catch(() => {}); }

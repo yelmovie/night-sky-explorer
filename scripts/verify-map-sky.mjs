@@ -90,6 +90,8 @@ for (const [width, height] of process.env.SKIP_GRID ? [] : [[1280, 800], [1024, 
   await page.waitForTimeout(400);
   await page.locator('#world .world-pin[data-site="3"]').click({ force: true }); // 이동 중 다른(잠긴) 점 탭
   await page.locator('#world .world-pin[data-site="1"]').click();
+  // 2026-12-01: 1장은 처음 들어갈 때 「먼저 예상해 봐요」 창에서 하나를 고르면 들어간다.
+  await page.locator('.guess-option').first().click({ timeout: 15000 });
   await page.waitForFunction(() => !document.querySelector('#world'), null, { timeout: 15000 });
   const scene = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).scene, SAVE_KEY);
   assert.equal(scene, 's1a', tag + ' tap walks in');

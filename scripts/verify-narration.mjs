@@ -40,7 +40,8 @@ async function seed(scene,count=5,edit=()=>{}){
 const click=a=>page.locator(`[data-action="${a}"]`).first().click();
 async function listen(id){
  const line=voiceLines.find(x=>x.id===id),control=page.locator(`[data-voice-id="${id}"]`);
- if(id==='welcome'){assert.match(await page.locator('.npc-welcome-voice').textContent(),new RegExp(line.text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));}
+ // 안내 목소리는 설정 창의 버튼 하나(대사 글을 화면에 쓰지 않음, welcome-voice.js). 재생·끝·덕킹만 본다.
+ if(id==='welcome'){assert.match(await page.locator('.settings-welcome-voice button').textContent(),/안내 목소리/);}
  else{await control.waitFor();assert.ok((await page.locator('body').textContent()).includes(line.text),'visible text matches '+id);}
  if(id!=='welcome'&&await control.getAttribute('data-state')==='error'){await control.locator('button').click();checks.push(id+' replay button recovered an unavailable autoplay attempt');}
  await page.waitForFunction(id=>window.qaAudioEvents.some(e=>e.id===id&&e.type==='playing'),id,{timeout:20000});
@@ -52,9 +53,11 @@ async function listen(id){
  await page.waitForFunction(low=>{const b=window.qaBgm();return b&&!b.paused&&b.volume>low+.002;},low,{timeout:4000}).catch(async()=>{throw Error(`BGM not restored after ${id}: ${JSON.stringify(await page.evaluate(()=>window.qaBgm()))}`);});
  assert.equal(await page.evaluate(()=>window.qaMaxVoices),1);heard.add(id);console.log('PASS',id);checks.push(id+' played to ended with matching text and BGM duck');
 }
+// 안내 목소리는 설정 창 안 버튼이다(홈 화면 말풍선에서 옮겨 옴).
+const welcome=async()=>{await click('settings');await page.locator('.settings-welcome-voice button').click();};
 try{
- await seed('home',0);await page.locator('.npc-welcome-voice button').click();await listen('welcome');
- await seed('home',0,s=>{s.started=false;s.intro=false;});await click('start');await click('story-next-1-0');await listen('intro-fox');await click('story-next-2-0');await listen('intro-lumi');await click('story-done');
+ await seed('home',0);await welcome();await listen('welcome');
+ await seed('home',0,s=>{s.started=false;s.intro=false;});await click('new-start');await click('story-next-1-0');await listen('intro-fox');await click('story-next-2-0');await listen('intro-lumi');await click('story-done');
  await seed('map',0);await page.locator('#map-companion').click();await listen('map-1');await click('more-hint');await listen('map-2');await click('more-hint');await listen('map-3');await click('close-modal');
  for(const scene of Array.from({length:5},(_,i)=>[`s${i+1}a`,`s${i+1}b`]).flat()){
   await seed(scene);await click('hint');await click('more-hint');await listen('hint-'+scene);await click('close-modal');
@@ -69,7 +72,7 @@ try{
  // voice-lines.js에는 이 검사가 부르지 않는 대사(task-*, villain-*, 개념영상 자막 등)가 늘었다. 여기서는 부른 대사가 모두 실제 대사 목록에 있고 끝까지 재생됐는지만 본다.
  assert.ok(heard.size>=29&&[...heard].every(id=>voiceLines.some(x=>x.id===id)),'heard lines '+[...heard].join(','));
  // A welcome line and dialog cannot overlap; Escape and failed-media recovery stay usable.
- await seed('home',0);await page.locator('.npc-welcome-voice button').click();await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='welcome'&&e.type==='playing'));await click('kit');await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='kit-progress'&&e.type==='playing'));assert.equal(await page.evaluate(()=>window.qaMaxVoices),1);await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);
+ await seed('home',0);await welcome();await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='welcome'&&e.type==='playing'));await page.locator('.settings-shortcuts summary').click();await click('kit');await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='kit-progress'&&e.type==='playing'));assert.equal(await page.evaluate(()=>window.qaMaxVoices),1);await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);
  // 대사 파일은 el- 접두어가 붙는다(voice-lines.js src).
  await page.route('**/voices/el-map-1.mp3',route=>route.abort());await seed('map',0);await page.locator('#map-companion').click();await page.locator('[data-voice-id="map-1"][data-state="error"]').waitFor();assert.match(await page.locator('[data-voice-id="map-1"]').textContent(),/글을 읽고 계속/);await click('more-hint');await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='map-2'&&e.type==='playing'));await click('close-modal');await page.unroute('**/voices/el-map-1.mp3');
  checks.push('welcome-to-dialog overlap, Escape stop, failed media text fallback and next hint recovery');

@@ -1,8 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { freshState, completeStage, SAVE_KEY } from '../src/state.js';
-import { planets, bodies, solarOrder, patternRegions } from '../src/data.js';
+import { SAVE_KEY } from '../src/state.js';
+import { completedState } from './shot-fixture.mjs';
 import { concepts } from '../src/concepts.js';
 
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
@@ -17,23 +17,9 @@ page.on('pageerror', error => errors.push(error.message));
 page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()}: ${response.url()}`); });
 page.setDefaultTimeout(12000);
 page.setDefaultNavigationTimeout(60000);
+// 완주한 기록은 앱과 같은 기준의 공용 고정 기록(shot-fixture)으로 만든다. 활동 조건이 바뀌어도 이 스크립트를 따로 고치지 않게(2026-12-01).
 function fixture() {
-  const state = freshState(); state.started = true; state.settings.adminUnlock = true; state.settings.muted = true;
-  state.drafts.moon.photos = [1.5, 2].map(zoom => ({ x: 0, y: 0, zoom, focus: 72 }));
-  state.drafts.moon.comparisons = [0, 1].map(index => ({ spots: [{ x: 25 + index * 10, y: 25 }, { x: 65, y: 60 + index * 10 }], observation: '밝은 곳과 어두운 곳의 무늬를 비교했어요.' }));
-  state.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
-  for (const day of [14, 24]) state.drafts.phases.predictions[day] = { amount: 65, side: 'right', original: { amount: 40, side: 'right' }, revealed: true, overlay: true, reflection: '처음 예상과 관측의 밝은 부분을 비교했어요.' };
-  state.drafts.planets.records = Object.fromEntries(planets.map(planet => [planet.id, { feature: planet.feature, candidate: planet.id }]));
-  state.drafts.planets.order = [...solarOrder];
-  state.drafts.planets.groups = Object.fromEntries(planets.map(planet => [planet.id, planet.group]));
-  state.drafts.classification.viewed = bodies.map(body => body.id);
-  state.drafts.classification.answers = Object.fromEntries(bodies.map(body => [body.id, { kind: body.kind, reason: body.evidence }]));
-  state.drafts.pattern.observed = Object.values(patternRegions).flatMap(region => region.stars);
-  for (const [id, region] of Object.entries(patternRegions)) {
-    const lines = [[region.stars[0], region.stars[1]], [region.stars[1], region.stars[2]]];
-    state.drafts.pattern.cases[id] = { lines, original: lines, compared: true, showReference: true, reflection: '같은 별을 다르게 연결했지만 별의 위치는 같아요.' };
-  }
-  for (let number = 1; number <= 5; number++) assert.ok(completeStage(state, number));
+  const state = completedState(5); state.settings.adminUnlock = true; state.settings.muted = true;
   return state;
 }
 try {
@@ -62,7 +48,8 @@ async function layout(label) {
   layouts.push(result);
   assert.equal(result.pageOverflow, false, label + ' horizontal overflow');
   assert.deepEqual(result.outside, [], label + ' offscreen controls');
-  assert.ok(result.dialogCenterDelta < 4, label + ' dialog not centered');
+  // 힌트 창은 활동을 가리지 않게 왼쪽 아래에 붙인다(design-refresh.css hint-dialog). 나머지 창만 가운데인지 본다.
+  if (!/^hint/.test(label)) assert.ok(result.dialogCenterDelta < 4, label + ' dialog not centered');
 }
 const sizes = process.env.TEST_SIZES ? process.env.TEST_SIZES.split(',').map(value => value.split('x').map(Number)) : [[1280, 800], [1024, 768], [1920, 1080], [1440, 900], [1024, 600]]; // 세로 폰(375×812)은 납품 기준(태블릿·전자칠판 가로) 밖이라 기본에서 뺐다. 필요하면 TEST_SIZES로 넣는다.
 for (const [width, height] of sizes) {
