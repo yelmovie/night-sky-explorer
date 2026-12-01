@@ -20,7 +20,8 @@ import './screen-loading.css';
 import { createSound } from './sound.js';
 import { concepts, mountConcept } from './concepts.js';
 import { nextTask, hints } from './companion.js';
-import { getStageAction } from './progression.js';
+import { getStageAction, stageGuesses } from './progression.js';
+import { startActivity, noteHelp, achievementMarkup, printSheet } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
 import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, evidenceVisual, introPanel, movieMarkup, mountMovie } from './quest.js';
 import { mountNpcDialogue } from './npc-dialogue.js';
@@ -35,6 +36,7 @@ import './npc-dialogue.css';
 import './flow-refresh.css';
 import './design-refresh.css';
 import './certificate-handwriting.css';
+import './achievement.css';
 import {saveCertificatePng} from './certificate-png.js';
 import {mountCertificateWax} from './certificate-wax.js';
 
@@ -223,7 +225,7 @@ function kit() {
   track(state, 'reviews'); persist();
   const count = completedCount(state), bonus = Object.entries(bonusQuests).filter(([id]) => state.bonus[id] === 'done');
   const line = count === 5 ? (state.core.restored ? '연구소가 다시 밝아졌어! 네 기록은 언제든 여기서 다시 볼 수 있어.' : '다섯 기록이 모두 모였어! 중앙 관측 코어로 가져가자.') : '네가 만든 관측 기록을 여기에 보관하고 있어. 기록을 눌러 다시 볼 수 있어.';
-  dialog('연구 키트', `${npcLine('rabbit', line, count === 5 ? 'cheer' : 'write')}${kitMeter(state)}<div class="kit-list">${chapters.map(chapter => { const done = !!state.evidence[chapter.id]; return `<details class="kit-item ${done ? 'is-done' : ''}"><summary><span class="kit-check">${recordBadge(chapter.id, 40)}</span><span class="kit-name">${chapter.record}</span><em>${done ? `<span class="sr-only">완료</span>${icon('check', 18)}` : '기록 전'}</em></summary><div class="kit-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}${done ? button('개념영상 보기', 'concept-' + chapter.id) : ''}</div></details>`; }).join('')}</div>${bonus.length ? `<p class="kit-bonus">${icon('spark', 18)} 보너스 보상 · ${bonus.map(([, quest]) => quest.reward).join(' · ')}</p>` : ''}`);
+  dialog('연구 키트', `${npcLine('rabbit', line, count === 5 ? 'cheer' : 'write')}${kitMeter(state)}<div class="kit-list">${chapters.map(chapter => { const done = !!state.evidence[chapter.id]; return `<details class="kit-item ${done ? 'is-done' : ''}"><summary><span class="kit-check">${recordBadge(chapter.id, 40)}</span><span class="kit-name">${chapter.record}</span><em>${done ? `<span class="sr-only">완료</span>${icon('check', 18)}` : '기록 전'}</em></summary><div class="kit-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}${done ? button('개념영상 보기', 'concept-' + chapter.id) : ''}</div></details>`; }).join('')}</div>${achievementMarkup(state)}${bonus.length ? `<p class="kit-bonus">${icon('spark', 18)} 보너스 보상 · ${bonus.map(([, quest]) => quest.reward).join(' · ')}</p>` : ''}`);
 }
 const paragraphs = values => values.map(value => `<p>${esc(value)}</p>`).join('');
 function settings(openLibrary = false) {
@@ -248,11 +250,13 @@ function settings(openLibrary = false) {
 }
 function showHint() {
   const sequence = hints(state), index = Math.min(hintLevel, sequence.length - 1);
+  noteHelp(state, index + 1); persist();
   dialog('루미의 탐구 힌트', `<div class="hint-story"><img src="/assets/rabbit.webp" alt="달토끼 루미"/><div><p>${sequence[index]}</p></div></div>`, element => element.classList.add('hint-dialog'), `${index < sequence.length - 1 ? button('힌트 하나 더', 'more-hint') : ''}${button('직접 해 보기', 'close-modal', 'primary')}`);
 }
+const guessRecap = number => { const guess = stageGuesses[number], index = state.guesses[number]; return guess && index !== undefined ? `<dl class="guess-recap"><dt>내 예상</dt><dd>${guess.options[index]}</dd><dt>관찰해 보니</dt><dd>${guess.found}</dd></dl>` : ''; };
 function reward(number) {
   const chapter = chapters[number - 1];
-  dialog(`${evidenceTag(number)} 확보!`, `${npcConversation('fox', chapter.npc, { pose: number === 5 ? 'cheer' : 'point', emotion: number === 5 ? 'happy' : 'encouraging', lineId: 'reward-' + number })}<details class="dialogue-extra"><summary>${chapter.record} · 연구소의 변화</summary><div class="world-change">${recordBadge(number, 52)}<p>${chapter.worldChange}</p></div></details>`, null, `${button('개념영상 보기', 'reward-video-' + number)}${button('탐구 지도로', 'continue-stage-' + number, 'primary')}`);
+  dialog(`${evidenceTag(number)} 확보!`, `${npcConversation('fox', chapter.npc, { pose: number === 5 ? 'cheer' : 'point', emotion: number === 5 ? 'happy' : 'encouraging', lineId: 'reward-' + number })}${guessRecap(number)}<details class="dialogue-extra"><summary>${chapter.record} · 연구소의 변화</summary><div class="world-change">${recordBadge(number, 52)}<p>${chapter.worldChange}</p></div></details>`, null, `${button('개념영상 보기', 'reward-video-' + number)}${button('탐구 지도로', 'continue-stage-' + number, 'primary')}`);
   on($('#dialog .dialogue-extra'), 'toggle', event => { if (event.target.open) narration.play('change-' + number); });
 }
 function showIntro(step = 0, replay = false) {
@@ -330,6 +334,7 @@ function go(scene, { fromHistory = false } = {}) {
   if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
   state.scene = scene;
   if (/^s[1-5][ab]$/.test(scene)) {
+    startActivity(state, scene);
     lastSite = +scene[1];
     if (!state.visited.includes(lastSite)) state.visited.push(lastSite);
   }
@@ -426,15 +431,24 @@ function action(name) {
     return showMovie();
   }
   if (name.startsWith('challenge-')) return challenge(+name.split('-')[1]);
+  if (name.startsWith('guess-')) { const [, number, index] = name.split('-').map(Number); state.guesses[number] = index; persist(); closeModal(false); return go(`s${number}a`); }
   if (name.startsWith('answer-')) { const [, number, answer] = name.split('-').map((value, index) => index ? +value : value); const correct = answer === challenges[number].answer; if (correct) { state.challengeAnswers[number] = 'correct'; if (state.evidence[number]) state.evidence[number].challengeAnswer = 'correct'; persist(); sound.play('success'); } else sound.play('retry'); return dialog(correct ? '탐구 표식을 얻었어요!' : '근거를 다시 살펴봐요.', `<p>${correct ? challenges[number].takeaway : challenges[number].hint}</p>`, null, correct ? button('지도에서 확인', 'map', 'primary') : button('다시 도전', 'challenge-' + number, 'primary')); }
   if (name === 'export') { const anchor = document.createElement('a'); const url = URL.createObjectURL(new Blob([JSON.stringify(studentSnapshot || state, null, 2)], { type: 'application/json' })); anchor.href = url; anchor.download = '별빛-연구기록.json'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 500); }
   if(name==='certificate-png'){const paper=document.querySelector('#starlight-certificate');if(paper)saveCertificatePng(paper,'별빛_관측연구원_인증서.png').then(()=>notify('인증서 PNG를 저장했어요.')).catch(()=>notify('인증서 그림을 불러오지 못했어요. 연결을 확인해 주세요.'));}
+  if (name === 'achv-print') { // 교사용 요약 한 장: 화면 밖 종이용 칸만 남기고 인쇄
+    const sheet = document.body.appendChild(Object.assign(document.createElement('section'), { id: 'achv-sheet', innerHTML: printSheet(state) }));
+    document.body.classList.add('print-achievement'); addEventListener('afterprint', () => { document.body.classList.remove('print-achievement'); sheet.remove(); }, { once: true }); return window.print();
+  }
   if (name === 'print') { document.body.classList.add('print-certificate'); addEventListener('afterprint', () => document.body.classList.remove('print-certificate'), { once: true }); window.print(); }
 }
 const nextSite = () => chapters.find(chapter => !state.evidence[chapter.id])?.id || 0;
 function enterSite(number) {
   if (number ? !stageOpen(state, number) : completedCount(state) < 5 && !state.settings.adminUnlock) return notify('앞선 관측을 마치면 이 문이 열려요.');
   lastSite = number;
+  // 1·3·5장 처음 들어갈 때 먼저 예상(이미 시작한 옛 저장은 묻지 않는다).
+  const guess = stageGuesses[number];
+  if (guess && !state.settings.adminUnlock && !state.evidence[number] && !firstReady(state, number) && !state.visited.includes(number) && state.guesses[number] === undefined)
+    return dialog('먼저 예상해 봐요', `<p class="guess-question">${guess.question}</p><p class="guess-note">맞고 틀림은 없어. 관찰한 뒤에 내 예상과 비교해 보자.</p>`, null, guess.options.map((text, index) => `<button class="btn secondary is-next guess-option" data-action="guess-${number}-${index}">${text}</button>`).join(''));
   if (!state.settings.adminUnlock && (!number || !state.evidence[number])) return go(number ? `s${number}${firstReady(state, number) ? 'b' : 'a'}` : 'core');
   const chapter = chapters[number - 1];
   dialog(chapter ? chapter.place : '중앙 관측 코어', `<p>${chapter ? chapter.goal : '다섯 관측 기록을 장치에 연결해 연구소를 복구해요.'}</p>`, element => {
@@ -468,6 +482,7 @@ function updateAfterLoad(signal) {
   else render();
 }
 function render() {
+  startActivity(state);
   narration.stop(); sceneVoiceCleanup(); sceneVoiceCleanup = () => {};
   welcomeCleanup(); welcomeCleanup = () => {};
   closeModal(false); cleanup(); events?.abort(); events = new AbortController();

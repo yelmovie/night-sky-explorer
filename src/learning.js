@@ -4,12 +4,13 @@ import { lunarModelVoice } from './lunar-model.js';
 import { nearestStar } from './star-hit.js';
 import { chapters,planets,solarOrder,bodies,planetGroups } from './data.js';
 import { photoReady,clone,track } from './state.js';
+import { noteHelp } from './achievement.js';
 import { lunarPhaseSVG, observedMoonSVG, litWord } from './drawing.js';
 import { button,esc,icon,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
 import { mountTouchDrag } from './touch-drag.js';
-import { getStageAction, getLearningGuide, shapePending } from './progression.js';
+import { getStageAction, getLearningGuide } from './progression.js';
 import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage } from './moon-stages.js';
 import { renderSpaceStage } from './space-stages.js';
@@ -84,7 +85,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   function pan(dx,dy){d.moon.x=Math.max(-80,Math.min(80,d.moon.x+dx));d.moon.y=Math.max(-80,Math.min(80,d.moon.y+dy));updateScope();commit();}
   function spot(x,y){const c=d.moon.comparisons[round()];if(Math.hypot(x-50,y-50)>48)return;if(d.moon.comparisons.some(other=>other.spots.some(p=>Math.hypot(x-p.x,y-p.y)<10)))return notify('앞서 고른 곳과 조금 떨어진 다른 표면을 골라 봐.');if(c.spots.length===2)c.spots.shift();c.spots.push({x,y});track(s,'observations');redraw();}
   // 같은 곳에서 틀린 횟수. 1번째 다시 볼 곳 → 2번째 비교할 단서 → 3번째 절반을 함께 푼다(벌점 없음).
-  const miss=key=>{const m=(learningUI.misses||={});return m[key]=(m[key]||0)+1;};
+  const miss=key=>{const m=(learningUI.misses||={}),n=m[key]=(m[key]||0)+1;noteHelp(s,n);return n;};
   const lightBlocked=()=>d.classification.lightTrial?.blocked??learningUI.lightBlocked;
   // 4a: 태양빛을 가린 채 빛의 길에 놓아 본 천체만 관찰 기록에 넣는다.
   function observeBody(){const id=learningUI.inspectedBody||(learningUI.inspectedBody=learningUI.lightTarget||'venus');if(!lightBlocked()||d.classification.viewed.includes(id))return;d.classification.viewed.push(id);sound?.play('discover');track(s,'observations');}
@@ -272,7 +273,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     on($('#planet-rotation'),'input',event=>{learningUI.rotation=+event.target.value;$('#planet-rotation-value').textContent=event.target.value+'°';if(viewer)viewer.setView(learningUI.rotation,learningUI.zoom,true);else if($('.planet-portrait'))$('.planet-portrait').style.transform=`scale(${learningUI.zoom}) rotate(${learningUI.rotation}deg)`;});
   }
   if(scene==='s3b'){
-    function selectPiece(id){learningUI.piece=id;$$('[data-piece]').forEach(element=>{const selected=element.dataset.piece===id;element.classList.toggle('selected',selected);element.setAttribute('aria-pressed',selected);});guide();}
+    function selectPiece(id){if(id&&id!==learningUI.piece)sound?.mapCue?.('piecePick');learningUI.piece=id;$$('[data-piece]').forEach(element=>{const selected=element.dataset.piece===id;element.classList.toggle('selected',selected);element.setAttribute('aria-pressed',selected);});guide();}
     function place(slot,group){
       if(!learningUI.piece){if(slot!==undefined){d.planets.order[slot]=null;redraw();}else notify('아래에서 행성을 먼저 골라 줘.');return;}
       const id=learningUI.piece;

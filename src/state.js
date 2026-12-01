@@ -1,6 +1,7 @@
 import { freshLightTrial, normalizeLightTrial, lightTrialReady } from './light-trial.js';
 import { normalizeMapHits } from "./map-encounter-progress.js";
 import { solarOrder, requiredPlanets, planets, bodies, patternRegions, starNames } from "./data.js";
+import { noteTry, normalizeAchievement } from "./achievement.js";
 
 // Keep the existing key so an upgrade never starts a second, empty research log.
 export const SAVE_KEY = "starlight-lab:v1";
@@ -67,6 +68,10 @@ export function freshState() {
     challengeAnswers: { 1: "", 2: "", 3: "", 4: "", 5: "" },
     // Behaviour counts only shape the non-ranking inquiry style on the certificate.
     stats: { observations: 0, reviews: 0, retries: 0, hints: 0 },
+    // 나의 성취 기록(2026-12-01): 활동 id → { tries, help }. 단계는 achievement.js가 계산한다. 없는 옛 저장은 빈 값으로 열린다.
+    achievement: {},
+    // 1·3·5장 들어가기 전 「먼저 예상」(2026-12-01): 장 번호 → 고른 보기 번호. 정답이 없는 예상이라 판정하지 않는다.
+    guesses: {},
     // Optional bonus rewards. A save written before a key existed opens with that key empty.
     bonus: { cloudy: "", planet: "", path: "" },
     evidence: {},
@@ -78,6 +83,7 @@ export function freshState() {
 export const clone = (value) => structuredClone(value);
 export function track(s, kind) {
   if (Object.hasOwn(s.stats, kind)) s.stats[kind] = Math.min(9999, (Number(s.stats[kind]) || 0) + 1);
+  if (kind === "retries") noteTry(s);
 }
 export function completedCount(s) {
   return stageIds.filter((n) => !!s.evidence[n]).length;
@@ -376,6 +382,8 @@ export function restore(raw) {
   }
   s.mapHits = normalizeMapHits(raw.mapHits,stageIds.filter(n=>s.evidence[n]).map(String));
   s.core.angle = bounded(s.core.angle, 0, 360, 15);
+  s.achievement = normalizeAchievement(raw.achievement);
+  s.guesses = Object.fromEntries(Object.entries(raw.guesses || {}).filter(([n, i]) => ["1", "3", "5"].includes(n) && (i === 0 || i === 1)));
   for (const key of Object.keys(s.stats)) s.stats[key] = Math.round(bounded(s.stats[key], 0, 9999, 0));
   for (const key of Object.keys(s.bonus)) s.bonus[key] = s.bonus[key] === "done" ? "done" : "";
   s.core.restored = !!s.core.restored && coreReady(s);

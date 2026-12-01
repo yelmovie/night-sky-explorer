@@ -1,6 +1,5 @@
 /* Shared visual layer. Scene art carries the atmosphere; controls carry the task. */
 
-
 :root {
   --ink: #20354c;
   --ink-soft: #53667a;
@@ -545,14 +544,6 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
 .group-target > small { color: #d9e7e8; font-size: 16px; }
 .group-target > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: auto; }
 .group-target .planet-image { width: 52px; height: 52px; margin: auto; }
-.sky-bodies { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.sky-body { display: grid; grid-template-columns: 77px minmax(0, 1fr); grid-template-rows: auto auto auto; align-items: center; gap: 3px 13px; min-width: 0; min-height: 145px; padding: 15px; border: 1px solid #7a95aa; border-radius: 18px; background: #17314cd9; color: #fff6e3; text-align: left; }
-.sky-body > :first-child { grid-column: 1; grid-row: 1 / 4; width: 77px; height: 77px; margin: auto; }
-.sky-body strong { font-family: var(--heading-font); font-weight: 400; font-size: 23px; }
-.sky-body > span:not(.star-orb) { font-size: 16px; line-height: 1.45; }
-.sky-body small { font-size: 14px; color: #b9d4df; }
-.sky-body.viewed { border-color: #8bceb0; background: #194647c9; }
-.sky-body.viewed small { color: #bdecd0; }
 .star-orb { display: inline-block; width: 110px; height: 110px; border-radius: 50%; background: var(--star-color, #eaf4ff); box-shadow: 0 0 25px 5px color-mix(in srgb, var(--star-color, #eaf4ff) 36%, transparent), inset -7px -7px 15px #162c4d22; }
 .star-orb.sun-orb { background: radial-gradient(circle at 30% 30%, #fff4bc, #ffd765 58%, #de9941); }
 .research-counter { font-family: var(--heading-font); font-size: 62px; color: #2b655b; line-height: 1.1; margin: 25px 0; }
@@ -613,10 +604,6 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .home-v2 .hero { width: 56%; margin-left: 5%; }
   .hero-logo { max-height: 190px; }
   .home-character { right: 0; width: 43%; height: 70%; }
-  .sky-body { grid-template-columns: 58px minmax(0, 1fr); gap: 3px 10px; padding: 11px; }
-  .sky-body > :first-child { width: 58px; height: 58px; }
-  .sky-body strong { font-size: 21px; }
-  .sky-body > span:not(.star-orb) { font-size: 15px; }
   .planet-choices { gap: 5px; }
   .planet-choice { font-size: 15px; }
   .planet-choice .planet-image { width: 36px; height: 36px; }
@@ -693,12 +680,6 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .piece-tray .planet-chip { min-height: 71px; }
   .group-target { min-height: 160px; }
   .group-target .planet-image { width: 38px; height: 38px; }
-  .sky-bodies { gap: 10px; }
-  .sky-body { min-height: 118px; padding: 9px; grid-template-columns: 45px minmax(0, 1fr); gap: 2px 9px; }
-  .sky-body > :first-child { width: 45px; height: 45px; }
-  .sky-body strong { font-size: 20px; }
-  .sky-body > span:not(.star-orb) { font-size: 14px; }
-  .sky-body small { font-size: 13px; }
   .body-tabs { margin-bottom: 7px; }
   .classification-exhibit { padding: 3px 8%; gap: 7px 15px; }
   .classification-exhibit > .planet-image, .classification-exhibit > .star-orb { max-height: 100px; width: 100px; }
@@ -824,12 +805,6 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .group-targets { grid-template-columns: 1fr; gap: 12px; }
   .group-target { min-height: 135px; gap: 8px; padding: 13px; }
   .group-target > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sky-bodies { grid-template-columns: 1fr; gap: 12px; }
-  .sky-body { min-height: 135px; grid-template-columns: 75px minmax(0, 1fr); padding: 13px; }
-  .sky-body > :first-child { width: 70px; height: 70px; }
-  .sky-body strong { font-size: 23px; }
-  .sky-body > span:not(.star-orb) { font-size: 16px; }
-  .sky-body small { font-size: 14px; }
   .classification-exhibit { padding: 15px 0; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
   .classification-exhibit > .planet-image, .classification-exhibit > .star-orb { width: 94px; height: 94px; }
   .classification-exhibit h2 { font-size: 27px; }

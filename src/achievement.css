@@ -1,0 +1,34 @@
+/* 나의 성취 기록(2026-12-01): 연구 키트 안 칸과 교사용 인쇄 한 장 */
+.achv { margin-top: 18px; }
+.achv h3 { margin: 0 0 10px; font-size: 1.1rem; }
+.achv-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.achv-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid #5f7f8c; border-radius: 14px; background: #12304a; }
+.achv-star { width: 44px; height: 44px; object-fit: contain; }
+.achv-text { display: grid; gap: 2px; min-width: 0; }
+.achv-goal { font-size: 1rem; line-height: 1.4; word-break: keep-all; }
+.achv-code { font-size: .88rem; opacity: .85; }
+.achv-level { padding: 6px 12px; border-radius: 999px; background: #f5d27a; color: #1d2433; font-size: .95rem; white-space: nowrap; }
+.achv-row.is-trying .achv-level { background: #2a4a63; color: #fff; border: 1px dashed #9fc1d4; }
+.achv-teacher { margin-top: 12px; }
+.achv-teacher summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.achv-teacher .btn { margin-top: 10px; min-height: 48px; }
+.achv-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.achv-table caption { text-align: left; padding: 4px 0 8px; opacity: .85; }
+.achv-table th, .achv-table td { border: 1px solid #5f7f8c; padding: 6px 8px; text-align: left; vertical-align: middle; }
+#achv-sheet { display: none; }
+@media print {
+  body.print-achievement > :not(#achv-sheet) { display: none !important; }
+  body.print-achievement { background: #fff !important; }
+  body.print-achievement #achv-sheet { display: block; color: #111; font-size: 12pt; padding: 12mm; }
+  #achv-sheet h1 { font-size: 18pt; margin: 0 0 6mm; }
+  #achv-sheet p { margin: 0 0 6mm; line-height: 1.5; }
+  #achv-sheet .achv-table th, #achv-sheet .achv-table td { border-color: #555; padding: 3mm; }
+  #achv-sheet .achv-table caption { opacity: 1; }
+}
+/* 1·3·5장 「먼저 예상해 봐요」 창과 보상 창의 예상 비교(2026-12-01) */
+.guess-question { margin: 0 0 8px; font-size: 1.25rem; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+.guess-note { margin: 0; opacity: .85; }
+.guess-option { min-height: 56px; }
+.guess-recap { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid #5f7f8c; border-radius: 14px; background: #12304a; }
+.guess-recap dt { font-weight: 700; color: #f5d27a; }
+.guess-recap dd { margin: 0; word-break: keep-all; }

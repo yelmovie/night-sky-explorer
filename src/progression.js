@@ -48,6 +48,12 @@ const recaps = {
   s4b: '별은 스스로 빛나고, 행성은 태양빛을 반사해요.',
   s5b: '선은 사람이 이은 것이고, 별은 제자리에 있어요.',
 };
+// 1·3·5장에 들어가기 전에 먼저 예상한다(2·4장은 활동 안에 예상이 있다). 맞고 틀림이 없고, 장을 마치면 확인한 것과 나란히 보여 준다.
+export const stageGuesses = {
+  1: { question: '망원경 배율을 높이면 달은 어떻게 보일까?', options: ['더 크고 자세하게 보일 거야.', '그대로 똑같이 보일 거야.'], found: '배율을 높이니 같은 달이 더 크게, 표면 무늬가 더 자세히 보였어.' },
+  3: { question: '태양계의 행성들은 모두 비슷하게 생겼을까?', options: ['저마다 모습이 다를 거야.', '모두 비슷하게 생겼을 거야.'], found: '행성마다 표면, 구름, 고리의 모습이 달랐어.' },
+  5: { question: '북쪽 하늘의 별들은 어떻게 놓여 있을까?', options: ['어떤 모양을 이루며 놓여 있을 거야.', '아무렇게나 흩어져 있을 거야.'], found: '별들이 지그재그와 국자 모양으로 놓여 있었고, 그 모양으로 북극성을 찾았어.' },
+};
 export function getStageAction(state, round = 0) {
   if (!/^s[1-5][ab]$/.test(state.scene)) return null;
   const number = +state.scene[1], first = state.scene.endsWith('a'), drafts = state.drafts;

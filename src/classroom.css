@@ -112,7 +112,6 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
 .drop-active { outline: 4px solid #9bdfc9; outline-offset: 2px; }
 [data-piece], [data-claim], #star-view, .surface-v2 { touch-action: none; }
 .learning-v2 .case-tab { min-height: 48px; font-size: var(--classroom-body); }
-.learning-v2 .sky-body small, .learning-v2 .sky-body > span:not(.star-orb) { font-size: var(--classroom-small); }
 .learning-v2 .planet-choice { font-size: var(--classroom-small); }
 .learning-v2 .group-target { min-height: 170px; }
 .learning-v2 .group-target > small { display: none; }
@@ -123,8 +122,6 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
   .learning-v2 .activity-layout { top: 150px; bottom: 140px; }
   .learning-v2 .toolbox { padding: 28px; }
   .learning-v2 .toolbox .btn, .learning-v2 .btn.chip { min-height: 58px; font-size: 23px; }
-  .learning-v2 .sky-body { min-height: 180px; }
-  .learning-v2 .sky-body strong { font-size: 30px; }
   .learning-v2 .scope-v2 { width: min(46vh, 470px); }
   .learning-v2 .surface-v2 { width: min(43vh, 430px); }
   .learning-v2 .order-slots strong, .learning-v2 .piece-tray strong { font-size: 20px; }
@@ -142,9 +139,6 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
   .learning-v2 .order-slots .planet-image, .learning-v2 .order-slots .sun-token { width: 28px; height: 28px; }
   .learning-v2 .piece-tray { gap: 7px; margin-top: 15px; }
   .learning-v2 .piece-tray .planet-chip { min-width: 58px; min-height: 65px; }
-  .learning-v2 .sky-body { grid-template-columns: 44px 1fr; padding: 10px; min-height: 130px; }
-  .learning-v2 .sky-body > :first-child { width: 44px; height: 44px; }
-  .learning-v2 .sky-body > span:not(.star-orb) { display: none; }
   .learning-v2 .viewer-toolbar { grid-template-columns: auto 1fr; }
   .learning-v2 .viewer-toolbar > :nth-child(4), .learning-v2 .viewer-toolbar > :nth-child(5) { display: none; }
 }

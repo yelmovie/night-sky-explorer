@@ -1,7 +1,7 @@
 import { lightPredictions, lightTrialReady, lightObservation } from './light-trial.js';
-import { planets, requiredPlanets, solarOrder, bodies, reasons, starNames, patternRegions, planetGroups } from './data.js';
+import { planets, requiredPlanets, solarOrder, bodies, reasons, patternRegions, planetGroups } from './data.js';
 import { starChart } from './drawing.js';
-import { learnButton as b, range, field, planetImage, celestialImage, imageFor, icon } from './ui.js';
+import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { classificationFeedback, solarFeedback } from './learning-flow.js';
 import './space-stages.css';

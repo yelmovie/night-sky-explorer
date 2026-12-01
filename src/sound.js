@@ -30,6 +30,7 @@ export const mapCues = {
   // 활동 화면(learning.js, 2026-12-01): 손으로 한 조작마다 다른 녹음 소리를 낸다. 같은 CC0 라이브러리 파일이다.
   shieldIn: ['drop-01.mp3', .45, 1],        // 4장: 가림판을 태양빛 길에 놓음
   shieldOut: ['pickup-01.mp3', .35, 1],     // 4장: 가림판을 치움
+  piecePick: ['pickup-01.mp3', .3, .92],   // 3장: 놓을 천체를 집음(조금 낮게 — 가림판 치우기와 구분)
   pieceDrop: ['drop-02.mp3', .45, 1],       // 3장: 천체를 맞는 자리에 놓음
   spotFound: ['glass-clink-01.mp3', .3, 1], // 3장: 행성을 돌려 관찰 지점을 찾음
   starFound: ['twinkle-01.mp3', .35, 1],    // 5장: 북극성을 찾음
