@@ -215,3 +215,28 @@ Google Flow 영상에는 계정 지역 설정상 필수인 작은 「Veo」 표�
 
 - `map-sky/medal-{0..5}.webp`(시설별 금빛 별 메달), `star-on`·`star-off`(별 3개), `badge-lock`·`badge-camera`, `orb`·`sparkle`·`moon-socket`, `ring`·`burst`·`meteor`·`attack`, `beam`·`plaque`: 2026-11-30 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬)로 이 프로젝트를 위해 생성한 투명 PNG 시트 4장(메달, 별·배지, 이펙트, 빛줄기·띠 틀)을 `scripts/slice-map-art.mjs`로 잘라 webp로 변환했다. 참고 그림은 이 프로젝트의 지도 캡처와 지도 시안이다. 원본 시트는 `asset-bank/map-sky-20261130/`(저장소 밖 보관).
 - 글자는 그림에 없다("완벽!"은 코드로 올린 글자). 실제 인물·상표·타사 캐릭터 없음.
+
+
+## 2026-12-01 세부 활동 고도화 (그림 · 효과음 · 음성)
+
+### 그림 (GPT 이미지)
+
+- `generated/light-shield.webp`(4장 빛 실험의 가림판), `generated/lumi-observer.webp`(망원경으로 올려다보는 루미 · 실험의 관찰자): 2026-12-01 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지)로 이 프로젝트를 위해 생성했다. 참고 그림은 이 프로젝트의 `rooms/ch4-starlight-deck.webp`, `generated/telescope-frame.webp`, `rabbit.webp`다. 원본 PNG는 `references/generated/activity-polish-20261201/`, 프롬프트는 `docs/ACTIVITY-POLISH-20261201.md`에 있다. 글자·로고·실제 인물·타사 캐릭터 없음. 투명 배경을 확인한 뒤 여백을 잘라 WebP로 바꿨다(sharp).
+- SHA-256: `light-shield.webp` `45aeece18a89a330997239c85f866c0f35356a1ab2f0639cf07950a28b9d3ec6`, `lumi-observer.webp` `a8ad78546c0ab24a06ed9959dd777e3d2c626e7480e6062377fe432efaf42fab`
+
+### 효과음 (CC0)
+
+과학34 공용 효과음 라이브러리(`_shared/sfx-library-20261117`, `manifest.json`의 측정값과 라이선스 재확인 표시)에서 그대로 복사했다. 모두 **CC0 1.0**(https://creativecommons.org/publicdomain/zero/1.0/)이다. `src/sound.js`의 `mapCues`가 음량을 정한다. 인물 목소리가 나오는 동안에는 나지 않는다(기존 효과음 규칙).
+
+| 서비스 파일 | 원본 · 제작자 | 원본 페이지 | 연결 | 길이 · 크기 |
+|---|---|---|---|---|
+| `audio/sfx/drop-01.mp3` | drop_003 · Kenney(Interface Sounds 1.0) | https://kenney.nl/assets/interface-sounds | 4장 빛 실험: 가림판을 태양빛 길에 놓을 때 | 0.24초 · -22.7 LUFS |
+| `audio/sfx/drop-02.mp3` | drop_001 · Kenney(Interface Sounds 1.0) | https://kenney.nl/assets/interface-sounds | 3장 태양계 구성: 천체를 맞는 자리에 놓을 때 | 0.16초 · -23.1 LUFS |
+| `audio/sfx/glass-clink-01.mp3` | glass; clink; cheers .wav · viwright2112 | https://freesound.org/people/viwright2112/sounds/630377 | 3장 행성 조사: 행성을 돌려 관찰 지점을 찾을 때 | 0.21초 · -22.8 LUFS |
+| `audio/sfx/twinkle-01.mp3` | Sparkle · nomiqbomi | https://freesound.org/people/nomiqbomi/sounds/578803 | 5장 북극성을 찾았을 때 | 2.04초 · -18.5 LUFS |
+
+가림판을 치울 때는 이미 쓰던 `audio/sfx/pickup-01.mp3`를 쓴다.
+
+### 음성 (ElevenLabs)
+
+글이 바뀐 달토끼 기록원 루미의 대사 7줄(`audio/voices/el-hint-s2b-2-v2.mp3`, `el-hint-s4a-2-v2.mp3`, `el-hint-s4b-2-v2.mp3`, `el-hint-s5a-v2.mp3`, `el-retry-light-v2.mp3`, `el-retry-half-v2.mp3`, `el-model-phase-scope-v2.mp3`)을 기존과 같은 `Aria – Bright & Youthful Korean`(ID `O2KReOFLpoR65nz6C9Se`), `eleven_v4`로 다시 만들었다. ElevenLabs 공식 API, Creator 요금제(2026-12-01 구독 조회: tier creator, active). 요청 ID·받아쓰기·SHA-256은 `docs/VOICE-PROVENANCE-20261201.json`에 있다. 예전 파일은 지우지 않았고 코드에서 쓰지 않는다.

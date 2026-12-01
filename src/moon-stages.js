@@ -2,7 +2,7 @@ import {discoveryRoute} from './discovery-route.js';
 import './discovery-route.css';
 import { representativeDays } from './observation-records.js';
 import { lunarModelVoice } from './lunar-model.js';
-import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litPercentage } from './drawing.js';
+import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
 import { learnButton as b, range, imageFor, icon, esc } from './ui.js';
 import './moon-stages.css';
 import { moonSurfaceChoices, phaseChoices, zoomChoices, choiceMarkup } from './reflection-chips.js';
@@ -21,7 +21,7 @@ function surfaceDetail(point) {
 
 export const phaseRecordStrip = days => `<div class="record-strip">${[...days].sort((a,b) => a-b).map(day => `<div>${observedMoonSVG(day)}<small>${day}일째</small></div>`).join('')}</div>`;
 export const phaseRecordCollection = days => `<section class="lunar-records" aria-label="날짜순 달 관측 기록">${phaseRecordStrip(representativeDays(days))}</section>`;
-export const phaseIllumination = day => day === 0 ? '삭 · 밝은 부분 0%' : `보이는 면 중 밝은 부분 ${litPercentage(phase(day).amount)}`;
+export const phaseIllumination = day => `밝은 부분이 ${litWord(phase(day).amount)}`;
 
 export function renderMoonStage(s, scene, i, ui, helpers) {
   const { tabs } = helpers;
@@ -32,8 +32,11 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
     case 's1a': {
       const m = d.moon;
       instruction = i === 0 ? '달을 선명하게 맞춰 촬영해요.' : '배율을 바꿔 한 장 더 촬영해요.';
-      main = `${tabs(['전체 모습', '다른 배율'], m.photos.map(Boolean))}
-        <div class="scope-stage"><div class="scope-v2" id="scope-drag" tabindex="0" aria-label="망원경 시야: 드래그나 방향키로 달 이동">
+      // 두 장을 담으면 망원경 대신 두 사진을 찍은 배율 그대로 나란히 보여 준다(비교할 근거).
+      const asking = zoomNotePending(s);
+      const album = asking ? `<div class="zoom-compare" role="group" aria-label="배율이 다른 두 사진">${m.photos.map(photo => `<figure><div class="zoom-photo"><div style="transform:scale(${photo.zoom * .65})">${moonSVG()}</div></div><figcaption>${photo.zoom}× 사진</figcaption></figure>`).join('')}</div>` : '';
+      main = `${tabs(['전체 모습', '다른 배율'], m.photos.map(Boolean))}${album}
+        <div class="scope-stage" ${asking ? 'hidden' : ''}><div class="scope-v2" id="scope-drag" tabindex="0" aria-label="망원경 시야: 드래그나 방향키로 달 이동">
           <div class="scope-lens"><div id="scope-moon">${moonSVG()}</div><div class="crosshair"></div></div>
           <img class="scope-housing" src="${imageFor('telescope-frame')}" alt="" draggable="false"/>
         </div></div>
@@ -41,7 +44,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
 `;
       // 두 장을 담은 직후에는 조작 막대 자리에 비교 질문을 둔다(칸 높이를 늘리지 않는다). 답하면 막대가 돌아온다.
       tools = `
-        ${zoomNotePending(s) ? choiceMarkup(zoomChoices(), ui.picks?.['s1a-' + i], m.zoomNote) : `${range('배율', 'moon-zoom', 1, 3, m.zoom, .1, '×')}${range('초점', 'moon-focus', 0, 100, m.focus)}
+        ${asking ? choiceMarkup(zoomChoices(), ui.picks?.['s1a-' + i], m.zoomNote) : `${range('배율', 'moon-zoom', 1, 3, m.zoom, .1, '×')}${range('초점', 'moon-focus', 0, 100, m.focus)}
         ${b(`${icon('camera')} <span>사진 담기</span>`, 'capture-moon', 'secondary', 'id="capture-moon"')}`}
         <div class="photo-grid">${[0, 1].map(j => {
           const photo = m.photos[j];
@@ -65,7 +68,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
           const point = card.spots[j];
           return `<div class="observation-card lunar-detail lunar-detail-${j + 1}"><span class="lunar-detail-label" aria-label="${j+1}번 확대"><b>${j + 1}</b></span><div class="surface-crop ${point ? '' : 'is-empty'}">${point ? surfaceDetail(point) : icon('fit', 28)}</div></div>`;
         }).join('')}</div>
-        ${card.spots.length >= 2 ? choiceMarkup(moonSurfaceChoices(), ui.picks?.['s1b-' + i], card.observation) : ''}
+        ${card.spots.length >= 2 ? choiceMarkup(moonSurfaceChoices(card.spots), ui.picks?.['s1b-' + i], card.observation) : ''}
 `;
       break;
     }
@@ -86,7 +89,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
     }
     case 's2b': {
       const day = i === 0 ? 14 : 24, p = d.phases.predictions[day];
-      const result = p.reflection && p.original ? `<p class="phase-result" role="status"><b>처음 예상 ${p.original.amount}% · 관측 약 ${Math.round(phase(day).amount)}%</b><br>${esc(p.reflection)}</p>` : '';
+      const result = p.reflection && p.original ? `<p class="phase-result" role="status"><b>내 예상 · ${litWord(p.original.amount)}<br>관측 · ${litWord(phase(day).amount)}</b><br>${esc(p.reflection)}</p>` : '';
       instruction = `${day}일째 달을 예상하고 비교해요.`;
       main = `${tabs(['14일째 예상', '24일째 예상'], [14, 24].map(day => {
         const prediction = d.phases.predictions[day];
@@ -97,7 +100,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
           ${p.revealed ? `<figure class="prediction-card prediction-evidence"><h3><i aria-hidden="true"></i>관측 자료</h3><div class="prediction-visual">${observedMoonSVG(day)}</div></figure>` : ''}
         </div>${modelScope()}
 `;
-      const adjust = `<div class="prediction-adjust">${range('밝은 부분', 'prediction-amount', 0, 100, p.amount, 1, '%')}
+      const adjust = `<div class="prediction-adjust">${range('밝은 부분', 'prediction-amount', 0, 100, p.amount, 1).replace(/(<output[^>]*>)[^<]*/, '$1' + litWord(p.amount))}
         <div class="choice-grid two" role="group" aria-label="밝은 쪽 고르기">${['left','right'].map(side => {
           const label = side === 'left' ? '왼쪽' : '오른쪽';
           return b(`${lunarPhaseSVG(50, side)} ${label}`, 'side-' + side, p.side === side ? 'choice-card selected' : 'choice-card', `aria-pressed="${p.side === side}" aria-label="${label}이 밝은 달"`);

@@ -2,17 +2,36 @@
 // Every choice is checked against the student's own data, so the concept is still judged, not skipped.
 import { phase } from './drawing.js';
 import { patternRegions, referenceLines } from './data.js';
+import { surfaceBrightness } from './moon-brightness.js';
 
 const lineKey = line => [...line].sort().join(':');
 
-export function moonSurfaceChoices() {
+// 1b: 학생이 고른 두 곳의 실제 그림 밝기(moon-brightness.js)로 판정한다.
+// 눈으로 가리기 어려운 차이(8 미만)는 어느 쪽을 골라도 받아 주고, 그림과 분명히 어긋나는 문장만 돌려보낸다.
+export function moonSurfaceChoices(spots = []) {
+  const [first, second] = spots.map(surfaceBrightness), gap = (first ?? 0) - (second ?? 0);
+  const hint = '두 확대 그림을 나란히 봐. 짙은 회색이 더 넓은 쪽은 어디일까?';
   return [{
-    key: 'look',
-    title: '두 곳을 비교하면?',
+    key: 'dark',
+    title: '더 어두운 곳은 어디인가요?',
     options: [
-      { id: 'shade', text: '밝은 곳과 어두운 곳의 색이 달라요.', ok: true },
-      { id: 'crater', text: '둥근 구덩이의 크기와 개수가 달라요.', ok: true },
-      { id: 'same', text: '두 곳은 완전히 똑같이 생겼어요.', ok: false, hint: '두 확대 그림을 다시 봐. 밝기와 구덩이가 정말 같을까?' },
+      { id: 'first', label: '①번', text: '①번 쪽이 더 어두웠어요.', ok: gap < 8, hint },
+      { id: 'second', label: '②번', text: '②번 쪽이 더 어두웠어요.', ok: gap > -8, hint },
+      { id: 'similar', label: '비슷해요', text: '두 곳의 밝기가 비슷했어요.', ok: Math.abs(gap) < 12, hint: '두 확대 그림의 회색이 정말 비슷할까? 밝은 쪽과 어두운 쪽을 찾아봐.' },
+    ],
+  }];
+}
+
+// 5a: 별 무리를 살펴본 뒤 별들이 놓인 모양을 고른다(북극성 주변 별자리 관찰).
+export function shapeChoices(region) {
+  const upper = region === 'cassiopeia';
+  return [{
+    key: 'shape',
+    title: `별 ${upper ? '다섯' : '일곱'} 개가 놓인 모양은?`,
+    options: [
+      { id: 'zigzag', label: '지그재그', text: '별들이 지그재그로 꺾여 놓여 있어요.', ok: upper, hint: '별을 번호 순서대로 눈으로 따라가 봐. 계속 꺾일까, 한쪽이 길게 뻗을까?' },
+      { id: 'ladle', label: '국자 모양', text: '별들이 국자 모양으로 놓여 있어요.', ok: !upper, hint: '별을 번호 순서대로 눈으로 따라가 봐. 네모난 그릇과 긴 손잡이가 보일까?' },
+      { id: 'line', label: '곧은 한 줄', text: '별들이 한 줄로 곧게 놓여 있어요.', ok: false, hint: '별들이 정말 한 줄로 곧게 서 있을까? 꺾이는 곳을 찾아봐.' },
     ],
   }];
 }
@@ -60,9 +79,9 @@ export function phaseChoices(day, original) {
     key: 'size',
     title: '밝은 부분의 크기는?',
     options: [
-      { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 5, hint: '겹친 그림을 봐. 관측 자료의 밝은 부분이 정말 더 클까?' },
+      { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 5, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 클까?' },
       { id: 'similar', label: '비슷해요', text: '밝은 부분의 크기가 예상과 비슷했어요.', ok: Math.abs(diff) <= 15, hint: '두 그림의 밝은 부분 넓이를 다시 비교해 봐.' },
-      { id: 'smaller', label: '더 작아요', text: '밝은 부분이 내 예상보다 작았어요.', ok: diff < -5, hint: '겹친 그림을 봐. 관측 자료의 밝은 부분이 정말 더 작을까?' },
+      { id: 'smaller', label: '더 작아요', text: '밝은 부분이 내 예상보다 작았어요.', ok: diff < -5, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 작을까?' },
     ],
   }, {
     key: 'side',
@@ -80,11 +99,11 @@ export function patternChoices(region, lines = []) {
   const mine = [...new Set(lines.map(lineKey))], same = mine.filter(key => reference.has(key)).length;
   return [{
     key: 'match',
-    title: '내 선과 기준선은?',
+    title: '내 선과 옛사람들의 선은?',
     options: [
-      { id: 'all', label: '모두 같아요', text: '내 선이 기준선과 모두 같았어요.', ok: mine.length > 0 && same === mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
-      { id: 'some', label: '일부만 같아요', text: '일부 선은 같고 일부는 달랐어요.', ok: same > 0 && same < mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
-      { id: 'none', label: '모두 달라요', text: '내 선은 기준선과 모두 달랐어요.', ok: mine.length > 0 && same === 0, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
+      { id: 'all', label: '모두 같아요', text: '내 선이 옛사람들의 선과 모두 같았어요.', ok: mine.length > 0 && same === mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
+      { id: 'some', label: '일부만 같아요', text: '일부 선은 옛사람들의 선과 같고 일부는 달랐어요.', ok: same > 0 && same < mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
+      { id: 'none', label: '모두 달라요', text: '내 선은 옛사람들의 선과 모두 달랐어요.', ok: mine.length > 0 && same === 0, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
     ],
   }, {
     key: 'idea',

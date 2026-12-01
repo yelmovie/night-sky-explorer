@@ -27,6 +27,12 @@ export const mapCues = {
   // 달빛 길 3D(moon-path-ui.js): 점프와 개울에 빠질 때. 틀린 문에 부딪힐 때는 contact를 쓴다.
   jump: ['wind-whoosh-03.mp3', .2, 1],
   splash: ['water-splash-02.mp3', .4, 1],
+  // 활동 화면(learning.js, 2026-12-01): 손으로 한 조작마다 다른 녹음 소리를 낸다. 같은 CC0 라이브러리 파일이다.
+  shieldIn: ['drop-01.mp3', .45, 1],        // 4장: 가림판을 태양빛 길에 놓음
+  shieldOut: ['pickup-01.mp3', .35, 1],     // 4장: 가림판을 치움
+  pieceDrop: ['drop-02.mp3', .45, 1],       // 3장: 천체를 맞는 자리에 놓음
+  spotFound: ['glass-clink-01.mp3', .3, 1], // 3장: 행성을 돌려 관찰 지점을 찾음
+  starFound: ['twinkle-01.mp3', .35, 1],    // 5장: 북극성을 찾음
 };
 // 지도·달빛 길 발자국: 두 파일을 번갈아, 밤하늘이라 조금 높게(×1.1) 내고 걸음마다 ±6% 안에서 바꾼다.
 // 음량은 대사(1.0) 기준 0.15, 대사가 나오는 동안에는 그 절반이다.

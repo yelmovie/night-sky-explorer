@@ -146,7 +146,7 @@ export const planets = [
     feature: "옅은 청록색 대기",
     hint: "자전축이 크게 기울어진 행성이야. 옅은 고리도 있어.",
     type: "ice",
-    group: "ice",
+    group: "gas",
   },
   {
     id: "neptune",
@@ -156,15 +156,14 @@ export const planets = [
     feature: "푸른 대기와 구름",
     hint: "8개 행성 중 태양에서 가장 멀리 있어.",
     type: "ice",
-    group: "ice",
+    group: "gas",
   },
 ];
 // size: 지구의 지름을 1로 둔 상대적인 크기(교과서식 어림값).
 export const requiredPlanets = ["mercury", "venus", "earth", "mars", "jupiter", "saturn"];
 export const planetGroups = [
-  { id: "rock", name: "암석형", info: "암석으로 된 단단한 표면이 있어." },
-  { id: "gas", name: "가스형", info: "수소와 헬륨이 주성분인 거대한 행성이야." },
-  { id: "ice", name: "얼음형", info: "가스형보다 물·암모니아·메테인 같은 성분의 비율이 커. 겉이 얼음으로 덮였다는 뜻은 아니야." },
+  { id: "rock", name: "땅이 단단한 행성", info: "암석으로 된 단단한 땅이 있어. 지구보다 작거나 지구와 비슷해." },
+  { id: "gas", name: "기체로 된 행성", info: "단단한 땅이 없고 두꺼운 기체로 덮여 있어. 지구보다 훨씬 커." },
 ];
 export const solarOrder = ["sun", ...planets.map((p) => p.id)];
 export const bodies = [
@@ -242,10 +241,10 @@ export const bodies = [
   },
 ];
 export const reasons = [
-  ["own", "스스로 빛을 낸다는 자료"],
-  ["reflect", "태양빛을 반사한다는 자료"],
-  ["bright", "밝게 보인다는 관찰"],
-  ["color", "푸르거나 노랗다는 관찰"],
+  ["own", "태양빛을 가려도 스스로 빛났어요"],
+  ["reflect", "태양빛을 받아야 빛났어요"],
+  ["bright", "밝게 보였어요"],
+  ["color", "푸르거나 노랗게 보였어요"],
 ];
 export const starNames = {
   Polaris: "북극성",

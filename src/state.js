@@ -49,7 +49,7 @@ export function freshState() {
       // compare: 선택 활동 「두 날의 달 비교」(2026-11-30). 완료 조건에는 넣지 않는다.
       phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left") }, compare: { days: [], note: "" } },
       planets: {
-        selected: "mars", records: {}, feature: "", candidate: "",
+        selected: "mercury", records: {}, feature: "", candidate: "",
         order: Array(9).fill(null), groups: {},
       },
       classification: { viewed: [], answers: {}, lightTrial: freshLightTrial() },
@@ -58,6 +58,8 @@ export function freshState() {
         cases: { cassiopeia: patternCase(), dipper: patternCase() },
         // 북극성 찾기(2026-11-21): 북두칠성 국자 끝 두 별을 차례로 누른 기록과 북극성을 찾았는지.
         polaris: { pointers: [], found: false },
+        // 별 무리마다 고른 「놓인 모양」 문장(2026-12-01). 이 값이 없는 옛 저장의 진행은 그대로 열린다(progression.js shapePending).
+        shapes: { cassiopeia: "", dipper: "" },
       },
     },
     challengeAnswers: { 1: "", 2: "", 3: "", 4: "", 5: "" },
@@ -245,8 +247,9 @@ function normalizeDrafts(s) {
       feature: typeof d.planets.records[p.id].feature === "string" ? d.planets.records[p.id].feature.slice(0, 600) : "",
     }]));
   d.planets.order = Array.from({ length: 9 }, (_, i) => solarOrder.includes(d.planets.order[i]) ? d.planets.order[i] : null);
+  // 선택 묶기는 두 무리(암석 / 기체)다. 예전 저장의 세 번째 무리(ice)는 기체 쪽으로 옮긴다(2026-12-01).
   d.planets.groups = Object.fromEntries(planets.filter((p) => ["rock", "gas", "ice"].includes(d.planets.groups?.[p.id]))
-    .map((p) => [p.id, d.planets.groups[p.id]]));
+    .map((p) => [p.id, d.planets.groups[p.id] === "ice" ? "gas" : d.planets.groups[p.id]]));
   d.classification.lightTrial = normalizeLightTrial(d.classification.lightTrial);
   d.classification.viewed = [...new Set(d.classification.viewed.filter((id) => bodies.some((b) => b.id === id)))];
   d.classification.answers = Object.fromEntries(bodies.map((b) => [b.id, {
@@ -261,6 +264,7 @@ function normalizeDrafts(s) {
     for (const id of given) { if (id !== steps[pointers.length]) break; pointers.push(id); }
     d.pattern.polaris = { pointers, found: raw?.found === true && pointers.length === 2 };
   }
+  d.pattern.shapes = Object.fromEntries(Object.keys(patternRegions).map((id) => [id, typeof d.pattern.shapes?.[id] === "string" ? d.pattern.shapes[id].slice(0, 600) : ""]));
   if (!Object.hasOwn(patternRegions, d.pattern.activeCase)) d.pattern.activeCase = "cassiopeia";
   for (const [id, r] of Object.entries(patternRegions)) {
     const c = clean(patternCase(), d.pattern.cases[id]);

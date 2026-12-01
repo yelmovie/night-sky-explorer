@@ -327,7 +327,7 @@ function go(scene, { fromHistory = false } = {}) {
   if (!canAccess(state, scene)) return notify('앞선 관측을 먼저 마쳐 주세요.');
   // 브라우저 뒤로 가기가 앱 안 앞 화면으로 가도록 화면을 옮길 때마다 기록에 쌓는다(뒤로 가기로 온 이동은 쌓지 않는다).
   if (!fromHistory && scene !== state.scene) history.pushState({ ...history.state, starlightScene: scene }, '');
-  if (scene !== state.scene) { screenFailure = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
+  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
   state.scene = scene;
   if (/^s[1-5][ab]$/.test(scene)) {
     lastSite = +scene[1];

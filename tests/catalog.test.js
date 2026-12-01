@@ -30,8 +30,8 @@ test("북극성 좌표는 북천극 가까이에 있다", () => {
 test("필수 여섯 행성과 여덟 행성 묶기 자료가 빠짐없이 있다", () => {
   assert.deepEqual(requiredPlanets, ["mercury", "venus", "earth", "mars", "jupiter", "saturn"]);
   assert.equal(planets.filter((p) => p.group === "rock").length, 4);
-  assert.equal(planets.filter((p) => p.group === "gas").length, 2);
-  assert.equal(planets.filter((p) => p.group === "ice").length, 2);
+  // 2026-12-01: 선택 묶기는 초등 수준의 두 무리(표면이 암석 / 기체)다.
+  assert.equal(planets.filter((p) => p.group === "gas").length, 4);
   assert.equal(new Set(planets.map((p) => p.id)).size, 8);
 });
 test("별 네 개와 행성 네 개의 분류는 밝기가 아닌 빛의 근원에 연결된다", () => {

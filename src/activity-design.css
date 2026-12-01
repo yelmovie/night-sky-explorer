@@ -314,3 +314,56 @@
   #app .learning-v2[data-scene='s4a'] .all-bodies .sky-body > :first-child { width: min(36px, 40%); flex: none; }
   #app .learning-v2[data-scene='s4b'] .reason-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* s4a(2026-12-01): 빛 실험이 화면의 주인공이고, 놓아 볼 천체는 아래 한 줄이다. */
+#app .learning-v2[data-scene='s4a'] .experiment-zone { display: flex; flex-direction: column; gap: 8px; }
+#app .learning-v2[data-scene='s4a'] .light-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#app .learning-v2[data-scene='s4a'] .light-stage .light-lab-art { flex: 1 1 0; min-height: 0; width: 100%; touch-action: none; }
+#app .learning-v2[data-scene='s4a'] .light-lab-art text { font-size: 11px; font-weight: 700; fill: #f0f6f1; paint-order: stroke; stroke: #06101f; stroke-width: 2.5px; }
+#app .learning-v2[data-scene='s4a'] .light-lab-art .light-ray-label { fill: #ffe3a3; font-size: 10px; }
+#app .learning-v2[data-scene='s4a'] .light-shield { cursor: grab; touch-action: none; }
+#app .learning-v2[data-scene='s4a'] .light-shield:focus { outline: none; }
+#app .learning-v2[data-scene='s4a'] .light-shield.is-dragging { cursor: grabbing; opacity: .9; }
+#app .learning-v2[data-scene='s4a'] .shield-ring { stroke: transparent; stroke-width: 2.5; }
+#app .learning-v2[data-scene='s4a'] .light-shield:focus-visible .shield-ring { stroke: #ffe3a1; }
+#app .learning-v2[data-scene='s4a'] .lab-target { transition: opacity .35s ease; }
+#app .learning-v2[data-scene='s4a'] .lab-target.is-dark { opacity: .14; }
+#app .learning-v2[data-scene='s4a'] .lab-sun.is-picked { filter: drop-shadow(0 0 7px #ffd771); }
+#app .learning-v2[data-scene='s4a'] .light-observation { flex: none; margin: 0; padding: 6px 18px; border: 1px solid #5e8d9a; border-radius: 999px; background: #0d2238eb; color: #fff6e3; font-size: var(--classroom-body); font-weight: 700; line-height: 1.35; text-align: center; }
+#app .learning-v2[data-scene='s4a'] .light-picker { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+#app .learning-v2[data-scene='s4a'] .lab-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 6px 2px 4px; border: 1px solid #7a95aa; border-radius: 14px; background: #17314ce6; color: #fff6e3; }
+#app .learning-v2[data-scene='s4a'] .lab-body > :first-child { width: min(46px, 62%); height: auto; aspect-ratio: 1; object-fit: contain; flex: none; }
+#app .learning-v2[data-scene='s4a'] .lab-body strong { font-size: var(--classroom-small); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+#app .learning-v2[data-scene='s4a'] .lab-body small { color: #bdecd0; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+#app .learning-v2[data-scene='s4a'] .lab-body.viewed { border-color: #8bceb0; background: #194647e6; }
+#app .learning-v2[data-scene='s4a'] .lab-body.selected { border-color: var(--ui-gold-1); box-shadow: 0 0 0 2px var(--ui-gold-1); }
+#app .learning-v2[data-scene='s4a'] .light-predictions p { margin: 0 0 2px; color: #fff6e3; font-size: var(--classroom-small); font-weight: 700; }
+#app .learning-v2[data-scene='s4a'] .light-lab .light-result { margin: 0; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion b { color: var(--ui-gold-1); }
+@media (max-width: 760px), (orientation: portrait) {
+  #app .learning-v2[data-scene='s4a'] .light-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #app .learning-v2[data-scene='s4a'] .lab-body > :first-child { width: 34px; }
+}
+
+/* 2026-12-01 세부 활동 고도화 */
+/* 1a: 두 사진을 찍은 배율 그대로 나란히 보여 준다. */
+#app .learning-v2[data-scene='s1a'] .zoom-compare { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; gap: 4%; padding: 0 4%; }
+#app .learning-v2[data-scene='s1a'] .zoom-compare figure { margin: 0; width: 100%; max-width: 46vh; display: grid; gap: 8px; justify-items: center; }
+#app .learning-v2[data-scene='s1a'] .zoom-photo { width: 100%; aspect-ratio: 1; overflow: hidden; border: 5px solid #d9b25c; border-radius: 50%; background: #06101f; box-shadow: 0 0 0 3px #0b1c33, 0 10px 26px #0009; }
+#app .learning-v2[data-scene='s1a'] .zoom-photo > div { width: 100%; height: 100%; }
+#app .learning-v2[data-scene='s1a'] .zoom-photo .moon-art { display: block; width: 100%; height: 100%; }
+#app .learning-v2[data-scene='s1a'] .zoom-compare figcaption { color: #fff6e3; font-size: var(--classroom-body); font-weight: 700; text-shadow: 0 1px 4px #020817; }
+/* 3b 선택 묶기: 두 무리 */
+#app .learning-v2[data-scene='s3b'] .group-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 5a 북극성 찾기: 단계 힌트 표시 */
+.polaris-guide .pointer-step { fill: #ffd771; }
+.polaris-guide .pointer-nudge { stroke: #fff3c4; stroke-dasharray: 4 4; animation: pointer-nudge 1.2s ease-in-out infinite; }
+@keyframes pointer-nudge { 50% { stroke-opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .polaris-guide .pointer-nudge { animation: none; } }
+body.reduce-motion .polaris-guide .pointer-nudge { animation: none; }
+/* 완료 대화 창: 뒤의 활동 화면 글자가 비쳐 보이지 않게 더 가린다. */
+.npc-scene-dialog::backdrop { background: #020817f7; }
+/* 5a: 별 무리의 놓인 모양을 고르는 한 줄 */
+#app .learning-v2[data-scene='s5a'] .shape-question { flex: none; align-self: center; width: min(100%, 760px); }
+#app .learning-v2[data-scene='s5a'] .shape-question .choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#app .learning-v2[data-scene='s5a'] .shape-question .choice-row legend { grid-column: 1 / -1; }

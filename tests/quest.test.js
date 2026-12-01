@@ -117,7 +117,7 @@ test('판정은 맞았지만 근거가 겉모습뿐이면 근거를 다시 보�
   const venus = bodies.find(body => body.id === 'venus');
   const shallow = classificationFeedback(venus, { kind: 'planet', reason: 'bright' });
   assert.equal(shallow.correct, false);
-  assert.match(shallow.text, /판정은 맞았지만/);
+  assert.match(shallow.text, /이름표는 맞았어/);
   const flipped = classificationFeedback(venus, { kind: 'star', reason: venus.evidence });
   assert.match(flipped.text, /근거는 정확해/);
 });

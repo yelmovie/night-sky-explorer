@@ -89,8 +89,8 @@ export const voiceLines = [
   {
     "id": "hint-s5a",
     "speaker": "달토끼 기록원 루미",
-    "text": "하늘에서 서로 멀리 떨어져 보이는 별과 가까이 모여 보이는 별을 비교해요.",
-    "src": "/assets/audio/voices/el-hint-s5a.mp3"
+    "text": "별을 번호 순서대로 눈으로 따라가요. 꺾이는 곳과 길게 뻗은 곳을 찾아봐요.",
+    "src": "/assets/audio/voices/el-hint-s5a-v2.mp3"
   },
   {
     "id": "hint-s5b",
@@ -107,14 +107,14 @@ export const voiceLines = [
   {
     "id": "retry-light",
     "speaker": "달토끼 기록원 루미",
-    "text": "밝기와 색만으로는 알 수 없어. 자료에서 빛의 근원을 찾아봐.",
-    "src": "/assets/audio/voices/el-retry-light.mp3"
+    "text": "밝기나 색만으로는 알 수 없어. 가림판 실험에서 어떻게 됐는지 떠올려 봐.",
+    "src": "/assets/audio/voices/el-retry-light-v2.mp3"
   },
   {
     "id": "retry-half",
     "speaker": "달토끼 기록원 루미",
-    "text": "판정은 맞았지만 밝기와 색만으로는 설명이 부족해. 빛이 어디서 오는지 자료를 다시 봐.",
-    "src": "/assets/audio/voices/el-retry-half.mp3"
+    "text": "이름표는 맞았어. 그런데 밝기나 색만으로는 설명이 부족해. 가림판 실험을 떠올려 봐.",
+    "src": "/assets/audio/voices/el-retry-half-v2.mp3"
   },
   {
     "id": "reward-1",
@@ -377,8 +377,8 @@ export const voiceLines = [
   {
     "id": "hint-s2b-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "예상을 저장하면 겹친 그림이 나와요. 크기와 방향을 비교해 맞는 문장을 골라요.",
-    "src": "/assets/audio/voices/el-hint-s2b-2.mp3"
+    "text": "예상을 저장하면 관측 자료가 옆에 나와요. 크기와 방향을 비교해 맞는 문장을 골라요.",
+    "src": "/assets/audio/voices/el-hint-s2b-2-v2.mp3"
   },
   {
     "id": "hint-s3a-2",
@@ -395,14 +395,14 @@ export const voiceLines = [
   {
     "id": "hint-s4a-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "여덟 천체 카드를 모두 눌러 빛이 어디서 오는지 확인해요. 태양빛을 가리면 행성이 어떻게 되는지도 봐요.",
-    "src": "/assets/audio/voices/el-hint-s4a-2.mp3"
+    "text": "가림판으로 태양빛을 막은 채 여덟 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.",
+    "src": "/assets/audio/voices/el-hint-s4a-2-v2.mp3"
   },
   {
     "id": "hint-s4b-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "천체 자료를 다시 읽어요. 빛을 가리기 전과 뒤에 기록한 밝기를 두 보기와 비교해요.",
-    "src": "/assets/audio/voices/el-hint-s4b-2.mp3"
+    "text": "관측 기록을 열어 봐요. 태양빛을 가렸을 때 그 천체가 어떻게 됐는지가 근거예요.",
+    "src": "/assets/audio/voices/el-hint-s4b-2-v2.mp3"
   },
   {
     "id": "hint-s5a-2",

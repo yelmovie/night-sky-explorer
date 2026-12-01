@@ -69,6 +69,10 @@ export function phase(day) {
     side: day <= 14.765 ? "right" : "left",
   };
 }
+// 밝은 부분의 크기를 3~4학년 말로 말한다(백분율은 6학년 수학).
+export function litWord(amount) {
+  return amount < 3 ? '거의 안 보여요' : amount < 25 ? '가늘어요' : amount < 45 ? '반보다 작아요' : amount <= 55 ? '반쯤이에요' : amount < 95 ? '반보다 커요' : '거의 둥글어요';
+}
 export function litPercentage(amount) {
   if (amount === 0 || amount === 100) return `${amount}%`;
   return amount < 1 ? '1% 미만' : `약 ${Math.round(amount)}%`;
@@ -106,14 +110,17 @@ function polarisPointer(group) {
   return `<g class="polaris-pointer" aria-label="이 방향 화면 밖에 북극성이 있어요"><path d="M-4 -2L1 -2L1 -4L5 0L1 4L1 2L-4 2Z" fill="#ffd771" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})"/><text x="${x.toFixed(1)}" y="${(y + (below ? -6 : 9)).toFixed(1)}" text-anchor="middle" fill="#ffd771" style="font-size:4.5px">북극성 쪽</text></g>`;
 }
 // Connect the two established landmarks and show one spacing unit. The student estimates the remaining distance.
-function polarisGuide(pointers, found) {
+// nudge: 세 번 틀리면 국자 끝 두 별을 가리킨다. steps: 두 번 틀리면 한 칸이 아니라 다섯 칸 눈금을 모두 보여 준다.
+function polarisGuide(pointers, found, nudge = false, steps = 1) {
   const at = (id) => projectedStars.find((s) => s.id === id);
   const merak = at("Merak"), dubhe = at("Dubhe"), pole = at("Polaris");
   let out = pointers.map((id) => `<circle cx="${at(id).x}" cy="${at(id).y}" r="13" class="pointer-mark"/>`).join("");
+  if (nudge && pointers.length < 2) out += [merak, dubhe].filter((s) => !pointers.includes(s.id)).map((s) => `<circle cx="${s.x}" cy="${s.y}" r="13" class="pointer-mark pointer-nudge"/>`).join("");
   if (pointers.length === 2) {
     const dx = dubhe.x - merak.x, dy = dubhe.y - merak.y;
     out += `<line x1="${merak.x}" y1="${merak.y}" x2="${dubhe.x}" y2="${dubhe.y}" class="pointer-line"/>`;
-    out += `<line x1="${dubhe.x}" y1="${dubhe.y}" x2="${(dubhe.x + dx).toFixed(1)}" y2="${(dubhe.y + dy).toFixed(1)}" class="pointer-extend"/>`;
+    out += `<line x1="${dubhe.x}" y1="${dubhe.y}" x2="${(dubhe.x + dx * steps).toFixed(1)}" y2="${(dubhe.y + dy * steps).toFixed(1)}" class="pointer-extend"/>`;
+    for (let step = 1; step <= steps; step++) out += `<circle cx="${(dubhe.x + dx * step).toFixed(1)}" cy="${(dubhe.y + dy * step).toFixed(1)}" r="2.4" class="pointer-step"/>`;
   }
   if (found) out += `<circle cx="${pole.x}" cy="${pole.y}" r="16" class="polaris-found"/>`;
   return `<g class="polaris-guide" aria-hidden="true">${out}</g>`;
@@ -128,6 +135,8 @@ export function starChart({
   starHref = conceptArt.star.src,
   pointers = null,
   polarisFound = false,
+  nudge = false,
+  steps = 1,
 } = {}) {
   const imageId = `starLight${uid++}`;
   const group = projectedStars.filter((s) =>
@@ -150,15 +159,16 @@ export function starChart({
       ? `<line x1="${x.x}" y1="${x.y}" x2="${y.x}" y2="${y.y}" class="${cls}"/>`
       : "";
   };
-  return `<svg viewBox="${bounds}" class="star-chart" style="overflow:hidden" aria-label="북극성 주변 별 관측 지도"><defs><symbol id="${imageId}" viewBox="0 0 ${conceptArt.star.width} ${conceptArt.star.height}"><image href="${esc(starHref)}" width="${conceptArt.star.width}" height="${conceptArt.star.height}"/></symbol></defs><circle cx="300" cy="220" r="190" fill="none" stroke="#33445e" stroke-dasharray="3 8"/><circle cx="300" cy="220" r="100" fill="none" stroke="#26334c"/>${reference ? referenceLines.map((l) => line(l, "reference-line")).join("") : ""}${lines.map((l) => line(l, "my-line")).join("")}${pointers ? polarisGuide(pointers, polarisFound) : ""}${projectedStars
+  return `<svg viewBox="${bounds}" class="star-chart" style="overflow:hidden" aria-label="북극성 주변 별 관측 지도"><defs><symbol id="${imageId}" viewBox="0 0 ${conceptArt.star.width} ${conceptArt.star.height}"><image href="${esc(starHref)}" width="${conceptArt.star.width}" height="${conceptArt.star.height}"/></symbol></defs><circle cx="300" cy="220" r="190" fill="none" stroke="#33445e" stroke-dasharray="3 8"/><circle cx="300" cy="220" r="100" fill="none" stroke="#26334c"/>${reference ? referenceLines.map((l) => line(l, "reference-line")).join("") : ""}${lines.map((l) => line(l, "my-line")).join("")}${pointers ? polarisGuide(pointers, polarisFound, nudge, steps) : ""}${projectedStars
     .filter((s) => region === "all" || group.includes(s))
     .map((s) => {
       const number = projectedStars.indexOf(s) + 1;
-      const undiscovered = pointers && !polarisFound && !["Merak", "Dubhe"].includes(s.id);
+      // 북극성 찾기에서는 눌러야 할 별에 이름표를 붙이지 않는다(답이 보이지 않게). 찾은 뒤에도 북극성만 이름을 보인다.
+      const undiscovered = pointers && !(polarisFound && s.id === "Polaris");
       const label = undiscovered ? `${number}번 별` : starNames[s.id];
       const size = (s.id === "Polaris" && !undiscovered ? 7 : Math.max(3, 7 - s.mag)) * 4;
       const observedHere = observed.includes(s.id) && !undiscovered;
-      return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="10" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="8" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (region === "all" ? 8 : 4)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" style="font-size:${region === "all" ? 12 : 5}px">${pointers && !undiscovered ? label : s.id === "Polaris" && !pointers ? "북극성" : number}</text></g>`;
+      return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="10" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="8" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (region === "all" ? 8 : 4)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" style="font-size:${region === "all" ? 12 : 5}px">${pointers && !undiscovered ? label : s.id === "Polaris" && !pointers ? "북극성" : pointers ? "" : number}</text></g>`;
     })
     .join(
       "",

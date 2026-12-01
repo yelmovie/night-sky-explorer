@@ -28,3 +28,11 @@ export function observeLight(trial, blocked) {
   if ((blocked || trial.observations.includes('covered')) && !trial.observations.includes(observation)) trial.observations.push(observation);
   return true;
 }
+
+const josa = (word, pair) => pair[(word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0 ? 0 : 1];
+// 가림판 실험에서 본 것만 말한다. 「스스로 빛난다」「반사」 같은 결론은 실험을 마친 뒤에 붙인다.
+export const lightObservation = (body, blocked) => body.id === 'sun'
+  ? `태양${blocked ? '은 가림판과 상관없이 밝게 빛나요.' : '이 밝게 빛나요.'}`
+  : body.kind === 'star'
+    ? `${body.name}${blocked ? `${josa(body.name, ['은', '는'])} 태양빛을 가려도 그대로 빛나요.` : `${josa(body.name, ['이', '가'])} 밝게 빛나요.`}`
+    : `${body.name}${blocked ? `${josa(body.name, ['이', '가'])} 어두워졌어요.` : `${josa(body.name, ['이', '가'])} 밝게 보여요.`}`;

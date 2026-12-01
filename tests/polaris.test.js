@@ -14,6 +14,7 @@ test('새 기록에는 북극성 찾기 칸이 비어 있다', () => {
 test('별 여섯 개를 관찰해도 북극성을 찾기 전에는 첫 활동이 끝나지 않고, 찾으면 끝난다', () => {
   const s = freshState(); s.scene = 's5a';
   s.drafts.pattern.observed = sixStars();
+  s.drafts.pattern.shapes = { cassiopeia: '별들이 지그재그로 꺾여 놓여 있어요.', dipper: '별들이 국자 모양으로 놓여 있어요.' };
   assert.equal(firstReady(s, 5), false);
   assert.deepEqual(getStageAction(s, 1), { label: '북극성 찾기로', action: 'activity-round-2', disabled: false, round: 2 });
   s.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
@@ -59,12 +60,12 @@ test('잠긴 버튼에는 열리는 조건 한 줄이 붙고, 열린 버튼과 s
     s1a: '배율을 바꿔 사진 2장을 담으면 열려요.',
     s2a: '보름 전과 보름 뒤 날을 섞어 달을 6번 담으면 열려요.',
     s3a: '여섯 행성의 특징을 모두 찾아 기록하면 열려요.',
-    s4a: '여덟 천체를 보고, 예상한 뒤 가림판을 가렸다 치우며 비교하면 열려요.',
+    s4a: '태양빛을 가린 채 여덟 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
     s1b: '비교 카드 두 장에 서로 다른 곳 두 군데를 누르고 문장을 고르면 열려요.',
     s2b: '14일째와 24일째 모두 예상하고, 관측과 비교한 문장을 고르면 열려요.',
     s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
     s4b: '천체마다 종류와 근거를 골라 모두 맞히면 열려요.',
-    s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준과 비교해요. 다시 잇기는 선택이에요.',
+    s5b: '두 별 무리에서 선을 두 개 이상 저장하고 옛사람들의 선과 비교해요.',
   };
   for (const [scene, text] of Object.entries(expect)) { s.scene = scene; const a = getStageAction(s, 0); assert.equal(a.disabled, true, scene); assert.equal(a.reason, text, scene); }
   s.scene = 's5a'; assert.equal(getStageAction(s, 0).reason, undefined);

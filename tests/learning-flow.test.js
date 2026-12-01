@@ -36,6 +36,7 @@ test('빠른 날짜 기록도 전반과 후반을 모두 관찰해야 준비된�
 
 test('행성 특징은 맞을 때만 기록하고 재탐색 오답이 저장된 근거를 지우지 않는다', () => {
   const state = freshState(), draft = state.drafts.planets;
+  draft.selected = 'mars';
   const mars = planets.find(planet => planet.id === 'mars');
   const camera = view();
   assert.equal(recordPlanet(draft, '고른 특징이 맞지 않음', camera, '3d'), false);
@@ -124,7 +125,7 @@ test('배치 즉시 피드백은 순서와 묶기의 실제 정답 수를 따로
   draft.groups.earth = 'gas';
   assert.equal(solarFeedback(draft, 1).tone, 'hint');
   assert.match(solarFeedback(draft, 1).text, /7\/8/);
-  assert.match(solarFeedback(draft, 1).text, /지구의 분류를/);
+  assert.match(solarFeedback(draft, 1).text, /지구의 겉모습을/);
   assert.equal(stageReady(state, 3), true, '선택 탐구의 오답 피드백은 핵심 성취 기록을 막지 않는다');
 });
 

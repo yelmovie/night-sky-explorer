@@ -33,6 +33,11 @@ test('달 변화 관찰은 아직 담지 않은 날짜 버튼 하나를 차례�
 test('본 천체를 반복해서 빛 가리기로 안내하지 않고 아직 안 본 자료를 안내한다', () => {
   const state = freshState();
   state.scene = 's4a';
+  // 2026-12-01: 예상 → 가림판으로 가리기 → 가린 채 천체를 하나씩 → 가림판 치우기
+  assert.equal(getLearningGuide(state, { round: 0 }).target, '.light-predictions');
+  state.drafts.classification.lightTrial = { prediction: 'same', observations: [], blocked: false };
+  assert.equal(getLearningGuide(state, { round: 0 }).target, '[data-shield]');
+  state.drafts.classification.lightTrial = { prediction: 'same', observations: ['covered'], blocked: true };
   state.drafts.classification.viewed = ['sun'];
   assert.equal(getLearningGuide(state, { round: 0, inspectedBody: 'sun' }).target, '[data-learning="body-sirius"]');
 });
