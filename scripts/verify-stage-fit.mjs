@@ -154,11 +154,11 @@ try {
         const before = await page.evaluate(inspectStage);
         const click = async selector => page.locator(selector).first().evaluate(el => el.click()); // Never scroll a hidden control into view.
         if (item.round) await click(`[data-learning="round-${item.round}"]`);
-        if (item.scene === 's4a' && item.draft === 'filled') await click('.sky-body');
+        if (item.scene === 's4a' && item.draft === 'filled') await click('.lab-body');
         if (item.variant === 'overlay') await click('[data-learning="overlay-phase"]');
         if (item.variant === 'blocked') await page.locator('[data-shield]').click(); // the shield is SVG: a real tap, not el.click()
-        if (item.variant === 'three') { await click('[data-learning="toggle-three"]'); await page.locator('#planet-viewer canvas').waitFor(); }
-        if (item.variant === 'zoom2x') await click('[data-learning="toggle-three"]');
+        if (item.variant === 'three') { if (!await page.locator('#planet-viewer').count()) await click('[data-learning="toggle-three"]'); await page.locator('#planet-viewer canvas').waitFor(); }
+        if (item.variant === 'zoom2x' && !await page.locator('#planet-zoom').count()) await click('[data-learning="toggle-three"]');
         if (item.variant === 'zoom2x') await page.locator('#planet-zoom').evaluate(input => { input.value = '2'; input.dispatchEvent(new Event('input', { bubbles: true })); });
         await page.evaluate(settleMedia);
         if (item.round && await page.locator(`[data-learning="round-${item.round}"]`).getAttribute('aria-pressed') !== 'true') throw Error('Requested activity tab is not active.');

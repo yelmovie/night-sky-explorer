@@ -7,6 +7,7 @@ import { classificationFeedback, solarFeedback } from './learning-flow.js';
 import './space-stages.css';
 import { patternChoices, shapeChoices, choiceMarkup } from './reflection-chips.js';
 import { shapePending } from './progression.js';
+import { LEGACY_SHAPE } from './state.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
 
 const featureOrder = [2, 6, 0, 4, 7, 1, 5, 3];
@@ -40,10 +41,10 @@ const labArt = { shield: '/assets/generated/light-shield.webp', observer: '/asse
 function lightExperiment(target, inspected, blocked) {
   const star = target.kind === 'star', lit = star || !blocked, sunPicked = inspected?.id === 'sun';
   const targetArt = star
-    ? `<image class="lab-target is-star" href="${conceptArt.star.src}" x="256" y="41" width="76" height="76"/>`
+    ? `<image class="lab-target is-star" href="${conceptArt.star.src}" x="240" y="25" width="108" height="108"/>`
     : `<image class="lab-target ${lit ? '' : 'is-dark'}" href="${imageFor(target.id)}" x="250" y="35" width="88" height="88"/>`;
   const shield = blocked
-    ? `<rect x="162" y="22" width="40" height="112" fill="transparent"/><image href="${labArt.shield}" x="160" y="22" width="44" height="112"/><rect class="shield-ring" x="163" y="24" width="38" height="108" rx="8" fill="none"/><text x="182" y="147" text-anchor="middle">가림판</text>`
+    ? `<rect x="162" y="22" width="40" height="112" fill="transparent"/><image href="${labArt.shield}" x="160" y="22" width="44" height="112"/><rect class="shield-ring" x="163" y="24" width="38" height="108" rx="8" fill="none"/><text x="182" y="17" text-anchor="middle">가림판</text>`
     : `<rect x="98" y="138" width="56" height="78" fill="transparent"/><image href="${labArt.shield}" x="112" y="146" width="28" height="70"/><rect class="shield-ring" x="107" y="144" width="38" height="74" rx="8" fill="none"/><text x="126" y="140" text-anchor="middle">가림판</text>`;
   return `<svg class="light-lab-art" viewBox="0 0 360 218" role="group" aria-label="태양빛이 ${target.name}에 닿는 길에 가림판을 놓아 보는 실험. ${lightObservation(target, blocked)}" data-light-blocked="${blocked}" data-target="${target.id}" data-target-lit="${lit}">
     <defs><marker id="light-incoming-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f5cc71"/></marker><marker id="light-reflected-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#94e1d9"/></marker></defs>
@@ -152,18 +153,18 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       }
       instruction = '별들이 놓인 모양을 살펴봐요.';
       main = `${roundTabs}<div id="star-view">${starChart({ observed: d.pattern.observed, selected: ui.selectedStar, region })}</div>
-        <div class="chart-legend"><span><i class="legend-observed" aria-hidden="true"></i>살펴본 별 ${observed}개</span>${d.pattern.shapes?.[region] ? `<span>${d.pattern.shapes[region]}</span>` : ''}</div>`;
+        <div class="chart-legend"><span><i class="legend-observed" aria-hidden="true"></i>살펴본 별 ${observed}개</span>${d.pattern.shapes?.[region] && d.pattern.shapes[region] !== LEGACY_SHAPE ? `<span>${d.pattern.shapes[region]}</span>` : ''}</div>`;
       if (shapePending(s, region)) main += `<div class="shape-question">${choiceMarkup(shapeChoices(region), ui.picks?.['s5a-' + i], d.pattern.shapes?.[region] || '', { compact: true })}</div>`;
       break;
     }
     case 's5b': {
       const region = regions[i], card = d.pattern.cases[region];
       instruction = '나만의 별 패턴을 만들고 비교해요.';
-      main = `${tabs(['위쪽 별 패턴', '아래쪽 별 패턴'], regions.map(key => { const item = d.pattern.cases[key]; return item.original?.length >= 2 && item.compared && item.reflection.trim().length >= 3; }))}<div id="star-view">${starChart({ lines: card.lines, reference: card.showReference, selected: ui.selectedStar, region })}</div><div class="chart-tools"><div class="chart-legend"><span><i class="legend-mine" aria-hidden="true"></i>내 선 ${card.lines.length}개</span>${card.original ? `<span>비교 문장 ${card.reflection.trim().length >= 3 ? '고름 ✓' : '고르기 전'}</span>` : ''}${card.showReference ? '<span><i class="legend-reference" aria-hidden="true"></i>옛사람들의 선</span>' : ''}</div><div class="chart-actions">${b('되돌리기', 'undo-line', 'chip', `aria-label="선 하나 되돌리기" ${card.lines.length ? '' : 'disabled'}`)}${b('새 연결', 'cancel-line', 'chip', `aria-label="새 연결 시작" ${ui.selectedStar ? '' : 'disabled'}`)}</div></div>`;
-      tools = !card.original ? b('패턴 저장 · 비교하기', 'compare-pattern', 'secondary', card.lines.length < 2 ? 'disabled' : '')
+      main = `${tabs(['위쪽 별 패턴', '아래쪽 별 패턴'], regions.map(key => { const item = d.pattern.cases[key]; return item.original?.length >= 2 && item.compared && item.reflection.trim().length >= 3; }))}<div id="star-view">${starChart({ lines: card.lines, reference: card.showReference, selected: ui.selectedStar, region })}</div><div class="chart-tools"><div class="chart-legend"><span><i class="legend-mine" aria-hidden="true"></i>내 선 ${card.lines.length}개</span>${card.original ? `<span>비교 문장 ${card.reflection.trim().length >= 3 ? '고름 ✓' : '고르기 전'}</span>` : ''}${card.showReference ? '<span><i class="legend-reference" aria-hidden="true"></i>기준선</span>' : ''}</div><div class="chart-actions">${b('되돌리기', 'undo-line', 'chip', `aria-label="선 하나 되돌리기" ${card.lines.length ? '' : 'disabled'}`)}${b('새 연결', 'cancel-line', 'chip', `aria-label="새 연결 시작" ${ui.selectedStar ? '' : 'disabled'}`)}</div></div>`;
+      tools = !card.original ? b('패턴 저장 · 기준 비교', 'compare-pattern', 'secondary', card.lines.length < 2 ? 'disabled' : '')
         : `${choiceMarkup(patternChoices(region, card.lines), ui.picks?.['s5b-' + i], card.reflection, {compact:true})}
-          ${b(card.showReference ? '옛사람들의 선 숨기기' : '옛사람들의 선 보기', 'toggle-reference', 'secondary')}
-          <p class="reference-name">노란 점선 · 옛사람들이 이은 ${i === 0 ? '카시오페이아자리' : '북두칠성(큰곰자리의 일부)'}</p>`;
+          ${b(card.showReference ? '기준선 숨기기' : '기준선 보기', 'toggle-reference', 'secondary')}
+          <p class="reference-name">기준선(노란 점선)은 옛사람들이 이은 ${i === 0 ? '카시오페이아자리' : '북두칠성 · 큰곰자리의 일부'}예요.</p>`;
       break;
     }
     default: return null;

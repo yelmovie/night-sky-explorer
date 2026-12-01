@@ -24,18 +24,17 @@ const lockedReasons = {
   s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
   s4a: '태양빛을 가린 채 여덟 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
   s4b: '천체마다 종류와 근거를 골라 모두 맞히면 열려요.',
-  s5b: '두 별 무리에서 선을 두 개 이상 저장하고 옛사람들의 선과 비교해요.',
+  s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준선과 비교해요.',
 };
 // 두 배율 사진을 담은 뒤 「달 자체가 커졌을까」 문장을 아직 고르지 않았는지.
 // 이미 표면 비교를 시작했거나 1장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
 export const zoomNotePending = state => firstReady(state, 1) && !hasText(state.drafts.moon.zoomNote) &&
   !state.evidence[1] && !state.drafts.moon.comparisons.some(card => card.spots.length);
 // 5a: 별 무리를 살펴본 뒤 「놓인 모양」 문장을 아직 고르지 않았는지.
-// 북극성을 이미 찾았거나 별 패턴을 시작한 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
+// 그 단계를 이미 지난 옛 저장은 복원할 때 「이전 기록」으로 채워져 다시 묻지 않는다(state.js LEGACY_SHAPE).
 export function shapePending(state, region) {
   const p = state.drafts.pattern;
-  if (hasText(p.shapes?.[region]) || p.polaris?.found || state.evidence[5] || Object.values(p.cases).some(item => item?.original)) return false;
-  return patternRegions[region].stars.filter(id => p.observed.includes(id)).length >= 2;
+  return !hasText(p.shapes?.[region]) && patternRegions[region].stars.filter(id => p.observed.includes(id)).length >= 2;
 }
 // 활동을 마쳤을 때, 방금 본 것을 한 문장으로 되짚는다.
 const recaps = {
@@ -165,8 +164,8 @@ export function getLearningGuide(state, ui) {
     case 's5b': {
       const card = d.pattern.cases[regions[round]];
       if (card.lines.length < 2) return { target: '#star-view', text: '별을 차례로 눌러 나만의 선 두 개를 이어요.' };
-      if (card.original) return { target: '.reflection-choices', text: '내 선과 노란 점선을 비교하고 맞는 문장을 골라요.' };
-      return { target: '[data-learning="compare-pattern"]', text: '내 패턴을 저장하고 옛사람들이 이은 선과 비교해요.' };
+      if (card.original) return { target: '.reflection-choices', text: '내 선과 노란 기준선을 비교하고 맞는 문장을 골라요.' };
+      return { target: '[data-learning="compare-pattern"]', text: '내 패턴을 저장하고, 옛사람들이 이은 기준선과 비교해요.' };
     }
     default: return null;
   }

@@ -269,9 +269,9 @@ try {
             if (item.scene === 's4b') await page.locator('[data-learning="bodytab-4"]').click();
             else if (item.scene !== 's4a') throw Error('Requested round has no matching activity tab.');
           }
-          if (item.scene === 's4a' && item.draft === 'filled') await page.locator('.sky-body').first().click();
+          if (item.scene === 's4a' && item.draft === 'filled') await page.locator('.lab-body').first().click();
           if (item.variant === 'overlay') await page.locator('[data-learning="overlay-phase"]').click();
-          if (item.variant === 'three') { await page.locator('[data-learning="toggle-three"]').click(); await page.locator('#planet-viewer canvas').waitFor(); }
+          if (item.variant === 'three') { if (!await page.locator('#planet-viewer').count()) await page.locator('[data-learning="toggle-three"]').click(); await page.locator('#planet-viewer canvas').waitFor(); }
           if (item.variant === 'reference') await page.locator('[data-learning="solar-note"]').click();
           // Zoom lives in the 3D view now; open it first so the 2x check still runs.
           if (item.variant === 'zoom2x' && !await page.locator('#planet-zoom').count()) await page.locator('[data-learning="toggle-three"]').click();

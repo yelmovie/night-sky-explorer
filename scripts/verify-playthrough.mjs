@@ -106,16 +106,17 @@ try {
   assert.equal(await page.evaluate(() => window.scrollY), 0);
   pass('A new mobile activity starts at the top after continuing from the bottom');
   await page.setViewportSize({ width, height });
-  for (const point of ['26-27', '67-29']) await tapMoon(point);
-  await learn('pick-look-same');
+  // 2026-12-01: 왼쪽 위(어두움)와 오른쪽 아래(밝음)는 밝기 차이가 분명해서, 그림과 어긋나는 문장은 기록되지 않는다.
+  for (const point of ['26-27', '69-65']) await tapMoon(point);
+  await learn('pick-dark-second');
   assert.equal((await stored()).drafts.moon.comparisons[0].observation, '', 'a wrong sentence is not recorded');
-  await learn('pick-look-crater');
+  await learn('pick-dark-first');
   const firstComparison = (await stored()).drafts.moon.comparisons[0];
   await page.reload(); await scene('s1b');
   assert.deepEqual((await stored()).drafts.moon.comparisons[0], firstComparison);
   await roundOpens(1);
-  for (const point of ['32-68', '69-65']) await tapMoon(point);
-  await learn('pick-look-shade');
+  for (const point of ['32-68', '67-29']) await tapMoon(point);
+  await learn('pick-dark-similar');
   pass('Partial observations survive reload; primary action opens the unfinished comparison');
   await complete(1);
   assert.equal(await page.locator('[data-learning="play-time"]').count(), 0);
@@ -144,10 +145,13 @@ try {
     // 2026-11-30: 14일째(거의 보름)는 그림에서 밝은 쪽을 가릴 수 없어 방향 문장을 묻지 않는다.
     await learn('pick-size-similar'); if (round) await learn('pick-side-same-side'); else assert.equal(await page.locator('[data-learning^="pick-side-"]').count(), 0);
     assert.ok((await stored()).drafts.phases.predictions[day].reflection.length > 3);
-    if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.match(await page.locator('.phase-result').innerText(),/처음 예상/); await nextActivity(); await roundOpens(1); }
+    if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.match(await page.locator('.phase-result').innerText(),/내 예상/); await nextActivity(); await roundOpens(1); }
   }
   pass('One tap records each day once; checked sentence choices; comparison preserves the initial prediction');
   await complete(2);
+  // 2026-11-30부터 입체 모형이 기본 화면이다. 구름 닦기 흐름은 그림 보기로 바꿔서 확인하고, 입체 관찰 지점 찾기는 아래에서 따로 확인한다.
+  assert.equal((await stored()).drafts.planets.selected, 'mercury', 'the survey starts from Mercury');
+  await learn('toggle-three');
   await learn('planet-mercury');
   await wipeFog();
   await learn('feature-1');
@@ -176,7 +180,19 @@ try {
   pass('Planet feature mistakes remain editable; correct evidence records once and advances; leaving cancels advance');
   await learn('toggle-three');
   if(process.env.WEBGL_DISABLED==='1'){ await page.locator('.planet-viewport .planet-portrait').waitFor(); await setRange('planet-zoom',1.3); await setRange('planet-rotation',25); pass('WebGL disabled: same-planet 2D view keeps zoom, rotation and records'); }
-  else { await page.locator('#planet-viewer canvas').waitFor(); await drag(page.locator('#planet-viewer canvas'), page.locator('#planet-viewer canvas')); await learn('toggle-three'); } await nextActivity(); await scene('s3b');
+  else {
+    // 입체 모형: 아직 기록하지 않은 천왕성을 돌려 관찰 지점 세 곳을 찾아야 특징 보기가 열린다.
+    await learn('planet-uranus');
+    const canvas = page.locator('#planet-viewer canvas'); await canvas.waitFor(); await page.locator('#planet-viewer.is-ready').waitFor({ timeout: 30000 });
+    assert.notEqual(await page.locator('#planet-feature').getAttribute('hidden'), null, 'features wait until the spots are found');
+    const box = await canvas.boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const pull = async (dx, dy) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + dx, cy + dy, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(60); };
+    const open = async () => await page.locator('#planet-feature').getAttribute('hidden') === null;
+    search: for (const tilt of [0, 110, -220, 110]) { if (tilt) await pull(0, tilt); for (let turn = 0; turn < 9; turn++) { if (await open()) break search; await pull(55, 0); } }
+    assert.equal(await open(), true, 'turning the model finds all three spots');
+    pass('3D planet model: turning it finds three observation spots before the feature choices open');
+    await learn('toggle-three');
+  } await nextActivity(); await scene('s3b');
   for (const [index, id] of solarOrder.entries()) await drag(page.locator(`[data-piece="${id}"]`), page.locator(`[data-slot="${index}"]`), id === 'sun');
   assert.equal(await page.locator('#stage-next').isEnabled(), true);
   await learn('round-1'); assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'), 'true');
@@ -192,24 +208,33 @@ try {
   assert.deepEqual((await stored()).drafts.planets.groups, Object.fromEntries(planets.map(planet => [planet.id, planet.group])));
   pass('All nine solar pieces and eight groups use pointer drag, including a touch drag');
   await complete(3);
+  // 2026-12-01: 예상 → 가림판으로 가리기 → 가린 채 여덟 천체를 하나씩 → 가림판 치우기
+  await learn('body-jupiter');
+  assert.deepEqual((await stored()).drafts.classification.viewed, [], 'a body is recorded only while the sunlight is blocked');
+  assert.doesNotMatch(await page.locator('.light-observation').innerText(), /스스로|반사/, 'the observation line does not give the conclusion away');
   await learn('predict-light-same');
   {
-    const art = await page.locator('.light-lab-art').boundingBox(), shield = await page.locator('[data-shield] rect').last().boundingBox();
+    const art = await page.locator('.light-lab-art').boundingBox(), shield = await page.locator('[data-shield] image').boundingBox();
     await page.mouse.move(shield.x + shield.width / 2, shield.y + shield.height / 2); await page.mouse.down();
     await page.mouse.move(art.x + art.width * 182 / 360, art.y + art.height * 78 / 218, { steps: 10 }); await page.mouse.up();
     await page.locator('[data-shield].is-blocking').waitFor();
     assert.equal(await page.locator('[data-shield]').getAttribute('aria-pressed'), 'true');
   }
   assert.deepEqual((await stored()).drafts.classification.lightTrial.observations,['covered']);
-  await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
-  assert.deepEqual((await stored()).drafts.classification.lightTrial.observations,['covered','uncovered']);
-  assert.equal((await stored()).drafts.classification.lightTrial.prediction,'same');
-  assert.equal(await page.locator('.sky-body').count(), 8);
+  assert.deepEqual((await stored()).drafts.classification.viewed, ['jupiter'], 'the body in the light path is recorded when the shield goes in');
+  assert.match(await page.locator('.light-observation').innerText(), /목성이 어두워졌어요/);
+  assert.equal(await page.locator('.lab-body').count(), 8);
   for (const body of bodies) {
     await learn('body-' + body.id);
     assert.equal(await page.locator('dialog[open]').count(), 0);
     assert.ok((await stored()).drafts.classification.viewed.includes(body.id));
+    assert.match(await page.locator('.light-observation').innerText(), body.kind === 'star' ? /빛나요/ : /어두워졌어요/);
   }
+  assert.equal(await page.locator('#stage-next').isDisabled(), true);
+  await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
+  assert.deepEqual((await stored()).drafts.classification.lightTrial.observations,['covered','uncovered']);
+  assert.equal((await stored()).drafts.classification.lightTrial.prediction,'same');
+  assert.match(await page.locator('.light-conclusion').innerText(), /반사/);
   await nextActivity();
   await scene('s4b');
   const firstBody = bodies[0];
@@ -238,16 +263,27 @@ try {
       const star = page.locator(`[data-star="${id}"]`);
       if (!round && !index) { await star.focus(); await page.keyboard.press('Enter'); } else await star.click();
     }
+    // 2026-12-01: 살펴본 별 무리의 놓인 모양을 골라야 다음으로 넘어간다. 틀린 문장은 기록되지 않는다.
+    const key = Object.keys(patternRegions)[round];
+    await learn('pick-shape-line');
+    assert.equal((await stored()).drafts.pattern.shapes[key], '');
+    await learn(round ? 'pick-shape-ladle' : 'pick-shape-zigzag');
+    assert.ok((await stored()).drafts.pattern.shapes[key].length > 3);
     if (!round) await roundOpens(1);
   }
   // 북극성 찾기(2026-11-21): 여섯 별을 채우면 세 번째 묶음으로 넘어가고, 국자 끝 두 별 → 북극성을 눌러야 다음 활동이 열린다.
   await roundOpens(2);
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
-  for (const id of ['Merak', 'Dubhe']) await page.locator(`[data-star="${id}"]`).click();
+  // 국자 끝 두 별은 이름표 없이 스스로 찾고, 어느 쪽부터 눌러도 된다.
+  assert.equal(await page.locator('.star-label').evaluateAll(labels => labels.map(label => label.textContent).join('')), '', 'no star is labelled before Polaris is found');
+  await page.locator('[data-star="Alkaid"]').click();
+  assert.deepEqual((await stored()).drafts.pattern.polaris.pointers, []);
+  for (const id of ['Dubhe', 'Merak']) await page.locator(`[data-star="${id}"]`).click();
+  assert.deepEqual((await stored()).drafts.pattern.polaris.pointers, ['Merak', 'Dubhe']);
   assert.match(await page.locator('#star-observation').textContent(), /약 5배/);
   assert.match(await page.locator('[data-star="Polaris"]').getAttribute('aria-label'), /^\d+번 별 관찰$/);
   await page.locator('[data-star="Caph"]').click();
-  assert.match(await page.locator('#star-observation').textContent(), /방향과 두 별 사이 간격/);
+  assert.match(await page.locator('#star-observation').textContent(), /점선이 가리키는 쪽/);
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
   await page.locator('[data-star="Polaris"]').click();
   assert.deepEqual((await stored()).drafts.pattern.polaris, { pointers: ['Merak', 'Dubhe'], found: true });

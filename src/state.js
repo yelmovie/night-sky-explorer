@@ -16,6 +16,8 @@ const patternCase = () => ({
   lines: [], original: null, compared: false, showReference: false, reflection: "",
 });
 
+// 5a 「놓인 모양」 문장이 생기기 전에 그 단계를 지난 저장에 넣는 표시(2026-12-01). 화면에는 보이지 않는다.
+export const LEGACY_SHAPE = "이전 기록";
 export const scenes = [
   "home", "map",
   ...stageIds.flatMap((n) => [`s${n}a`, `s${n}b`]),
@@ -222,7 +224,7 @@ function normalizePrediction(raw, side) {
   }
   return p;
 }
-function normalizeDrafts(s) {
+function normalizeDrafts(s, legacyShapes = false) {
   const d = s.drafts;
   for (const key of ["x", "y"]) d.moon[key] = bounded(d.moon[key], -80, 80, key === "x" ? 30 : -20);
   d.moon.zoom = bounded(d.moon.zoom, 1, 3, 1);
@@ -264,7 +266,14 @@ function normalizeDrafts(s) {
     for (const id of given) { if (id !== steps[pointers.length]) break; pointers.push(id); }
     d.pattern.polaris = { pointers, found: raw?.found === true && pointers.length === 2 };
   }
-  d.pattern.shapes = Object.fromEntries(Object.keys(patternRegions).map((id) => [id, typeof d.pattern.shapes?.[id] === "string" ? d.pattern.shapes[id].slice(0, 600) : ""]));
+  {
+    // 모양 칸이 생기기 전의 저장(legacyShapes)에서 이미 북극성을 찾았거나 5장을 지났으면 「이전 기록」으로 채워 다시 묻지 않는다.
+    const passed = legacyShapes && (d.pattern.polaris.found || !!s.evidence?.[5] || Object.values(d.pattern.cases || {}).some((c) => c?.original));
+    d.pattern.shapes = Object.fromEntries(Object.keys(patternRegions).map((id) => {
+      const text = typeof d.pattern.shapes?.[id] === "string" ? d.pattern.shapes[id].slice(0, 600) : "";
+      return [id, text.trim().length >= 3 ? text : passed ? LEGACY_SHAPE : ""];
+    }));
+  }
   if (!Object.hasOwn(patternRegions, d.pattern.activeCase)) d.pattern.activeCase = "cassiopeia";
   for (const [id, r] of Object.entries(patternRegions)) {
     const c = clean(patternCase(), d.pattern.cases[id]);
@@ -334,7 +343,7 @@ export function restore(raw) {
   const s = raw.version === 1 ? migrateV1(raw) : clean(freshState(), raw);
   restoreDictionaries(s, raw);
  s.mapRepairs=Array.isArray(raw.mapRepairs)?[...new Set(raw.mapRepairs.filter(n=>Number.isInteger(n)&&n>=0&&n<5))]:[];
-  normalizeDrafts(s);
+  normalizeDrafts(s, raw.drafts?.pattern?.shapes === undefined);
   s.settings.bgmVolume = bounded(s.settings.bgmVolume, 0, 100, 25);
   // 3차 전 저장에는 목소리 값이 없다. 그때까지 목소리는 효과음 스위치를 따랐으므로 그 값을 이어받는다.
   if (typeof raw.settings?.voice !== "boolean") s.settings.voice = s.settings.sfx;

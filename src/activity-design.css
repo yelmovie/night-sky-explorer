@@ -106,7 +106,7 @@
   box-shadow: none;
 }
 
-#app .learning-v2 button.is-next:not(:disabled):not(.sky-body) {
+#app .learning-v2 button.is-next:not(:disabled):not(.sky-body):not(.lab-body) {
   background: var(--ui-gold-1);
   color: var(--ui-ink);
   border-color: var(--ui-gold-1);
@@ -336,6 +336,7 @@
 #app .learning-v2[data-scene='s4a'] .lab-body strong { font-size: var(--classroom-small); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 #app .learning-v2[data-scene='s4a'] .lab-body small { color: #bdecd0; font-size: 12px; line-height: 1.2; white-space: nowrap; }
 #app .learning-v2[data-scene='s4a'] .lab-body.viewed { border-color: #8bceb0; background: #194647e6; }
+#app .learning-v2[data-scene='s4a'] .lab-body.is-next { border-color: var(--ui-gold-1); box-shadow: 0 0 0 2px #f7d17b99, 0 0 14px #f7d17b88; }
 #app .learning-v2[data-scene='s4a'] .lab-body.selected { border-color: var(--ui-gold-1); box-shadow: 0 0 0 2px var(--ui-gold-1); }
 #app .learning-v2[data-scene='s4a'] .light-predictions p { margin: 0 0 2px; color: #fff6e3; font-size: var(--classroom-small); font-weight: 700; }
 #app .learning-v2[data-scene='s4a'] .light-lab .light-result { margin: 0; }
@@ -367,3 +368,17 @@ body.reduce-motion .polaris-guide .pointer-nudge { animation: none; }
 #app .learning-v2[data-scene='s5a'] .shape-question { flex: none; align-self: center; width: min(100%, 760px); }
 #app .learning-v2[data-scene='s5a'] .shape-question .choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 #app .learning-v2[data-scene='s5a'] .shape-question .choice-row legend { grid-column: 1 / -1; }
+/* 낮은 가로 화면(폰 가로): 실험 그림에 자리를 더 주고 그림 속 글자를 키운다. */
+@media (max-height: 480px) {
+  #app .learning-v2[data-scene='s4a'] .light-lab-art text { font-size: 15px; }
+  #app .learning-v2[data-scene='s4a'] .light-lab-art .light-ray-label { font-size: 13px; }
+  #app .learning-v2[data-scene='s4a'] .lab-body > :first-child { display: none; }
+  #app .learning-v2[data-scene='s4a'] .lab-body { min-height: 48px; padding: 4px 2px; }
+  #app .learning-v2[data-scene='s4a'] .experiment-zone > .model-note { display: none; }
+  #app .learning-v2[data-scene='s4a'] .light-observation { padding: 3px 14px; }
+}
+@media (max-height: 480px) {
+  /* 5a: 낮은 화면에서는 별 지도에 자리를 남긴다(질문은 위 안내문에 이미 있다). */
+  #app .learning-v2[data-scene='s5a'] .shape-question .choice-row legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) .chart-legend { display: none; }
+}

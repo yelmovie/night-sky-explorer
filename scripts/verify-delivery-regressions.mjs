@@ -49,7 +49,7 @@ try{
     await learn(page,'pick-size-smaller');assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
     await learn(page,'pick-size-bigger');await page.waitForTimeout(1700); // 14일째(거의 보름)는 밝은 쪽 방향을 묻지 않는다(2026-11-30)
     assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true');
-    assert.match(await page.locator('.phase-result').innerText(),/처음 예상 25%/);
+    assert.match(await page.locator('.phase-result').innerText(),/내 예상 · 반보다 작아요/); // 2026-12-01: 백분율 대신 쉬운 말
     await page.screenshot({path:join(output,`phase-comparison-${width}.png`)});
     await page.locator('#stage-next').click();assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'),'true');
     results.push({width,test:'same text/voice playback, incorrect answer correction, visible result, explicit next'});
@@ -68,7 +68,9 @@ try{
     results.push({width,test:'one-press fog clear, WebGL disabled same-planet 2D fallback, view controls, observation saved'});
 
     await seed(page,'s4a',3,s=>s.drafts.classification=freshState().drafts.classification);
+    // 2026-12-01: 가리지 않은 채 누른 천체는 기록되지 않고, 가린 채로 여덟 천체를 놓아 본 뒤 치워야 끝난다.
     for(const b of bodies)await learn(page,'body-'+b.id);
+    assert.deepEqual((await stored(page)).drafts.classification.viewed,[]);
     assert.equal(await page.locator('#stage-next').isDisabled(),true);
     await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
     assert.deepEqual((await stored(page)).drafts.classification.lightTrial.observations,[]);
@@ -76,11 +78,14 @@ try{
     assert.deepEqual((await stored(page)).drafts.classification.lightTrial.observations,['covered']);
     await page.reload();await page.locator('[data-shield][aria-pressed="true"]').waitFor();
     assert.equal(await page.locator('#stage-next').isDisabled(),true);
+    for(const b of bodies)await learn(page,'body-'+b.id);
+    assert.equal((await stored(page)).drafts.classification.viewed.length,8);
+    assert.equal(await page.locator('#stage-next').isDisabled(),true);
     await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
     assert.deepEqual((await stored(page)).drafts.classification.lightTrial.observations,['covered','uncovered']);
     assert.equal((await stored(page)).drafts.classification.lightTrial.prediction,'same');
     assert.equal(await page.locator('#stage-next').isEnabled(),true);
-    assert.match(await page.locator('.light-conclusion').innerText(),/달과 행성은 태양빛/);
+    assert.match(await page.locator('.light-conclusion').innerText(),/반사/);
     await page.screenshot({path:join(output,`light-comparison-${width}.png`)});
     results.push({width,test:'prediction before cover, both observations, reload midway, first prediction preserved'});
 
@@ -94,14 +99,15 @@ try{
     assert.equal(await page.locator('#stage-next').isEnabled(),true);
     results.push({width,test:'undo and reference hide remain, both initial comparisons complete without reconnection'});
 
-    await seed(page,'s5a',4,s=>{s.drafts.pattern.polaris={pointers:[],found:false};});
-    await learn(page,'round-2');assert.match(await page.locator('#star-observation').innerText(),/메라크.*두베/);
+    await seed(page,'s5a',4,s=>{s.drafts.pattern.polaris={pointers:[],found:false};s.drafts.pattern.shapes={cassiopeia:'별들이 지그재그로 꺾여 놓여 있어요.',dipper:'별들이 국자 모양으로 놓여 있어요.'};});
+    await learn(page,'round-2');assert.match(await page.locator('#star-observation').innerText(),/국자 모양.*끝의 두 별/); // 2026-12-01: 별 이름 없이 스스로 찾는다
     assert.match(await page.locator('[data-star="Polaris"]').getAttribute('aria-label'), /^\d+번 별 관찰$/);
-    await page.locator('[data-star="Dubhe"]').focus();await page.keyboard.press('Enter');assert.match(await page.locator('#star-observation').innerText(),/메라크/);
-    for(const id of ['Merak','Dubhe']){await page.locator(`[data-star="${id}"]`).focus();await page.keyboard.press('Enter');}
+    await page.locator('[data-star="Alkaid"]').focus();await page.keyboard.press('Enter');assert.match(await page.locator('#star-observation').innerText(),/손잡이가 아니라/);
+    for(const id of ['Dubhe','Merak']){await page.locator(`[data-star="${id}"]`).focus();await page.keyboard.press('Enter');}
+    assert.deepEqual((await stored(page)).drafts.pattern.polaris.pointers,['Merak','Dubhe']);
     assert.match(await page.locator('#star-observation').innerText(),/약 5배/);
     assert.equal(await page.locator('.pointer-tick').count(), 0);
-    results.push({width,test:'named landmarks and spacing clue without exposing the target star'});
+    results.push({width,test:'unlabelled pointer stars in either order and spacing clue without exposing the target star'});
     await context.close();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(httpErrors,[]);

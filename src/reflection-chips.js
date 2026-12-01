@@ -99,11 +99,11 @@ export function patternChoices(region, lines = []) {
   const mine = [...new Set(lines.map(lineKey))], same = mine.filter(key => reference.has(key)).length;
   return [{
     key: 'match',
-    title: '내 선과 옛사람들의 선은?',
+    title: '내 선과 기준선은?',
     options: [
-      { id: 'all', label: '모두 같아요', text: '내 선이 옛사람들의 선과 모두 같았어요.', ok: mine.length > 0 && same === mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
-      { id: 'some', label: '일부만 같아요', text: '일부 선은 옛사람들의 선과 같고 일부는 달랐어요.', ok: same > 0 && same < mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
-      { id: 'none', label: '모두 달라요', text: '내 선은 옛사람들의 선과 모두 달랐어요.', ok: mine.length > 0 && same === 0, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
+      { id: 'all', label: '모두 같아요', text: '내 선이 기준선과 모두 같았어요.', ok: mine.length > 0 && same === mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
+      { id: 'some', label: '일부만 같아요', text: '일부 선은 같고 일부는 달랐어요.', ok: same > 0 && same < mine.length, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
+      { id: 'none', label: '모두 달라요', text: '내 선은 기준선과 모두 달랐어요.', ok: mine.length > 0 && same === 0, hint: '노란 점선과 내 선을 하나씩 겹쳐 봐.' },
     ],
   }, {
     key: 'idea',

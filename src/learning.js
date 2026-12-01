@@ -297,7 +297,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     // 북극성 찾기: 국자 끝 두 별(메라크 → 두베)을 차례로 누른 뒤, 그 선을 다섯 배쯤 늘인 곳의 북극성을 누른다. 틀리면 방법을 다시 알려 준다.
     const polarisPick=id=>{
       const p=d.pattern.polaris;if(p.found)return;
-      if(regions.some(region=>shapePending(s,region))){learningUI.polarisHint='먼저 위쪽과 아래쪽 별 무리의 모양을 골라요.';return;}
+      if(regions.some(region=>!(d.pattern.shapes?.[region]||'').trim())){learningUI.polarisHint='먼저 위쪽과 아래쪽 별 무리를 살펴보고 모양을 골라요.';return;}
       if(p.pointers.length<2){
         // 국자 끝 두 별은 어느 쪽부터 눌러도 된다. 저장은 기존 형식(메라크 → 두베)을 지킨다.
         const first=learningUI.polarisFirst||p.pointers[0];

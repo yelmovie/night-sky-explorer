@@ -69,12 +69,16 @@ test('5a: 별 무리를 살펴본 뒤 놓인 모양을 골라야 넘어가고, �
   assert.ok(state.drafts.pattern.shapes.cassiopeia);
   assert.ok(composeReflection(shapeChoices('dipper'), { shape: 'ladle' }));
   assert.equal(shapePending(state, 'cassiopeia'), false);
+  // 북극성 찾기 탭으로 먼저 가도 모양 질문은 남는다
+  const skip = freshState(); skip.scene = 's5a'; skip.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
+  skip.drafts.pattern.observed = patternRegions.dipper.stars.slice(0, 2);
+  assert.equal(shapePending(skip, 'dipper'), true);
   // 옛 저장: 모양 칸이 없고 북극성을 이미 찾았다
   const raw = JSON.parse(JSON.stringify({ ...freshState(), version: 2 }));
   raw.drafts.pattern.observed = [...patternRegions.cassiopeia.stars.slice(0, 2), ...patternRegions.dipper.stars.slice(0, 4)];
   raw.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true }; delete raw.drafts.pattern.shapes;
   const old = restore(raw); old.scene = 's5a';
-  assert.deepEqual(old.drafts.pattern.shapes, { cassiopeia: '', dipper: '' });
+  assert.deepEqual(old.drafts.pattern.shapes, { cassiopeia: '이전 기록', dipper: '이전 기록' });
   assert.equal(shapePending(old, 'dipper'), false);
   assert.equal(firstReady(old, 5), true);
 });

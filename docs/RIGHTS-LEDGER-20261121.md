@@ -125,3 +125,15 @@
 6. **(선택) Qwen3-TTS 모델 라이선스 원문** — A4 29개를 계속 업로드한다면 모델 카드의 Apache-2.0 원문 사본. 업로드 제외 목록에 넣는다면 필요 없다.
 7. **(선택) Freesound 원본 페이지 캡처** — S1 15개는 공용 라이브러리가 CC0 재확인을 기록했지만, 납품처가 원본 화면 증빙을 요구하면 페이지별 캡처.
 8. **Meshy 요금제 증빙** — 2026-11-21 천문대 3D 모형(I20) 생성 시점의 Meshy 유료 구독 화면이나 영수증.
+
+## 2026-12-01 추가 (세부 활동 고도화)
+
+위 요약 표의 줄 수에는 넣지 않았다. 형식은 위 표와 같다.
+
+| 줄 | 파일(묶음) | 만든 곳 | 만든 날·기록 위치 | 이용 조건 | 근거 파일 경로 | 상태 |
+|---|---|---|---|---|---|---|
+| I21 | `generated/light-shield.webp`(206×560), `generated/lumi-observer.webp`(409×520) — 4장 빛 실험의 가림판과 관찰자 루미 | `gpt-imagegen` 스킬(ChatGPT 앱 Codex 내장 이미지 도구, GPT 이미지). 참고 그림은 이 프로젝트의 I4·I12·I16 | 2026-12-01. 원본 PNG `references/generated/activity-polish-20261201/`, 프롬프트 `docs/ACTIVITY-POLISH-20261201.md` 4절, SHA-256 `public/assets/CREDITS.md`(2026-12-01 절) | 생성 당시 ChatGPT 구독의 이용 조건 | `public/assets/CREDITS.md`, `docs/ACTIVITY-POLISH-20261201.md` | 확인됨(생성 기록) |
+| S3 | `audio/sfx/drop-01.mp3`, `drop-02.mp3`, `glass-clink-01.mp3`, `twinkle-01.mp3` | 과학34 공용 효과음 라이브러리(`_shared/sfx-library-20261117`)에서 그대로 복사. 원본: Kenney Interface Sounds 1.0(drop), freesound viwright2112(glass), nomiqbomi(Sparkle) | 2026-12-01 | **CC0 1.0** | `public/assets/CREDITS.md`(2026-12-01 절), 라이브러리 `manifest.json` | 확인됨 |
+| A5 | `audio/voices/el-{hint-s2b-2,hint-s4a-2,hint-s4b-2,hint-s5a,retry-light,retry-half,model-phase-scope}-v2.mp3` 7개 — 글이 바뀐 루미 대사 | ElevenLabs 공식 API, `eleven_v4`, `Aria – Bright & Youthful Korean` | 2026-12-01. 줄마다 요청 ID·받아쓰기·SHA-256 | 생성 당시 **Creator 유료 요금제**(2026-12-01 구독 조회) | `docs/VOICE-PROVENANCE-20261201.json` | 확인됨 |
+
+같은 날부터 앱이 재생하지 않게 된 파일(지우지 않음): `el-hint-s2b-2.mp3`, `el-hint-s4a-2.mp3`, `el-hint-s4b-2.mp3`, `el-hint-s5a.mp3`, `el-retry-light.mp3`, `el-retry-half.mp3`, `el-model-phase-scope.mp3`.
