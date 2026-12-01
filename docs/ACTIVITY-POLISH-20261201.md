@@ -109,3 +109,12 @@
 - 4b는 여덟 천체를 모두 판별해야 끝난다(완료 조건·저장 형식을 바꾸지 않음).
 - 개념 영상 다섯 편, 지도 화면, 인증서, 저장 키.
 - `src/settingsContent.js`의 `abilities`(쓰이지 않는 내보내기)와 교사용 문구의 「빛의 근원」.
+
+## 7. 배포와 운영 확인 (2026-12-01 19:40 KST)
+
+- 브랜치 `activity-polish-20261201` → `main` 빨리감기 합침 → 푸시 `6242403f..6061b0cd`.
+- 배포: `deploy.sh 13 "13 nightsky" worker-own night-sky-explorer`(deploy-1 잠금). Cloudflare Worker `night-sky-explorer` 버전 `fd07a010-691e-4266-8779-73c47a7334bd`, 앱 커밋 `6061b0cd`.
+- 운영 주소 https://night-sky-explorer.yelsam.workers.dev/ 응답 200. `cmp.sh`: `index.html`·`assets/index-DbmM7X-U.js`·`assets/index-Cy-KTaFe.css`·`assets/learning-ubeRBOww.js` 빌드 = 운영 SHA-256 MATCH. 새 그림 2장, 효과음(`drop-01`·`twinkle-01`), 음성(`el-hint-s4a-2-v2`·`el-model-phase-scope-v2`)도 빌드 = 운영 = 저장소 MATCH.
+- 운영 주소에서 다시 누른 것(헤드리스 Chrome): `saves.mjs` 8항목 통과(새로 시작·옛 중간 저장·옛 완료 저장·4a 재입장과 연타·5a 새로고침·새 에셋 13개 200·콘솔 오류 0·4xx 0), 4a 예상 → 가리기 → 여덟 천체 → 치우기 → 「다음 활동으로」 열림, 5a 모양 문장 오답 → 정답 → 국자 끝 두 별(순서 바꿔) → 북극성 → 「다음 활동으로」 열림. 캡처 `.tmp/activity-polish-20261201/peek/live-*.png`.
+- 그림 생성의 내장 임시 원본 2개는 화면 확인 뒤 지웠다(`gpt-image.sh -l`에 이 프로젝트 항목 0).
+- 이 절과 `docs/reviews/RELEASE-REVIEW-20261201.md`는 배포 뒤에 쓴 문서 커밋이다(배포 스크립트는 `docs/`를 올리지 않으므로 운영 앱은 `6061b0cd`와 같다).

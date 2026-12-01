@@ -2,6 +2,8 @@
 
 ## 2026-12-01 세부 활동 고도화 — 완료
 
+운영 반영: 앱 커밋 `6061b0cd`, Worker `fd07a010-691e-4266-8779-73c47a7334bd`, `cmp.sh` index·JS·CSS·새 에셋 MATCH. `npm test` 190개, 플레이스루 24항목, 화면 맞춤 111장면 0건, 운영 주소 재조작 통과. 범위 점검 보고서 [docs/reviews/RELEASE-REVIEW-20261201.md](docs/reviews/RELEASE-REVIEW-20261201.md).
+
 지도에서 들어간 뒤의 열 개 활동을 「직접 해 보고 알게 되는」 흐름으로 고쳤다. 점검 표·고친 것·새 에셋·검증 결과는 [docs/ACTIVITY-POLISH-20261201.md](docs/ACTIVITY-POLISH-20261201.md)에 있다. 공통 지침은 `../_shared/ACTIVITY-POLISH-2NDSEM-20261201.md`.
 
 - 가장 크게 바뀐 곳: **4a 별·행성 비교**(가림판으로 태양빛을 가린 채 여덟 천체를 하나씩 놓아 보는 실험, `space-stages.js` `lightExperiment` · `light-trial.js` `lightObservation`), **5a**(별 무리의 놓인 모양 문장 `shapeChoices`, 이름표 없는 북극성 찾기), **1b**(고른 두 곳의 그림 밝기로 판정, `src/moon-brightness.js`는 `node scripts/build-moon-brightness.mjs`로 다시 만든다).
