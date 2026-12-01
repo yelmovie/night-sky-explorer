@@ -58,14 +58,14 @@ try{
 
     await seed(page,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='mars';});
     assert.match(await page.locator('.planet-exhibit .model-note').innerText(),/8개 중.*6개/);
-    await learn(page,'clear-cloud');assert.equal(await page.locator('.planet-fog').count(),0);
-    await learn(page,'toggle-three');await page.locator('.planet-portrait').waitFor();
+    // 2026-11-30부터 입체 모형이 기본이다. WebGL이 꺼진 기기에서는 누르지 않아도 같은 행성 그림으로 바뀌고 구름 없이 바로 보인다.
+    await page.locator('.planet-portrait').waitFor();assert.equal(await page.locator('.planet-fog').count(),0);
     assert.match(await page.locator('.planet-portrait').getAttribute('alt'),/화성/);
     await input(page,'planet-zoom',1.4);await input(page,'planet-rotation',45);
     assert.match(await page.locator('.planet-portrait').getAttribute('style'),/scale\(1.4\) rotate\(45deg\)/);
     await page.screenshot({path:join(output,`webgl-fallback-${width}.png`)});
     await learn(page,'feature-3');assert.equal((await stored(page)).drafts.planets.records.mars.mode,'illustration');
-    results.push({width,test:'one-press fog clear, WebGL disabled same-planet 2D fallback, view controls, observation saved'});
+    results.push({width,test:'WebGL disabled same-planet 2D fallback without fog, view controls, observation saved'});
 
     await seed(page,'s4a',3,s=>s.drafts.classification=freshState().drafts.classification);
     // 2026-12-01: 가리지 않은 채 누른 천체는 기록되지 않고, 가린 채로 여덟 천체를 놓아 본 뒤 치워야 끝난다.
@@ -118,7 +118,7 @@ try{
 const gpu=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
   const p=await gpu.newPage({viewport:{width:1280,height:800}});
-  await seed(p,'s3a',2);await learn(p,'toggle-three');await p.locator('#planet-viewer canvas').waitFor();
+  await seed(p,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='mars';});await p.locator('#planet-viewer canvas').waitFor();
   await p.locator('#planet-viewer canvas').evaluate(canvas=>canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
   await p.locator('.planet-portrait').waitFor();assert.match(await p.locator('.planet-portrait').getAttribute('alt'),/화성/);
   await writeFile(join(output,'context-loss.json'),JSON.stringify({samePlanet2D:true,selected:(await stored(p)).drafts.planets.selected}));

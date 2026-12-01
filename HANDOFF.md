@@ -1,5 +1,15 @@
 # 별빛 관측 연구소 MVP 인계
 
+## 2026-12-01 세부 활동 고도화 — 완료
+
+지도에서 들어간 뒤의 열 개 활동을 「직접 해 보고 알게 되는」 흐름으로 고쳤다. 점검 표·고친 것·새 에셋·검증 결과는 [docs/ACTIVITY-POLISH-20261201.md](docs/ACTIVITY-POLISH-20261201.md)에 있다. 공통 지침은 `../_shared/ACTIVITY-POLISH-2NDSEM-20261201.md`.
+
+- 가장 크게 바뀐 곳: **4a 별·행성 비교**(가림판으로 태양빛을 가린 채 여덟 천체를 하나씩 놓아 보는 실험, `space-stages.js` `lightExperiment` · `light-trial.js` `lightObservation`), **5a**(별 무리의 놓인 모양 문장 `shapeChoices`, 이름표 없는 북극성 찾기), **1b**(고른 두 곳의 그림 밝기로 판정, `src/moon-brightness.js`는 `node scripts/build-moon-brightness.mjs`로 다시 만든다).
+- 새 저장 값은 `drafts.pattern.shapes` 하나다(없는 옛 저장은 그대로 열림). 선택 묶기의 `ice` 무리는 `gas`로 옮겨 읽는다. 저장 키·완료 조건(`firstReady`·`stageReady`)은 그대로다.
+- 틀린 횟수는 `learningUI.misses`에 장면 안에서만 센다(저장 안 함). 1번째 다시 볼 곳 → 2번째 비교 단서 → 3번째 절반 함께 풀기.
+- 음성이 붙은 대사의 글을 바꾸면 `src/voice-lines.js`의 글과 파일을 같이 바꾸고 `docs/VOICE-PROVENANCE-20261201.json`처럼 출처 기록을 남긴다(`tests/narration.test.js`가 글·파일·SHA를 대조).
+- 검증 도구: `.tmp/activity-polish-20261201/`의 `tour.mjs`(한 바퀴 캡처, 일부러 틀리는 길 포함), `saves.mjs`(저장 3상태·재입장·연타·새 에셋 응답), `run-all.sh`(기존 `scripts/verify-*.mjs` 묶음). Git에는 없다.
+
 ## 2026-11-22 첫 화면 우당탕 양식 — 완료
 
 - 첫 화면은 가운데 위 로고 + 아래 가운데 「시작하기/새로 시작」「이어 하기」만 남겼다(`src/application.js` `home()`, 스타일 `src/design-refresh.css` 끝 `.home-title`). 「새로 시작」은 확인창(취소 / 기록 지우고 시작) 뒤 `resetRecords()`로 지우고 처음 흐름, 「이어 하기」는 예전 시작 버튼 경로(저장된 곳). 별명 입력 칸은 없앴고, 인증서 「연구원 별명」 줄은 예전에 저장된 별명이 있을 때만 보인다. 안내 음성은 설정 「안내 목소리 듣기」 한 줄(`src/welcome-voice.js`). 커밋 `2f0f378`, Worker `0d2d29c7-f50e-4abe-aed2-69bc77ff4398`, cmp MATCH, `npm test` 170개 통과. 확인 도구 `.tmp/ss13/check.mjs`. `scripts/qa-welcome-voice.mjs`는 옛 첫 화면 기준이라 지금은 맞지 않는다.

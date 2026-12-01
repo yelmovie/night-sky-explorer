@@ -379,6 +379,6 @@ body.reduce-motion .polaris-guide .pointer-nudge { animation: none; }
 }
 @media (max-height: 480px) {
   /* 5a: 낮은 화면에서는 별 지도에 자리를 남긴다(질문은 위 안내문에 이미 있다). */
-  #app .learning-v2[data-scene='s5a'] .shape-question .choice-row legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #app .learning-v2[data-scene='s5a'] .shape-question .choice-row legend { display: none; }
   #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) .chart-legend { display: none; }
 }
