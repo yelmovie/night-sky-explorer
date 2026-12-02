@@ -77,8 +77,8 @@ export const voiceLines = [
   {
     "id": "hint-s4a",
     "speaker": "달토끼 기록원 루미",
-    "text": "빛 실험에서 태양빛을 가렸다가 다시 켜 보세요.",
-    "src": "/assets/audio/voices/el-hint-s4a.mp3"
+    "text": "먼저 예상을 고른 뒤, 가림판을 끌어 태양빛이 가는 길을 막아 봐요.",
+    "src": "/assets/audio/voices/el-hint-s4a-v2.mp3"
   },
   {
     "id": "hint-s4b",
@@ -383,8 +383,8 @@ export const voiceLines = [
   {
     "id": "hint-s3a-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "그림을 보고 맞는 특징 카드를 누르면 자동으로 기록돼요. 수성부터 토성까지 조사해요.",
-    "src": "/assets/audio/voices/el-hint-s3a-2.mp3"
+    "text": "행성을 돌려 반짝이는 곳 세 군데를 찾은 뒤 맞는 특징을 골라요. 수성부터 토성까지 조사해요.",
+    "src": "/assets/audio/voices/el-hint-s3a-2-v2.mp3"
   },
   {
     "id": "hint-s3b-2",
@@ -509,8 +509,8 @@ export const voiceLines = [
   {
     "id": "task-s2b",
     "speaker": "달토끼 기록원 루미",
-    "text": "예상을 공개하면 겹쳐 볼 수 있어요. 두 날짜의 차이를 기록해요.",
-    "src": "/assets/audio/voices/el-task-s2b.mp3"
+    "text": "내 예상을 만들어 저장해요. 그다음 관측 자료와 나란히 놓고 비교해요.",
+    "src": "/assets/audio/voices/el-task-s2b-v2.mp3"
   },
   {
     "id": "task-s3b-1",
@@ -527,8 +527,8 @@ export const voiceLines = [
   {
     "id": "task-s5a",
     "speaker": "달토끼 기록원 루미",
-    "text": "두 구역에서 별을 관찰해요. 한쪽을 살펴보면 아래 버튼으로 옮겨요.",
-    "src": "/assets/audio/voices/el-task-s5a.mp3"
+    "text": "두 구역의 별을 하나씩 눌러 살펴보고, 별들이 놓인 모양을 골라요.",
+    "src": "/assets/audio/voices/el-task-s5a-v2.mp3"
   },
   {
     "id": "task-s5b",

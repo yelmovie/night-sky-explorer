@@ -1,5 +1,9 @@
 # 별빛 관측 연구소 MVP 인계
 
+## 2026-12-02 세부 활동 마무리 — 완료
+
+어긋난 루미 대사 4줄 다시 녹음, 폰 가로 4a·5a 배치, 3a 둥근 구름, 1a 키보드 초점, 낡은 `verify-narration` 갱신. 고치지 않은 것과 이유는 [docs/ACTIVITY-POLISH-20261201.md](docs/ACTIVITY-POLISH-20261201.md) 8절.
+
 ## 2026-12-01 세부 활동 고도화 — 완료
 
 운영 반영: 앱 커밋 `6061b0cd`, Worker `fd07a010-691e-4266-8779-73c47a7334bd`, `cmp.sh` index·JS·CSS·새 에셋 MATCH. `npm test` 190개, 플레이스루 24항목, 화면 맞춤 111장면 0건, 운영 주소 재조작 통과. 범위 점검 보고서 [docs/reviews/RELEASE-REVIEW-20261201.md](docs/reviews/RELEASE-REVIEW-20261201.md).

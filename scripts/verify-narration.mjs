@@ -64,20 +64,22 @@ try{
  }
  await seed('s3a',2);await page.locator(`#planet-feature [data-learning="feature-${planets.findIndex(x=>x.id!=='mercury')}"]`).click();await listen('retry-planet');
  await seed('s4b',3,s=>{s.drafts.classification.answers={};});await page.locator(`[data-learning="kind-${bodies[0].kind==='star'?'planet':'star'}"]`).click();await page.locator('[data-learning="reason-bright"]').click();await listen('retry-light');
- await page.locator(`[data-learning="kind-${bodies[0].kind}"]`).click();await listen('retry-half');
+ // 2026-12-01: 같은 천체에서 두 번째로 틀리면 도움말이 다음 단계(음성 없는 「관측 기록」 안내)로 바뀐다. 이름표만 맞고 근거가 겉모습인 첫 오답은 새로 열어 확인한다.
+ await seed('s4b',3,s=>{s.drafts.classification.answers={};});await page.locator(`[data-learning="kind-${bodies[0].kind}"]`).click();await page.locator('[data-learning="reason-bright"]').click();await listen('retry-half');
  for(let n=1;n<=5;n++){await seed(`s${n}b`,n,s=>{delete s.evidence[n];});await click('complete');await listen('reward-'+n);await click('close-modal');}
- for(const [id,count,restored] of [['kit-progress',0,false],['kit-ready',5,false],['kit-restored',5,true]]){await seed('home',count,s=>{s.core.restored=restored;});await click('kit');await listen(id);await click('close-modal');}
+ // 연구 키트 버튼은 지도 화면 오른쪽 위에만 있다(2026-11-22 첫 화면 정리 뒤).
+ for(const [id,count,restored] of [['kit-progress',0,false],['kit-ready',5,false],['kit-restored',5,true]]){await seed('map',count,s=>{s.core.restored=restored;});await click('kit');await listen(id);await click('close-modal');}
  await seed('core',5,s=>{s.core.restored=false;s.core.reportSeen=false;});await listen('report');await click('close-modal');
  await seed('results',5,s=>{s.core.restored=true;});await click('movie');for(let i=0;i<4;i++)await page.locator('#movie-skip').click();await listen('ending');await click('close-modal');
  // voice-lines.js에는 이 검사가 부르지 않는 대사(task-*, villain-*, 개념영상 자막 등)가 늘었다. 여기서는 부른 대사가 모두 실제 대사 목록에 있고 끝까지 재생됐는지만 본다.
  assert.ok(heard.size>=29&&[...heard].every(id=>voiceLines.some(x=>x.id===id)),'heard lines '+[...heard].join(','));
  // A welcome line and dialog cannot overlap; Escape and failed-media recovery stay usable.
- await seed('home',0);await welcome();await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='welcome'&&e.type==='playing'));await page.locator('.settings-shortcuts summary').click();await click('kit');await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='kit-progress'&&e.type==='playing'));assert.equal(await page.evaluate(()=>window.qaMaxVoices),1);await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);
+ await seed('map',0);await welcome();await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='welcome'&&e.type==='playing'));await page.locator('.settings-shortcuts summary').click();await page.locator('dialog[open] .settings-shortcuts [data-action="kit"]').click();await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='kit-progress'&&e.type==='playing'));assert.equal(await page.evaluate(()=>window.qaMaxVoices),1);await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);
  // 대사 파일은 el- 접두어가 붙는다(voice-lines.js src).
  await page.route('**/voices/el-map-1.mp3',route=>route.abort());await seed('map',0);await page.locator('#map-companion').click();await page.locator('[data-voice-id="map-1"][data-state="error"]').waitFor();assert.match(await page.locator('[data-voice-id="map-1"]').textContent(),/글을 읽고 계속/);await click('more-hint');await page.waitForFunction(()=>window.qaAudioEvents.some(e=>e.id==='map-2'&&e.type==='playing'));await click('close-modal');await page.unroute('**/voices/el-map-1.mp3');
  checks.push('welcome-to-dialog overlap, Escape stop, failed media text fallback and next hint recovery');
  // Replay replacement, close, mute and hidden-page cancellation.
- await seed('home',5);await click('kit');await page.waitForTimeout(150);for(let i=0;i<6;i++)await page.locator('[data-voice-id] button').click();await click('close-modal');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);
+ await seed('map',5);await click('kit');await page.waitForTimeout(150);for(let i=0;i<6;i++)await page.locator('[data-voice-id] button').click();await click('close-modal');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);
  await click('sound');await click('kit');assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);await page.locator('[data-voice-id] button').click();assert.match(await page.locator('[data-voice-id]').textContent(),/소리를 켜면/);await click('close-modal');
  await click('sound');await click('kit');await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});assert.equal(await page.evaluate(()=>window.qaVoices.some(a=>!a.paused&&!a.ended&&a.src.includes('/voices/'))),false);await page.evaluate(()=>{delete document.hidden;});
  checks.push('rapid replay, dialog close, mute and hidden page stop active narration');

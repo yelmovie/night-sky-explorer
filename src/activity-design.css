@@ -357,3 +357,21 @@ body.reduce-motion .polaris-guide .pointer-nudge { animation: none; }
   #app .learning-v2[data-scene='s4b'] .classification-exhibit { grid-template-rows: minmax(280px, 1fr) 48px; }
   #app .learning-v2[data-scene='s4b'] .classification-exhibit > :is(.planet-image, .star-orb, .celestial-art) { width: min(100%, 300px); max-height: 300px; }
 }
+
+/* 2026-12-02 마무리 */
+/* 1a: 키보드로 망원경 시야에 왔을 때 초점 테두리가 보이게 한다. */
+#app .learning-v2 #scope-drag:focus-visible { outline: none; }
+#app .learning-v2 #scope-drag:focus-visible .scope-lens::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 50%; box-shadow: inset 0 0 0 6px #ffe3a1, inset 0 0 22px #ffe3a1aa; pointer-events: none; }
+/* 3a 그림 보기: 관측 구름을 네모 판이 아니라 행성을 덮는 둥근 구름으로 보이게 가장자리를 흐린다. */
+#app .learning-v2 .planet-viewport .planet-fog { -webkit-mask-image: radial-gradient(circle closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(circle closest-side, #000 72%, transparent 100%); }
+/* 폰 가로(높이 480 이하): 관찰 대상에 세로 자리를 더 준다. 4a는 천체 단추를 실험 옆 두 줄로, 5a는 모양 질문을 별 지도 옆으로. */
+@media (max-height: 480px) {
+  #app .learning-v2[data-scene='s4a'] .experiment-zone { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); gap: 8px; }
+  #app .learning-v2[data-scene='s4a'] .light-stage { grid-column: 1; grid-row: 1; }
+  #app .learning-v2[data-scene='s4a'] .light-picker { grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, 84px); grid-auto-rows: minmax(48px, auto); align-content: center; gap: 5px; }
+  #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) { display: grid; grid-template-columns: minmax(0, 1fr) 210px; grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
+  #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) > .case-tabs { grid-column: 1 / -1; }
+  #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) > #star-view { grid-column: 1; grid-row: 2; min-height: 0; }
+  #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) > .shape-question { grid-column: 2; grid-row: 2; align-self: center; width: auto; }
+  #app .learning-v2[data-scene='s5a'] .shape-question .choice-row { grid-template-columns: 1fr; }
+}
