@@ -157,3 +157,11 @@
 | 음성 `verify-narration` | 29줄 끝까지 재생·글 일치, 겹침·Esc·실패 대체·연타·음소거·숨은 탭 통과(고친 스크립트) |
 | 저장·재입장·연타 `saves.mjs` | 8항목 통과, 새 에셋 응답, 콘솔 오류 0 · 4xx 0 |
 | 화면 눈 확인 | 폰 가로 4a·5a, 3a 둥근 구름, 1a 초점 테두리 캡처(`.tmp/activity-polish-20261201/peek/p4a-*`, `p5a-*`, `fog-*`, `focus5-*`) |
+| Chrome 처음 → 코어 한 바퀴(동작 켬, 세 번 틀리는 길 포함) | 172장 캡처, 실패 단계 0, 콘솔 오류 0 · 4xx 0, 새 힌트 글 4줄이 힌트 창에 나옴(`after-final/tour.json`) |
+
+### 배포와 운영 확인 (2026-12-02 12시대 KST)
+
+- `activity-finish-20261202` → `main` 빨리감기 → 푸시 `ea623bb6..fa65605f`.
+- `deploy.sh 13 "13 nightsky" worker-own night-sky-explorer`(deploy-1 잠금): Worker 버전 `c15ce285-82f0-411d-bdb9-0a943e7ee9cc`, 앱 커밋 `fa65605f`.
+- 운영 대조: `index.html`·`assets/index-B4E3mjeV.js`·`assets/learning-CfAOdf8z.css`, 새 음성 4개 모두 빌드 = 운영 = 저장소 SHA-256 MATCH(배포 직후 1분쯤 엣지 전파 중 index와 음성 3개가 비어 있다가 일치, 이후 세 번 200 확인).
+- 운영 주소에서 다시 누른 것: `saves.mjs` 8항목 통과, 폰 가로(844×390) 4a 예상 → 가리기 → 여덟 천체 → 치우기 → 「다음 활동으로」 열림, 5a 힌트 창에 새 글과 `task-s5a` 음성 연결.
