@@ -38,3 +38,13 @@ test('다시 한 장을 마쳐도 처음 증거는 원래 상태에 남는다(�
   assert.ok(completeStage(t, 1));
   assert.deepEqual(s.evidence[1], first);
 });
+
+// 배경음 통일 기준(2026-12-05): 옛 기본값 25%로 저장된 기록은 50%로 옮기고, 학생이 바꾼 값과 이미 옮긴 기록은 그대로 둔다.
+test('배경음 기본값 옮기기: 옛 25% → 50%, 다른 값·옮긴 기록은 그대로', () => {
+  const save = (bgmVolume, mix) => { const s = completedState(1); s.settings.bgmVolume = bgmVolume; if (mix) s.settings.mix = mix; else delete s.settings.mix; return restore(JSON.parse(JSON.stringify(s))).settings; };
+  assert.equal(save(25).bgmVolume, 50);
+  assert.equal(save(40).bgmVolume, 40);
+  assert.equal(save(25, 1).bgmVolume, 25);
+  assert.equal(save(25).mix, 1);
+  assert.equal(freshState().settings.bgmVolume, 50);
+});

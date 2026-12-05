@@ -12,7 +12,7 @@ test('background music stays ducked until every reason is released', t => {
   const settings = { muted: false, sfx: true, bgm: true, bgmVolume: 50 };
   const sound = createSound(() => settings);
   sound.start();
-  const music = players[0], normal = .6, low = normal * .25;
+  const music = players[0], normal = .6, low = normal * .8;
   const level = () => { t.mock.timers.tick(200); return +music.volume.toFixed(4); };
   assert.equal(level(), normal); assert.equal(music.paused, false);
 
@@ -26,12 +26,12 @@ test('background music stays ducked until every reason is released', t => {
     sound.setDucked(true); assert.equal(music.paused, true);
     sound.setDucked(false); assert.equal(music.paused, true, 'a finished caption voice keeps the music stopped');
   }
-  sound.setDucked(false, 'concept'); assert.equal(music.paused, false); t.mock.timers.tick(200); t.mock.timers.tick(200); assert.equal(level(), normal, 'music returns over 0.6 s');
+  sound.setDucked(false, 'concept'); assert.equal(music.paused, false); t.mock.timers.tick(100); assert.equal(level(), normal, 'music returns over 0.3 s');
   // 인트로·엔딩 영상도 같다.
-  sound.setDucked(true, 'film'); assert.equal(music.paused, true); sound.setDucked(false, 'film'); t.mock.timers.tick(200); t.mock.timers.tick(200); assert.equal(level(), normal);
-  // 활동 화면은 0.7배, 그 위에 대사가 오면 더 줄인다.
-  sound.setCalm(true); assert.equal(level(), +(normal * .7).toFixed(4));
-  sound.setDucked(true); assert.equal(level(), +(low * .7).toFixed(4)); sound.setDucked(false); sound.setCalm(false); assert.equal(level(), normal);
+  sound.setDucked(true, 'film'); assert.equal(music.paused, true); sound.setDucked(false, 'film'); t.mock.timers.tick(200); assert.equal(level(), normal);
+  // 활동 화면은 0.84배, 그 위에 대사가 오면 더 줄인다.
+  sound.setCalm(true); assert.equal(level(), +(normal * .84).toFixed(4));
+  sound.setDucked(true); assert.equal(level(), +(low * .84).toFixed(4)); sound.setDucked(false); sound.setCalm(false); assert.equal(level(), normal);
 
   // 환영 음성과 대사도 서로의 줄임을 풀지 않고, 같은 이름표를 두 번 빼도 엇갈리지 않는다.
   sound.setDucked(true, 'welcome'); sound.setDucked(false); assert.equal(level(), low);
@@ -53,13 +53,13 @@ test('ducking glides over 0.2 s instead of jumping', t => {
   const music = players[0];
   sound.setDucked(true);
   assert.equal(music.volume, .6, 'nothing changes in the same instant');
-  t.mock.timers.tick(100); assert.ok(music.volume < .6 && music.volume > .15, 'halfway down after 0.1 s');
-  t.mock.timers.tick(100); assert.equal(+music.volume.toFixed(4), .15);
+  t.mock.timers.tick(100); assert.ok(music.volume < .6 && music.volume > .48, 'halfway down after 0.1 s');
+  t.mock.timers.tick(100); assert.equal(+music.volume.toFixed(4), .48);
   sound.dispose();
   delete globalThis.Audio; delete globalThis.document;
 });
 
-test('when the finale theme ends on a finale screen, the main theme carries on at 0.45 and returns to full on leaving', t => {
+test('when the finale theme ends on a finale screen, the main theme carries on at 0.84 and returns to full on leaving', t => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const doc = new EventTarget(); doc.hidden = false; globalThis.document = doc;
   const players = [];
@@ -73,7 +73,7 @@ test('when the finale theme ends on a finale screen, the main theme carries on a
   finale.paused = true; finale.onended();
   const main = players.at(-1);
   assert.match(main.src, /main-theme/); assert.equal(main.loop, true); assert.equal(main.paused, false);
-  assert.equal(+main.volume.toFixed(4), +(.6 * .45).toFixed(4), 'low main theme after the finale');
+  assert.equal(+main.volume.toFixed(4), +(.6 * .84).toFixed(4), 'lower main theme after the finale');
   sound.setMusic('main'); t.mock.timers.tick(200);
   assert.equal(players.at(-1), main, 'the same main theme keeps playing');
   assert.equal(+main.volume.toFixed(4), .6);

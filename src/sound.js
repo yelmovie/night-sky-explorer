@@ -2,7 +2,7 @@ import { createThemeEffects } from './theme-effects.js';
 // 모든 효과음은 theme-effects.js가 합성한다. retry는 오답·다시 생각해 볼 때 쓰는 낮고 부드러운 소리다.
 const kinds = new Set(['click', 'capture', 'place', 'discover', 'success', 'hint', 'retry']);
 // 배경음은 사용자가 Suno로 만든 두 곡이다(원본 references/suno). 메인 테마는 반복, 파이널은 한 번 재생한다.
-// 파이널이 끝난 뒤에도 파이널 화면(엔딩·인증서·지도 피날레 창)에 머물면 메인 테마를 낮게(×0.45) 잇는다.
+// 파이널이 끝난 뒤에도 파이널 화면(엔딩·인증서·지도 피날레 창)에 머물면 메인 테마를 조금 낮게(×0.84) 잇는다.
 const musicFiles = { main: '/assets/audio/bgm/main-theme.mp3', finale: '/assets/audio/bgm/final-theme.mp3' };
 // 지도 악당 전투 효과음은 CC0 녹음 파일이다(출처 public/assets/CREDITS.md). 이름 → [파일, 음량, 재생 속도].
 const SFX_BASE = '/assets/audio/sfx/';
@@ -48,9 +48,9 @@ export function createSound(getSettings) {
   let music, track = 'main', finaleDone = false, started = false, disposed = false, ducked = false, lastEffect = 0, fade = 0;
   // 배경음을 줄이는 이유별 이름표(대사 'voice', 환영 음성 'welcome', 개념영상 'concept'). 전부 빠져야 평소 크기로 돌아간다.
   const duckers = new Set();
-  // 영상(인트로·엔딩 'film', 개념영상 'concept')이 열려 있는 동안 배경음은 멈춘다(영상 소리와 두 음악이 겹치지 않게). 닫으면 이어서 0.6초에 걸쳐 올린다.
+  // 영상(인트로·엔딩 'film', 개념영상 'concept')이 열려 있는 동안 배경음은 멈춘다(영상 소리와 두 음악이 겹치지 않게). 닫으면 이어서 0.3초에 걸쳐 올린다.
   const videoOpen = () => duckers.has('film') || duckers.has('concept');
-  // 활동(읽고 고르는) 화면에서는 배경음을 0.7배로 조금 낮춘다.
+  // 활동(읽고 고르는) 화면에서는 배경음을 0.84배로 조금 낮춘다(통일 기준 범위 안에 남는 만큼).
   let calm = false;
   // 효과음 크기(설정, 0~100%, 기본 100): UI 합성음·전투·카드·열림 샘플·발자국 모두에 곱한다. 100%면 이전과 같은 크기다.
   const fx = () => { const value = getSettings().sfxVolume; return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : 1; };
@@ -60,10 +60,11 @@ export function createSound(getSettings) {
   function musicLevel() {
     const settings = getSettings();
     if (disposed || !started || document.hidden || settings.muted || !settings.bgm || !settings.bgmVolume || videoOpen()) return 0;
-    // 인물 목소리·내레이션·개념영상이 나오는 동안에는 멈추지 않고 1/4로 줄인다.
+    // 9~16번 통일 기준(2026-12-05, earshot 실측): 대사 -13.5 LUFS에 대해 배경음은 평소 6~8 LU, 대사 중 8~10 LU 작게.
+    // 기본 50% → 메인 -19.8(6.3 작음), 대사 중 ×0.8 → -21.8(8.3). 활동·파이널 뒤 화면 ×0.84 → -21.4(7.9), 대사 중 -23.3(9.8).
     // 파이널 곡 파일은 메인보다 2.5 LU 작아서 1.25배로 맞춘다(-17.9 → 약 -16 LUFS, 메인 -15.4).
     const file = track === 'finale' && !finaleDone ? 1.25 : 1;
-    return Math.min(1, settings.bgmVolume / 100 * 1.2) * file * (ducked ? .25 : 1) * (calm ? .7 : 1) * (track === 'finale' && finaleDone ? .45 : 1);
+    return Math.min(1, settings.bgmVolume / 100 * 1.2) * file * (ducked ? .8 : 1) * (calm ? .84 : 1) * (track === 'finale' && finaleDone ? .84 : 1);
   }
   function stopFade() { clearInterval(fade); fade = 0; }
   // 줄이고 되돌릴 때는 0.2초에 걸쳐 바꾼다. 처음 틀 때, 곡이 바뀔 때, 멈췄다 다시 틀 때는 바로 맞춘다.
@@ -86,7 +87,7 @@ export function createSound(getSettings) {
       const rising = file === 'finale' && voices.has('cardComplete');
       music.volume = rising ? 0 : level;
       if (rising) { music.play().catch(() => {}); glide(level, 1200); return; }
-    } else if (music.paused) { stopFade(); music.volume = 0; music.play().catch(() => {}); glide(level, 600); return; }
+    } else if (music.paused) { stopFade(); music.volume = 0; music.play().catch(() => {}); glide(level, 300); return; }
     else glide(level);
     if (music.paused) music.play().catch(() => {});
   }

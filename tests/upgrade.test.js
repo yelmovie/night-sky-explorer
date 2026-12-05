@@ -40,7 +40,7 @@ test("v2는 기존 저장키를 유지하고 BGM·효과음·음량 기본값을
   const s = freshState();
   assert.equal(s.version, 2);
   assert.equal(SAVE_KEY, "starlight-lab:v1");
-  assert.deepEqual(s.settings, { muted: false, reducedMotion: false, adminUnlock: false, bgm: true, sfx: true, bgmVolume: 25, voice: true, sfxVolume: 100 });
+  assert.deepEqual(s.settings, { muted: false, reducedMotion: false, adminUnlock: false, bgm: true, sfx: true, bgmVolume: 50, mix: 1, voice: true, sfxVolume: 100 });
   assert.notEqual(s.drafts.phases.predictions[14], s.drafts.phases.predictions[24]);
   assert.notEqual(s.drafts.pattern.cases.cassiopeia, s.drafts.pattern.cases.dipper);
 });
@@ -141,7 +141,7 @@ test("v1 완료·기록·설정은 손실 없이 이전되고 추가 활동을 �
   assert.equal(s.drafts.moon.comparisons[1].observation, "");
   assert.equal(s.settings.muted, true);
   assert.equal(s.settings.reducedMotion, true);
-  assert.equal(s.settings.bgmVolume, 25);
+  assert.equal(s.settings.bgmVolume, 50); // 옛 기본값 25%는 통일 기준 기본값 50%로 옮겨진다(2026-12-05)
 });
 
 test("v1 미완료 초안과 오답은 보관하고 완료 증거를 새로 만들지 않는다", () => {

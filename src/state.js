@@ -36,7 +36,8 @@ export function freshState() {
     introFilm: false,
     settings: {
       muted: false, reducedMotion: false, adminUnlock: false,
-      bgm: true, sfx: true, bgmVolume: 25,
+      // 배경음 기본 50%(2026-12-05 9~16번 통일 기준: 대사보다 6~8 LU 작게). mix 1 = 이 기준으로 옮긴 저장.
+      bgm: true, sfx: true, bgmVolume: 50, mix: 1,
       // 소리 3차(2026-11-20): 목소리 스위치(대사·내레이션·악당 음성·개념 자막 음성)와 효과음 크기(%, 100 = 이전과 같은 크기).
       voice: true, sfxVolume: 100,
     },
@@ -352,7 +353,10 @@ export function restore(raw) {
   restoreDictionaries(s, raw);
  s.mapRepairs=Array.isArray(raw.mapRepairs)?[...new Set(raw.mapRepairs.filter(n=>Number.isInteger(n)&&n>=0&&n<5))]:[];
   normalizeDrafts(s, raw.drafts?.pattern?.shapes === undefined);
-  s.settings.bgmVolume = bounded(s.settings.bgmVolume, 0, 100, 25);
+  s.settings.bgmVolume = bounded(s.settings.bgmVolume, 0, 100, 50);
+  // 통일 기준 전 저장: 옛 기본값 25%였으면 새 기본값 50%로 옮긴다. 학생이 직접 바꾼 다른 값은 그대로 둔다.
+  if (raw.settings?.mix !== 1 && s.settings.bgmVolume === 25) s.settings.bgmVolume = 50;
+  s.settings.mix = 1;
   // 3차 전 저장에는 목소리 값이 없다. 그때까지 목소리는 효과음 스위치를 따랐으므로 그 값을 이어받는다.
   if (typeof raw.settings?.voice !== "boolean") s.settings.voice = s.settings.sfx;
   s.settings.sfxVolume = Math.round(bounded(s.settings.sfxVolume, 0, 100, 100) / 5) * 5;
