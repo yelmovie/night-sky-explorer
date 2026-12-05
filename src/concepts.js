@@ -1,6 +1,7 @@
 import { lunarModelVoice } from './lunar-model.js';
 import { mountNarrationControl } from './narration.js';
 import {bindConceptFocus} from './concept-focus.js';
+import { mediaLevel, setMediaLevel } from './media-gain.js';
 // 영상 원본: films/ (HyperFrames). 자막 시각 = 영상 장면 경계(films/kit/kit.mjs CUES), tests/concept-films.test.js가 일치를 확인한다.
 export const concepts = {
   1: { title: '같은 달, 더 자세히 보기', seconds: 16, cues: [
@@ -44,7 +45,7 @@ export function mountConcept(host, number, { reduced = false, sound, onClose, au
   host.querySelector('[data-phase-model-voice]')?.addEventListener('click',()=>video.pause(),{capture:true});
   // 효과음 설정이 켜져 있을 때만 영상 효과음을 낸다(Kenney 효과음뿐, 음악·대사 없음). 크기는 효과음 크기 설정을 따른다.
   video.muted = !audible;
-  video.volume = volume;
+  setMediaLevel(video, volume); // iPad에서도 크기가 먹도록 GainNode를 거친다(media-gain.js)
   const end = host.querySelector('.concept-end');
   const play = host.querySelector('.concept-play');
   let lastCue = -1, closed = false, failed = false, pendingCue = -1;
@@ -93,11 +94,11 @@ export function mountConcept(host, number, { reduced = false, sound, onClose, au
   // 자막 음성(목소리 스위치)이 나오는 동안 영상 소리를 ×0.3으로 줄이고, 끝나면 0.2초에 걸쳐 되돌린다.
   let duckFade = 0;
   function duckVideo() {
-    const target = volume * (voiceBusy() ? .3 : 1), from = video.volume;
+    const target = volume * (voiceBusy() ? .3 : 1), from = mediaLevel(video);
     clearInterval(duckFade); duckFade = 0;
     if (closed || Math.abs(from - target) < .001) return;
     let step = 0;
-    duckFade = setInterval(() => { step++; video.volume = step >= 8 ? target : from + (target - from) * step / 8; if (step >= 8) { clearInterval(duckFade); duckFade = 0; } }, 25);
+    duckFade = setInterval(() => { step++; setMediaLevel(video, step >= 8 ? target : from + (target - from) * step / 8); if (step >= 8) { clearInterval(duckFade); duckFade = 0; } }, 25);
   }
   const unsubscribeVoice = narration?.subscribe(state => {
     duckVideo();

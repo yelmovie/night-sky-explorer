@@ -1,4 +1,5 @@
 import { createThemeEffects } from './theme-effects.js';
+import { mediaLevel, setMediaLevel } from './media-gain.js';
 // 모든 효과음은 theme-effects.js가 합성한다. retry는 오답·다시 생각해 볼 때 쓰는 낮고 부드러운 소리다.
 const kinds = new Set(['click', 'capture', 'place', 'discover', 'success', 'hint', 'retry']);
 // 배경음은 사용자가 Suno로 만든 두 곡이다(원본 references/suno). 메인 테마는 반복, 파이널은 한 번 재생한다.
@@ -70,10 +71,10 @@ export function createSound(getSettings) {
   // 줄이고 되돌릴 때는 0.2초에 걸쳐 바꾼다. 처음 틀 때, 곡이 바뀔 때, 멈췄다 다시 틀 때는 바로 맞춘다.
   function glide(level, ms = 200) {
     stopFade();
-    const player = music, from = player.volume, steps = Math.max(1, Math.round(ms / 25)); if (from === level) return;
+    const player = music, from = mediaLevel(player), steps = Math.max(1, Math.round(ms / 25)); if (from === level) return;
     let step = 0;
     // 끝난 줄임은 자기 타이머만 지운다(다음 줄임이 이미 시작됐으면 그 타이머를 건드리지 않게).
-    const id = setInterval(() => { step++; player.volume = step >= steps ? level : from + (level - from) * step / steps; if (step >= steps) { clearInterval(id); if (fade === id) fade = 0; } }, 25);
+    const id = setInterval(() => { step++; setMediaLevel(player, step >= steps ? level : from + (level - from) * step / steps); if (step >= steps) { clearInterval(id); if (fade === id) fade = 0; } }, 25);
     fade = id;
   }
   function syncMusic() {
@@ -85,9 +86,9 @@ export function createSound(getSettings) {
       music.onended = () => { if (track === 'finale' && music?.dataset.track === 'finale') { finaleDone = true; syncMusic(); } };
       // 카드 완성 징글이 아직 울리면 끊지 않고, 파이널 곡을 0에서 1.2초에 걸쳐 올린다.
       const rising = file === 'finale' && voices.has('cardComplete');
-      music.volume = rising ? 0 : level;
+      setMediaLevel(music, rising ? 0 : level);
       if (rising) { music.play().catch(() => {}); glide(level, 1200); return; }
-    } else if (music.paused) { stopFade(); music.volume = 0; music.play().catch(() => {}); glide(level, 300); return; }
+    } else if (music.paused) { stopFade(); setMediaLevel(music, 0); music.play().catch(() => {}); glide(level, 300); return; }
     else glide(level);
     if (music.paused) music.play().catch(() => {});
   }

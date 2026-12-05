@@ -1,3 +1,4 @@
+import { setMediaLevel } from './media-gain.js';
 // 인트로·엔딩 영상(2026-11-21): 구글 플로우(Veo) 장면 3개를 교차 페이드로 잇고 일레븐랩스 대사·자막을 입힌 24초 영상.
 // 대사와 자막은 영상 안에 들어 있어 따로 재생하지 않는다. 영상이 나오는 동안 배경음은 멈춘다(2026-12-05, 소리 규칙과 같음).
 export const films = {
@@ -37,7 +38,7 @@ export function mountFilm(host, { audible = true, volume = 1, sound, onEnd } = {
   const video = host.querySelector('video'), play = host.querySelector('.film-play');
   let ended = false, disposed = false;
   video.muted = !audible;
-  video.volume = Math.max(0, Math.min(1, volume));
+  setMediaLevel(video, volume); // iPad에서도 크기가 먹도록 GainNode를 거친다(media-gain.js)
   sound?.setDucked(true, 'film');
   const finish = () => { if (ended || disposed) return; ended = true; onEnd?.(); };
   const start = async () => {

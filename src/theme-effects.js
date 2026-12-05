@@ -17,6 +17,19 @@ export function createThemeEffects(theme, getSettings = () => ({})) {
     stop();
     const notes = scales[theme] || scales.sky, success = ['success','award','discover','collect'].includes(kind), soft = ['error','retry'].includes(kind);
     const count = success ? 3 : 1, volume = Math.max(0, Math.min(1, Number.isFinite(s.volume) ? s.volume : 1));
+    // 오답(2026-12-06): 부드럽게 내려가는 두 음 E4→C4(삼각파, 0.035초에 천천히 시작). 예전 한 음 '뿅'은 성공 차임처럼 들렸다.
+    // earshot: 'wrong answer, try again' z +4.2(이전 +2.5), 성공 차임 z +2.2(이전 +2.6), 크기 정답음과 0.5 LU 차이.
+    if (soft) {
+      for (const [f0, f1, at, glide, end] of [[329.6, 310, 0, .15, .22], [261.6, 233, .18, .22, .32]]) {
+        const o = context.createOscillator(), g = context.createGain(), t = context.currentTime + at;
+        o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.0585 * volume, t + .035); g.gain.exponentialRampToValueAtTime(.0001, t + end);
+        o.connect(g); g.connect(context.destination); voices.add(o);
+        o.onended = () => { voices.delete(o); o.disconnect(); g.disconnect(); };
+        o.start(t); o.stop(t + end + .02);
+      }
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const o = context.createOscillator(), g = context.createGain(), t = context.currentTime + i * .075;
       const airy = theme === 'gas' && ['pump','rotate','experiment'].includes(kind);
