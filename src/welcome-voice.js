@@ -13,7 +13,7 @@ export function mountWelcomeVoice(host, { isMuted, duck = () => {} }) {
   panel.append(button, label, status);
   host.append(panel);
   const events = new AbortController();
-  const player = new Audio('./assets/audio/voices/el-welcome.mp3');
+  const player = new Audio('./assets/audio/voices/el-welcome-lv.mp3');
   player.preload = 'none';
   let active = false, disposed = false, serial = 0;
   const paint = () => { button.textContent = active ? '안내 목소리 멈추기' : '안내 목소리 듣기'; button.setAttribute('aria-pressed', String(active)); };

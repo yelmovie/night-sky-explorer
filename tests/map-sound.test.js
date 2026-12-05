@@ -16,6 +16,6 @@ test('every map cue file is shipped and credited', () => {
   for (const [name, [file, gain, rate]] of Object.entries(mapCues)) {
     assert.ok(existsSync(new URL('../public/assets/audio/sfx/' + file, import.meta.url)), name + ' file');
     assert.ok(credits.includes('audio/sfx/' + file), name + ' credit');
-    assert.ok(gain > 0 && gain <= .6 && rate > .8 && rate <= 1, name + ' level');
+    assert.ok(gain > 0 && gain <= .9 && rate > .8 && rate <= 1, name + ' level');
   }
 });

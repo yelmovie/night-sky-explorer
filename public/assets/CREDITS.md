@@ -240,3 +240,8 @@ Google Flow 영상에는 계정 지역 설정상 필수인 작은 「Veo」 표�
 ### 음성 (ElevenLabs)
 
 글이 바뀐 달토끼 기록원 루미의 대사 7줄(`audio/voices/el-hint-s2b-2-v2.mp3`, `el-hint-s4a-2-v2.mp3`, `el-hint-s4b-2-v2.mp3`, `el-hint-s5a-v2.mp3`, `el-retry-light-v2.mp3`, `el-retry-half-v2.mp3`, `el-model-phase-scope-v2.mp3`)과 2026-12-02 4줄(`el-task-s2b-v2.mp3`, `el-task-s5a-v2.mp3`, `el-hint-s4a-v2.mp3`, `el-hint-s3a-2-v2.mp3`)을 기존과 같은 `Aria – Bright & Youthful Korean`(ID `O2KReOFLpoR65nz6C9Se`), `eleven_v4`로 다시 만들었다. ElevenLabs 공식 API, Creator 요금제(2026-12-01 구독 조회: tier creator, active). 요청 ID·받아쓰기·SHA-256은 `docs/VOICE-PROVENANCE-20261201.json`에 있다. 예전 파일은 지우지 않았고 코드에서 쓰지 않는다.
+
+## 2026-12-05 음량 맞춤 사본 (earshot 소리 검사)
+
+- 다른 대사보다 약 3 LU 작던 9줄을 원본은 그대로 두고 크기만 맞춘 사본으로 바꿨다: `audio/voices/el-intro-fox-lv.mp3`, `el-intro-lumi-lv.mp3`, `el-reward-1-lv.mp3`~`el-reward-5-lv.mp3`, `el-welcome-lv.mp3`, `el-ending-lv.mp3`.
+- 처리: FFmpeg `loudnorm` 두 번 측정(I -16.5 LUFS, TP -1.5 dBTP, linear) → MP3 96 kbps 모노 44.1 kHz. 새로 생성한 음성이 아니라 같은 ElevenLabs 원본의 음량만 바꾼 것이라 출처·이용 조건은 원본과 같다. 길이는 원본과 같다(자막 싱크 그대로).

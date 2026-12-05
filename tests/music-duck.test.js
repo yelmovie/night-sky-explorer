@@ -20,18 +20,23 @@ test('background music stays ducked until every reason is released', t => {
   sound.setDucked(true); assert.equal(level(), low);
   sound.setDucked(false); assert.equal(level(), normal);
 
-  // 개념영상: 자막 음성이 줄마다 시작·끝나도 영상을 닫을 때까지 줄인 크기다.
-  sound.setDucked(true, 'concept'); assert.equal(level(), low);
+  // 개념영상(2026-12-05): 영상이 열려 있는 동안 배경음은 멈추고, 자막 음성이 줄마다 시작·끝나도 다시 틀지 않는다. 닫으면 0.6초에 걸쳐 원래 크기로.
+  sound.setDucked(true, 'concept'); assert.equal(music.paused, true);
   for (let line = 0; line < 4; line++) {
-    sound.setDucked(false); sound.setDucked(true); assert.equal(level(), low);
-    sound.setDucked(false); assert.equal(level(), low, 'a finished caption voice keeps the film duck');
+    sound.setDucked(true); assert.equal(music.paused, true);
+    sound.setDucked(false); assert.equal(music.paused, true, 'a finished caption voice keeps the music stopped');
   }
-  sound.setDucked(false, 'concept'); assert.equal(level(), normal);
+  sound.setDucked(false, 'concept'); assert.equal(music.paused, false); t.mock.timers.tick(200); t.mock.timers.tick(200); assert.equal(level(), normal, 'music returns over 0.6 s');
+  // 인트로·엔딩 영상도 같다.
+  sound.setDucked(true, 'film'); assert.equal(music.paused, true); sound.setDucked(false, 'film'); t.mock.timers.tick(200); t.mock.timers.tick(200); assert.equal(level(), normal);
+  // 활동 화면은 0.7배, 그 위에 대사가 오면 더 줄인다.
+  sound.setCalm(true); assert.equal(level(), +(normal * .7).toFixed(4));
+  sound.setDucked(true); assert.equal(level(), +(low * .7).toFixed(4)); sound.setDucked(false); sound.setCalm(false); assert.equal(level(), normal);
 
   // 환영 음성과 대사도 서로의 줄임을 풀지 않고, 같은 이름표를 두 번 빼도 엇갈리지 않는다.
   sound.setDucked(true, 'welcome'); sound.setDucked(false); assert.equal(level(), low);
   sound.setDucked(false, 'welcome'); sound.setDucked(false, 'welcome'); assert.equal(level(), normal);
-  assert.equal(music.paused, false, 'ducking never pauses the music');
+  assert.equal(music.paused, false, 'voice ducking never pauses the music');
   assert.equal(players.length, 1);
   sound.dispose();
   delete globalThis.Audio; delete globalThis.document;

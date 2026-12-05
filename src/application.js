@@ -502,6 +502,7 @@ function render() {
   closeModal(false); cleanup(); events?.abort(); events = new AbortController();
   document.body.classList.toggle('reduce-motion', reduced());
   const learning = /^s[1-5][ab]$/.test(state.scene), map = state.scene === 'map';
+  sound.setCalm(learning); // 읽고 고르는 활동 화면에서는 배경음을 조금 낮춘다(2026-12-05)
   const needsCode = (map && !mapScreen) || (learning && !observationScreen);
   const failure = screenFailure?.scene === state.scene ? screenFailure.kind : null;
   const waiting = needsCode || failure;

@@ -104,7 +104,7 @@ test('the finale theme rises from 0 while the card set jingle still rings, and t
   const finale = players.at(-1);
   assert.match(finale.src, /final-theme/); assert.equal(finale.volume, 0);
   t.mock.timers.tick(600); assert.ok(finale.volume > .2 && finale.volume < .4);
-  t.mock.timers.tick(600); assert.equal(+finale.volume.toFixed(4), .6);
+  t.mock.timers.tick(600); assert.equal(+finale.volume.toFixed(4), .75); // 파이널 곡은 1.25배(2026-12-05 크기 맞춤)
   assert.ok(sources.every(source => !source.stopped), 'jingle rings on');
   sound.dispose(); cleanupAudio();
 });

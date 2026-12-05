@@ -39,3 +39,8 @@
 - `audio/voices/el-model-phase-scope.mp3`는 기존 달토끼 기록원 루미와 같은 `Aria – Bright & Youthful Korean` 음성(ID `O2KReOFLpoR65nz6C9Se`)으로 생성했다. ElevenLabs Creator 유료 플랜의 Eleven v4를 사용했다.
 - 화면 문구와 일치하는 한국어 전사, 음량, SHA-256과 [서비스 이용 조건](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)은 `docs/VOICE-LOCAL-20261123.json`에 기록했다.
 - 앞의 macOS Yuna 파일은 최초 검수 이력으로 보존하며 `dist/.assetsignore`로 Workers 업로드에서 제외한다.
+
+## 2026-12-05 음량 맞춤 사본 (earshot 소리 검사)
+
+- 다른 대사보다 약 3 LU 작던 9줄을 원본은 그대로 두고 크기만 맞춘 사본으로 바꿨다: `audio/voices/el-intro-fox-lv.mp3`, `el-intro-lumi-lv.mp3`, `el-reward-1-lv.mp3`~`el-reward-5-lv.mp3`, `el-welcome-lv.mp3`, `el-ending-lv.mp3`.
+- 처리: FFmpeg `loudnorm` 두 번 측정(I -16.5 LUFS, TP -1.5 dBTP, linear) → MP3 96 kbps 모노 44.1 kHz. 새로 생성한 음성이 아니라 같은 ElevenLabs 원본의 음량만 바꾼 것이라 출처·이용 조건은 원본과 같다. 길이는 원본과 같다(자막 싱크 그대로).

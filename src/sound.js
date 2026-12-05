@@ -6,14 +6,15 @@ const kinds = new Set(['click', 'capture', 'place', 'discover', 'success', 'hint
 const musicFiles = { main: '/assets/audio/bgm/main-theme.mp3', finale: '/assets/audio/bgm/final-theme.mp3' };
 // 지도 악당 전투 효과음은 CC0 녹음 파일이다(출처 public/assets/CREDITS.md). 이름 → [파일, 음량, 재생 속도].
 const SFX_BASE = '/assets/audio/sfx/';
+// 음량(2026-12-05 earshot 검사): 실제 크기(파일 LUFS + 이 값)를 조작 소리 -33~-29, 전투 -29~-27(3타가 가장 크게), 보상 -25 LUFS로 맞췄다.
 export const mapCues = {
   swing: ['twinkle-02.mp3', .35, 1],        // 별빛 공격이 날아가는 반짝임
   hit1: ['bell-ding-03.mp3', .35, 1],       // 1타: 맑은 종소리
   hit2: ['bell-ding-03.mp3', .42, .89],     // 2타: 같은 종을 조금 낮고 세게
-  heavy: ['hit-heavy-02.mp3', .5, 1],       // 3타: 가장 강한 한 방
+  heavy: ['hit-heavy-02.mp3', .85, 1],        // 3타: 가장 강한 한 방
   exit: ['villain-exit-01.mp3', .45, 1],    // 악당이 별똥처럼 날아가며 퇴장
-  appear: ['villain-appear-02.mp3', .22, 1],// 악당이 처음 보일 때 작게 '퐁'
-  contact: ['hurt-bump-01.mp3', .3, 1],     // 아군이 악당에 닿아 움찔
+  appear: ['villain-appear-02.mp3', .29, 1],// 악당이 처음 보일 때 작게 '퐁'
+  contact: ['hurt-bump-01.mp3', .39, 1],     // 아군이 악당에 닿아 움찔
   victory: ['reward-01.mp3', .45, 1],       // 모두 격퇴: 피날레 배경음 전에 끝나는 짧은 반짝 차임
   // 성취 카드(map-reward-cards.js): 같은 CC0 라이브러리 파일이고, 카드 공개는 격퇴 차임과 같은 파일을 쓴다.
   cardWhoosh: ['wind-whoosh-03.mp3', .3, 1],       // 카드가 날아올 때·보관함 칸으로 날아갈 때
@@ -25,14 +26,14 @@ export const mapCues = {
   open: ['open-01.mp3', .4, 1],
   openSparkle: ['twinkle-03.mp3', .35, 1],
   // 달빛 길 3D(moon-path-ui.js): 점프와 개울에 빠질 때. 틀린 문에 부딪힐 때는 contact를 쓴다.
-  jump: ['wind-whoosh-03.mp3', .2, 1],
-  splash: ['water-splash-02.mp3', .4, 1],
+  jump: ['wind-whoosh-03.mp3', .3, 1],
+  splash: ['water-splash-02.mp3', .58, 1],
   // 활동 화면(learning.js, 2026-12-01): 손으로 한 조작마다 다른 녹음 소리를 낸다. 같은 CC0 라이브러리 파일이다.
   shieldIn: ['drop-01.mp3', .45, 1],        // 4장: 가림판을 태양빛 길에 놓음
   shieldOut: ['pickup-01.mp3', .35, 1],     // 4장: 가림판을 치움
   piecePick: ['pickup-01.mp3', .3, .92],   // 3장: 놓을 천체를 집음(조금 낮게 — 가림판 치우기와 구분)
   pieceDrop: ['drop-02.mp3', .45, 1],       // 3장: 천체를 맞는 자리에 놓음
-  spotFound: ['glass-clink-01.mp3', .3, 1], // 3장: 행성을 돌려 관찰 지점을 찾음
+  spotFound: ['glass-clink-01.mp3', .35, 1], // 3장: 행성을 돌려 관찰 지점을 찾음
   starFound: ['twinkle-01.mp3', .35, 1],    // 5장: 북극성을 찾음
 };
 // 지도·달빛 길 발자국: 두 파일을 번갈아, 밤하늘이라 조금 높게(×1.1) 내고 걸음마다 ±6% 안에서 바꾼다.
@@ -47,6 +48,10 @@ export function createSound(getSettings) {
   let music, track = 'main', finaleDone = false, started = false, disposed = false, ducked = false, lastEffect = 0, fade = 0;
   // 배경음을 줄이는 이유별 이름표(대사 'voice', 환영 음성 'welcome', 개념영상 'concept'). 전부 빠져야 평소 크기로 돌아간다.
   const duckers = new Set();
+  // 영상(인트로·엔딩 'film', 개념영상 'concept')이 열려 있는 동안 배경음은 멈춘다(영상 소리와 두 음악이 겹치지 않게). 닫으면 이어서 0.6초에 걸쳐 올린다.
+  const videoOpen = () => duckers.has('film') || duckers.has('concept');
+  // 활동(읽고 고르는) 화면에서는 배경음을 0.7배로 조금 낮춘다.
+  let calm = false;
   // 효과음 크기(설정, 0~100%, 기본 100): UI 합성음·전투·카드·열림 샘플·발자국 모두에 곱한다. 100%면 이전과 같은 크기다.
   const fx = () => { const value = getSettings().sfxVolume; return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : 1; };
   const effects = createThemeEffects('sky', () => ({ muted: quiet(), enabled: getSettings().sfx, volume: .8 * fx() }));
@@ -54,9 +59,11 @@ export function createSound(getSettings) {
   function silent(name) { return combatCues.has(name) ? disposed || document.hidden || getSettings().muted : quiet(); }
   function musicLevel() {
     const settings = getSettings();
-    if (disposed || !started || document.hidden || settings.muted || !settings.bgm || !settings.bgmVolume) return 0;
+    if (disposed || !started || document.hidden || settings.muted || !settings.bgm || !settings.bgmVolume || videoOpen()) return 0;
     // 인물 목소리·내레이션·개념영상이 나오는 동안에는 멈추지 않고 1/4로 줄인다.
-    return Math.min(1, settings.bgmVolume / 100 * 1.2) * (ducked ? .25 : 1) * (track === 'finale' && finaleDone ? .45 : 1);
+    // 파이널 곡 파일은 메인보다 2.5 LU 작아서 1.25배로 맞춘다(-17.9 → 약 -16 LUFS, 메인 -15.4).
+    const file = track === 'finale' && !finaleDone ? 1.25 : 1;
+    return Math.min(1, settings.bgmVolume / 100 * 1.2) * file * (ducked ? .25 : 1) * (calm ? .7 : 1) * (track === 'finale' && finaleDone ? .45 : 1);
   }
   function stopFade() { clearInterval(fade); fade = 0; }
   // 줄이고 되돌릴 때는 0.2초에 걸쳐 바꾼다. 처음 틀 때, 곡이 바뀔 때, 멈췄다 다시 틀 때는 바로 맞춘다.
@@ -64,7 +71,9 @@ export function createSound(getSettings) {
     stopFade();
     const player = music, from = player.volume, steps = Math.max(1, Math.round(ms / 25)); if (from === level) return;
     let step = 0;
-    fade = setInterval(() => { step++; player.volume = step >= steps ? level : from + (level - from) * step / steps; if (step >= steps) stopFade(); }, 25);
+    // 끝난 줄임은 자기 타이머만 지운다(다음 줄임이 이미 시작됐으면 그 타이머를 건드리지 않게).
+    const id = setInterval(() => { step++; player.volume = step >= steps ? level : from + (level - from) * step / steps; if (step >= steps) { clearInterval(id); if (fade === id) fade = 0; } }, 25);
+    fade = id;
   }
   function syncMusic() {
     const level = musicLevel(), file = track === 'finale' && finaleDone ? 'main' : track;
@@ -77,7 +86,7 @@ export function createSound(getSettings) {
       const rising = file === 'finale' && voices.has('cardComplete');
       music.volume = rising ? 0 : level;
       if (rising) { music.play().catch(() => {}); glide(level, 1200); return; }
-    } else if (music.paused) { stopFade(); music.volume = level; }
+    } else if (music.paused) { stopFade(); music.volume = 0; music.play().catch(() => {}); glide(level, 600); return; }
     else glide(level);
     if (music.paused) music.play().catch(() => {});
   }
@@ -172,6 +181,7 @@ export function createSound(getSettings) {
     stopCues: stopSamples,
     sync, play, tap(success = false) { play(success ? 'success' : 'click'); },
     setDucked(value, reason = 'voice') { if (value) duckers.add(reason); else duckers.delete(reason); ducked = duckers.size > 0; sync(); },
+    setCalm(value) { if (calm === !!value) return; calm = !!value; sync(); },
     setMusic(next) { if (next === track) return; track = next; if (next === 'finale') finaleDone = false; sync(); },
     dispose() { disposed = true; stopFade(); effects.dispose(); stopSamples(); stopStep(); sampleContext?.close().catch(() => {}); document.removeEventListener('visibilitychange', sync); sync(); music = null; },
   };
