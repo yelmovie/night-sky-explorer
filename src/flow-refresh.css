@@ -79,7 +79,6 @@
 
 /* Each star glows in its own colour so the three stars no longer look like copies. */
 .learning-v2 .star-glow { transform: scale(1.7); filter: drop-shadow(0 0 6px var(--star-color, #e0edff)) drop-shadow(0 0 16px var(--star-color, #e0edff)); animation: star-twinkle 2.6s ease-in-out infinite; }
-@keyframes star-twinkle { 50% { transform: scale(1.5); opacity: .82; } }
 @media (prefers-reduced-motion: reduce) { .learning-v2 .star-glow { animation: none; } }
 
 /* Stage-style scenes: the chapter room is the stage, not a dark box on top of it. */

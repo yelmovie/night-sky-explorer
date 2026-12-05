@@ -5,7 +5,7 @@ import { noteTry, normalizeAchievement } from "./achievement.js";
 
 // Keep the existing key so an upgrade never starts a second, empty research log.
 export const SAVE_KEY = "starlight-lab:v1";
-const stageKeys = ["", "moon", "phases", "planets", "classification", "pattern"];
+export const stageKeys = ["", "moon", "phases", "planets", "classification", "pattern"];
 const stageIds = [1, 2, 3, 4, 5];
 const predictionDays = [14, 24];
 const legacyBodyIds = ["sun", "sirius", "venus", "jupiter"];
@@ -72,6 +72,8 @@ export function freshState() {
     achievement: {},
     // 1·3·5장 들어가기 전 「먼저 예상」(2026-12-01): 장 번호 → 고른 보기 번호. 정답이 없는 예상이라 판정하지 않는다.
     guesses: {},
+    // 다시 도전 별(2026-12-05): 끝낸 장을 다시 해서 도움 없이 마친 장 번호 → true. 처음 기록·보상은 바꾸지 않는다.
+    replayStars: {},
     // Optional bonus rewards. A save written before a key existed opens with that key empty.
     bonus: { cloudy: "", planet: "", path: "" },
     evidence: {},
@@ -384,6 +386,7 @@ export function restore(raw) {
   s.core.angle = bounded(s.core.angle, 0, 360, 15);
   s.achievement = normalizeAchievement(raw.achievement);
   s.guesses = Object.fromEntries(Object.entries(raw.guesses || {}).filter(([n, i]) => ["1", "3", "5"].includes(n) && (i === 0 || i === 1)));
+  s.replayStars = Object.fromEntries(stageIds.filter((n) => raw.replayStars?.[n] === true && s.evidence[n]).map((n) => [n, true]));
   for (const key of Object.keys(s.stats)) s.stats[key] = Math.round(bounded(s.stats[key], 0, 9999, 0));
   for (const key of Object.keys(s.bonus)) s.bonus[key] = s.bonus[key] === "done" ? "done" : "";
   s.core.restored = !!s.core.restored && coreReady(s);

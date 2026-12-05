@@ -121,7 +121,7 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
   const viewport=root.querySelector('.world-viewport'),handButton=root.querySelector('[data-world-hand]'),overviewButton=root.querySelector('[data-world-overview]');
   // An open achievement card makes #app inert (reward-cards.js): the map waits like it does behind a dialog.
   const blocked=()=>stop||document.hidden||!!document.querySelector('dialog[open]')||!!root.querySelector('.map-repair[open]')||!!root.closest('[inert]');
-  const camera=createMapCamera({width:WORLD.width,height:WORLD.height,baseZoom:w=>w<700?1.25:1.18,focusY:.55,reduced:stillFrames});
+  const camera=createMapCamera({width:WORLD.width,height:WORLD.height,baseZoom:(w,h)=>w/h<1.5?1:w<700?1.25:1.18,focusY:.55,reduced:stillFrames});
   const completed=state.settings.adminUnlock?[]:chapters.filter(c=>state.evidence[c.id]);
   // onMapHits(before,patch) lets application.js award the achievement card for a villain's third hit.
   // While a card is due the villains stay blocked, so the all-villains finale opens only after the card is put away;
@@ -138,7 +138,7 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
     return {...encounterStage(c.id-1,c.id,c.place,{x,y}),patrolRadius:19};
   }),progress:state.mapHits,onSave:patch=>{const before=state.mapHits;for(const id of Object.keys(patch))if(patch[id]!==before?.[id])sky.judge(id);state.mapHits={...state.mapHits,...patch};save?.();onMapHits?.(before,patch);},blocked:()=>blocked()||rewardCardDue(),reduced:()=>reduced,tone:(kind,hits)=>{if(kind!=='victory'||!rewardCardPending())tone?.(kind,hits);},say,reach:90,contact:23,canPatrol:p=>nearestEdgePoint(p).dist<=29,...encounterLook});
   const heroPose=completed.length?loadEncounterActor('hero'):null,allyPose=completed.length?loadEncounterActor('ally'):null;
-  const guardLabels=mapLabelGuard(viewport,'.world-pin, .map-companion','.floating-controls button,#world .sky-band,#world .activity-action button,#world .map-repair summary');
+  const guardLabels=mapLabelGuard(viewport,'.world-pin, .map-companion','.floating-controls button,#world .sky-band,#world .activity-action button,#world .map-repair summary','.world-pin-name');
   function apply(dt=0){
     camera.update(player,dt);
     if(camera.scale!==lastScale){guardLabels();lastScale=camera.scale;layer.style.width=WORLD.width*lastScale+'px';layer.style.height=WORLD.height*lastScale+'px';}

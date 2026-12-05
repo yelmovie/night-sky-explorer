@@ -130,7 +130,7 @@ dialog .bonus-chips.name-chips .planet-image { width: 26px; height: 26px; }
 .home-v2.home-title .hero { position: absolute; inset: 0; z-index: 3; width: auto; margin: 0; padding: 0; text-align: center; pointer-events: none; }
 .home-v2.home-title .hero-title-art { position: absolute; left: 50%; top: clamp(66px, 12dvh, 132px); transform: translateX(-50%); width: min(68vw, 1000px, 148dvh); margin: 0; line-height: 0; }
 .home-v2.home-title .hero-logo { display: block; width: 100%; height: auto; max-height: none; margin: 0; object-position: center; }
-.home-v2.home-title .home-cta { position: absolute; left: 50%; bottom: clamp(32px, 7vh, 72px); transform: translateX(-50%); display: flex; flex-wrap: nowrap; justify-content: center; gap: 20px; max-width: none; margin: 0; pointer-events: auto; }
+.home-v2.home-title .home-cta { position: absolute; left: 50%; bottom: clamp(32px, 7vh, 72px); transform: translateX(-50%); flex-wrap: nowrap; justify-content: center; max-width: none; margin: 0; pointer-events: auto; }
 .home-v2.home-title .home-cta .btn { width: auto; min-width: clamp(180px, 17vw, 220px); min-height: 64px; font-size: 24px; padding: 12px 34px; white-space: nowrap; }
 .home-v2.home-title::after { width: clamp(150px, min(20vw, 36vh), 340px); right: 1.5vw; bottom: 2%; opacity: 1; }
 @media (max-height: 500px) { .home-v2.home-title .home-cta .btn { min-width: 170px; min-height: 52px; font-size: 20px; padding: 8px 24px; } }

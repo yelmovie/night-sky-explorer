@@ -306,8 +306,8 @@ input[type="checkbox"] { min-height: 28px; width: 28px; height: 28px; }
 .planet-tab { min-height: 48px; padding: 8px 12px; font-size: 16px; border-radius: 12px; }
 .planet-chip, .drag-chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 8px 13px; border: 1px solid #e4d4af; background: #fff2d0; color: #31485c; border-radius: 13px; font-size: 17px; }
 .planet-chip img { width: 42px; height: 42px; object-fit: contain; }
-.order-slots { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
-.order-slots .answer-target { flex: 1 1 85px; min-height: 82px; padding: 8px; font-size: 16px; }
+.order-slots { flex-wrap: wrap; }
+.order-slots .answer-target { flex: 1 1 85px; font-size: 16px; }
 .evidence-table { padding: 0; display: grid; gap: 12px; }
 .evidence-row { padding: 0 0 12px; grid-template-columns: 80px minmax(70px, 1fr) minmax(100px, 1.4fr); gap: 10px; }
 .evidence-row > strong { font-size: 17px; }
@@ -359,10 +359,10 @@ input[type="checkbox"] { min-height: 28px; width: 28px; height: 28px; }
 .guide-bubble[hidden] { display: none; }
 .home-v2 { display: flex; align-items: center; min-height: 650px; }
 .home-v2::before { background: linear-gradient(90deg, #08182bbd, #08182b4a 54%, #08182b12); }
-.home-v2 .hero { position: relative; z-index: 2; width: min(54%, 780px); margin-left: max(6vw, calc((100vw - 1540px) / 2)); padding: 90px 0 65px; }
+.home-v2 .hero { position: relative; z-index: 2; width: min(54%, 780px); margin-left: max(6vw, calc((100vw - 1540px) / 2)); }
 .hero-logo { display: block; object-fit: contain; width: min(100%, 570px); max-height: 250px; margin: 0 0 15px; filter: drop-shadow(0 5px 4px #07142575); }
 .hero-title { font-family: var(--heading-font); font-size: clamp(38px, 4.2vw, 66px); line-height: 1.24; color: #fff2c4; margin: 0 0 20px; text-shadow: 0 3px 0 #2b4261, 0 5px 14px #071425; }
-.hero-story { max-width: 600px; font-size: 21px; line-height: 1.75; font-weight: 600; color: #fff8e8; text-shadow: 0 2px 5px #071425; margin-bottom: 26px; }
+.hero-story { max-width: 600px; line-height: 1.75; font-weight: 600; color: #fff8e8; text-shadow: 0 2px 5px #071425; margin-bottom: 26px; }
 .hero-story strong { color: #ffe4a6; }
 .home-cta { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; max-width: 600px; }
 .home-cta .btn { min-width: 180px; min-height: 60px; font-size: 21px; }
@@ -374,7 +374,6 @@ input[type="checkbox"] { min-height: 28px; width: 28px; height: 28px; }
 .world-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .world-layer { position: absolute; transform-origin: 0 0; image-rendering: pixelated; }
 .world-terrain, .world-layer canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-.world-terrain { pointer-events: none; }
 .world-pin {
   position: absolute;
   min-height: 48px;
@@ -453,9 +452,9 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
 .reward-dialog .reward-note { color: #c8e1d6; font-size: 17px; }
 /* Learning rooms use the supplied 2D illustration; the map alone uses the RPG view. */
 .learning-v2 .room-bg { background-image: linear-gradient(#09193235, #0c203550), url('/assets/observatory.webp'); }
-.learning-v2 .experiment-zone { background: #0d213b8c; border-color: #bfd8dc52; }
-.learning-v2 .case-tabs { flex: 0 0 auto; justify-content: center; }
-.learning-v2 .model-note { flex: 0 0 auto; margin: 10px 0 0; color: #d6e6e9; font-size: 15px; text-align: center; line-height: 1.5; }
+.learning-v2 .experiment-zone { border-color: #bfd8dc52; }
+.learning-v2 .case-tabs { justify-content: center; }
+.learning-v2 .model-note { flex: 0 0 auto; color: #d6e6e9; text-align: center; }
 .learning-v2 .experiment-zone > .feedback { flex: 0 0 auto; margin: 10px auto 0; max-width: 560px; padding: 8px 15px; font-size: 17px; text-align: center; }
 .learning-v2 .btn.chip { min-width: 48px; min-height: 48px; padding: 8px 13px; font-size: var(--classroom-button); }
 .learning-v2 .btn.selected, .planet-chip.selected { border-color: #9fe1ca; background: #d7efdf; color: #1d534a; box-shadow: 0 4px 0 #538575; }
@@ -467,7 +466,7 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
 .toolbox .science-note { margin-top: 14px; border-top: 1px solid #bfc7bd; }
 .science-note summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font-size: 18px; font-weight: 700; }
 .science-note p { font-size: 16px; line-height: 1.65; margin-top: 9px; }
-.toolbox .observation-card { background: #e5ece3; color: #2a4c54; border-color: #b0c0b2; }
+.toolbox .observation-card { border-color: #b0c0b2; }
 .activity-action #completion-hint { order: -1; max-width: 330px; font-size: 16px; line-height: 1.5; text-align: right; color: #fff7de; text-shadow: 0 2px 4px #071425; }
 .pan-controls, .day-shortcuts, .surface-targets, .chart-actions, .body-tabs, .claim-tray { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
 .pan-controls { margin: 0 0 14px; }
@@ -624,9 +623,9 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .floating-controls { top: 14px; }
   .icon-button { width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 11px; border-radius: 14px; }
   .activity-heading { top: 16px; }
-  .activity-heading h1 { font-size: 28px; margin-bottom: 4px; }
+  .activity-heading h1 { margin-bottom: 4px; }
   .instruction { font-size: 18px; }
-  .activity-layout { top: 110px; bottom: 92px; gap: 18px; }
+  .activity-layout { gap: 18px; }
   .experiment-zone { padding: 15px; }
   .toolbox { padding: 17px; }
   .toolbox h2 { font-size: 22px; margin-bottom: 8px; }
@@ -739,7 +738,7 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .phase-stage { min-height: 230px; }
   .phase-stage .moon-art { width: 205px; }
   .home-v2 { display: flex; flex-direction: column; padding: 92px 22px 25px; min-height: 100dvh; overflow: hidden; }
-  .home-v2 .hero { width: 100%; margin: 0; padding: 0; text-align: center; }
+  .home-v2 .hero { text-align: center; }
   .hero-logo { width: 100%; max-height: 180px; margin: 5px auto 20px; }
   .hero-title { font-size: 38px; }
   .hero-story { font-size: 18px; line-height: 1.7; margin-bottom: 23px; }
@@ -749,11 +748,10 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .home-character { position: relative; right: auto; bottom: auto; height: 230px; width: 100%; margin-top: 25px; }
   .world-screen { height: 100dvh; padding: 0; overflow: hidden; }
   .world-status { top: 85px; width: calc(100% - 34px); max-width: none; font-size: 16px; padding: 10px 14px; }
-  .world-controls { left: 16px; bottom: 20px; }
-  .world-controls .btn { padding: 9px 12px; min-height: 48px; font-size: 15px; }
+  .world-controls { bottom: 20px; }
   .map-companion { width: 48px; height: 48px; padding: 0; font-size: 25px; }
   .map-companion img { width: 50px; height: 50px; }
-  .world-pin { min-height: 48px; font-size: 15px; padding: 7px 9px; max-width: 160px; }
+  .world-pin { min-height: 48px; font-size: 15px; padding: 7px 9px; }
   .settings-dialog { width: calc(100vw - 24px); max-height: 91dvh; border-radius: 20px; }
   .dialog-heading { padding: 18px 19px 14px; }
   .dialog-heading h2 { font-size: 27px; }
@@ -779,7 +777,7 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .reward-dialog p { font-size: 18px; }
   .reward-art { max-height: 32vh; }
   .activity-heading > p { font-size: 15px; }
-  .learning-v2 .experiment-zone { min-height: 320px; padding: 17px 12px; }
+  .learning-v2 .experiment-zone { padding: 17px 12px; }
   .learning-v2 .model-note { font-size: 14px; }
   .activity-action #completion-hint { order: 1; text-align: center; max-width: none; font-size: 16px; }
   .scope-v2 { width: 255px; }
@@ -823,12 +821,11 @@ dialog { color: #f8f1df; border: 1px solid #8495aa; border-radius: 25px; padding
   .world-pin { max-width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .btn:hover:not(:disabled), .icon-button:hover:not(:disabled), .choice-card:hover:not(:disabled), .guide-button:hover img { transform: none; }
 }
 @media print {
   .floating-controls, .report-actions, .guide-button, .activity-action { display: none !important; }
-  .report-page { padding: 0; background: #fff; color: #20354c; }
   .report-card, .certificate { break-inside: avoid; box-shadow: none; }
 }
 

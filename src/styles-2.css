@@ -31,7 +31,6 @@
   font-size: 12px;
 }
 .phase-stage {
-  height: 270px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,7 +44,6 @@
   font-size: 16px;
 }
 .phase-stage .moon-art {
-  width: 220px;
   filter: drop-shadow(0 0 35px #d4d5b31c);
 }
 .filmstrip {
@@ -113,13 +111,6 @@
 .unknown-moon {
   height: 170px;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: #27334c;
-  border: 1px dashed #627692;
-  display: grid;
-  place-items: center;
-  font-size: 65px;
-  color: #a7b6cb;
 }
 .overlay-mode {
   position: relative;
@@ -161,20 +152,13 @@
   color: #f8dc9d;
 }
 .planet-tabs {
-  display: flex;
   justify-content: center;
-  gap: 4px;
-  flex-wrap: wrap;
   padding: 0 12px;
 }
 .planet-tab {
-  font-size: 11px;
   border: 1px solid transparent;
-  border-radius: 7px;
   background: #1a2945;
   color: #bfcee4;
-  min-height: 48px;
-  padding: 8px 9px;
 }
 .planet-tab i {
   display: inline-block;
@@ -189,7 +173,6 @@
 }
 .planet-viewer {
   width: 100%;
-  height: 300px;
   position: relative;
   touch-action: none;
 }
@@ -237,8 +220,6 @@
   color: #c2d0e2;
 }
 .science-note summary {
-  cursor: pointer;
-  min-height: 48px;
   line-height: 2;
 }
 .science-note p,
@@ -434,15 +415,10 @@
   color: #efd391;
 }
 .evidence-table {
-  display: flex;
   flex-direction: column;
-  gap: 13px;
-  padding: 18px 24px 30px;
 }
 .evidence-row {
   display: grid;
-  grid-template-columns: 83px 90px 1fr;
-  gap: 16px;
   align-items: center;
   border-bottom: 1px solid #65779133;
   padding-bottom: 13px;
@@ -451,7 +427,6 @@
   border: 0;
 }
 .evidence-row > strong {
-  font-size: 15px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -463,20 +438,15 @@
   border-radius: 50%;
 }
 .evidence-row label > span {
-  font-size: 10px;
   color: #a3b8ce;
   display: block;
   margin-bottom: 6px;
 }
 .evidence-row select {
-  font-size: 12px;
-  padding: 12px 8px;
   margin: 0;
   min-height: 48px;
 }
 .star-chart {
-  width: 100%;
-  max-height: 390px;
   display: block;
   overflow: visible;
 }
@@ -489,7 +459,6 @@
   stroke-width: 2;
 }
 .star-label {
-  font-size: 12px;
   fill: #cedded;
   pointer-events: none;
 }
@@ -511,9 +480,6 @@
 }
 #star-view {
   padding: 0 12px;
-  flex: 1;
-  display: flex;
-  align-items: center;
 }
 .core-layout {
   display: grid;
@@ -686,16 +652,9 @@
   gap: 35px;
   align-items: center;
   justify-content: flex-start;
-  border: 1px solid #b5a4748c;
-  border-radius: 20px;
-  background: linear-gradient(100deg, #293349, #1d2940);
-  padding: 30px 40px;
-  position: relative;
   box-shadow: inset 0 0 0 7px #b6a67409;
 }
 .certificate h2 {
-  font-size: 30px;
-  color: #ffe5b2;
   margin-bottom: 8px;
 }
 .certificate p {
@@ -828,17 +787,9 @@
   border-radius: 10px;
 }
 .dialog-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  border-bottom: 1px solid #5c6d8844;
-  margin-bottom: 22px;
   padding-bottom: 17px;
 }
 .dialog-heading h2 {
-  margin: 0;
-  font-size: 21px;
   color: #f0dfb5;
 }
 .dialog-heading .icon-button {
@@ -847,12 +798,6 @@
 dialog {
   width: min(630px, calc(100% - 32px));
   max-height: 86vh;
-  border: 1px solid #71829d;
-  background: linear-gradient(130deg, #202e48, #152139);
-  color: #edf2ff;
-  padding: 28px;
-  border-radius: 20px;
-  box-shadow: 0 20px 90px #030817aa;
 }
 dialog > p {
   font-size: 15px;
@@ -873,18 +818,13 @@ dialog > .btn.primary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 20px 0;
   border-bottom: 1px solid #56688544;
 }
 .toggle-row b {
-  font-size: 15px;
   font-weight: 500;
 }
 .toggle-row small {
-  display: block;
   margin-top: 7px;
-  font-size: 12px;
 }
 .admin-setting {
   background: #92703f18;

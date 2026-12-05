@@ -21,7 +21,7 @@ import { createSound } from './sound.js';
 import { concepts, mountConcept } from './concepts.js';
 import { nextTask, hints } from './companion.js';
 import { getStageAction, stageGuesses } from './progression.js';
-import { startActivity, noteHelp, achievementMarkup, printSheet } from './achievement.js';
+import { startActivity, noteHelp, achievementMarkup, printSheet, replaySandbox, replaySolo } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
 import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, evidenceVisual, introPanel, movieMarkup, mountMovie } from './quest.js';
 import { mountNpcDialogue } from './npc-dialogue.js';
@@ -46,6 +46,12 @@ try { storage = window.localStorage; } catch { storage = { getItem() { throw Err
 const session = createResearchSession(storage);
 const loaded = session;
 let studentSnapshot = null;
+// 다시 도전 중인 장 번호. 교사 시연처럼 studentSnapshot에 학생 기록을 두고 복사본에서 하므로 자동저장되지 않는다.
+let replayStage = null;
+function endReplay(solo = false) {
+  const n = replayStage; state = studentSnapshot; studentSnapshot = null; replayStage = null;
+  if (solo) state.replayStars[n] = true;
+}
 let pendingRestoration = [];
 let state = loaded.state, cleanup = () => {}, events, modalCleanup = () => {}, modalReturn, modalBack, lastSite = null, hintLevel = 0, toastTimer, selectedRecord;
 let mapScreen, observationScreen, screenFailure = null;
@@ -328,6 +334,7 @@ function challenge(number) {
   dialog('한 걸음 더 · 선택 도전', `<p>${challenge.question}</p><div class="challenge-choices">${challenge.options.map((option, index) => button(option, `answer-${number}-${index}`)).join('')}</div>`);
 }
 function go(scene, { fromHistory = false } = {}) {
+  if (replayStage && scene !== `s${replayStage}a` && scene !== `s${replayStage}b`) endReplay();
   if (!canAccess(state, scene)) return notify('앞선 관측을 먼저 마쳐 주세요.');
   // 브라우저 뒤로 가기가 앱 안 앞 화면으로 가도록 화면을 옮길 때마다 기록에 쌓는다(뒤로 가기로 온 이동은 쌓지 않는다).
   if (!fromHistory && scene !== state.scene) history.pushState({ ...history.state, starlightScene: scene }, '');
@@ -350,6 +357,8 @@ function action(name) {
   sound.start();
   if (!name.startsWith('concept-') && !name.startsWith('reward-video-')) sound.play(name === 'complete' ? 'success' : name.includes('hint') ? 'hint' : 'click');
   if (name === 'close-modal') return closeModal();
+  if (replayStage && (name === 'unlock' || name === 'reset')) endReplay();
+  if (name.startsWith('replay-')) { const number = +name.split('-')[1]; if (!state.evidence[number] || studentSnapshot) return; studentSnapshot = clone(state); state = replaySandbox(state, number); replayStage = number; return go(`s${number}a`); }
   if (name === 'retry-map-assets') { screenFailure = null; return renderAndFocus(); }
   if (name === 'retry-screen-code') {
     history.replaceState({ ...history.state, starlightRetryScene: state.scene }, '');
@@ -396,6 +405,11 @@ function action(name) {
     return go('map');
   }
   if (name === 'next') { const number = +state.scene[1]; if (firstReady(state, number)) return go(`s${number}b`); }
+  if (name === 'complete' && replayStage === +state.scene[1]) {
+    const number = replayStage; if (!completeStage(state, number)) return notify('루미의 안내를 보고 남은 기록을 완성해 주세요.');
+    const solo = replaySolo(state, number); endReplay(solo); go('map');
+    return dialog(solo ? '다시 도전 별을 얻었어요!' : '다시 도전 완료!', `<p>${solo ? `${chapters[number - 1].place}에서 도움 없이 해냈어요. 연구 키트의 「나의 성취 기록」에 별이 생겼어요.` : '이번에는 도움을 받았어요. 다음에는 도움 없이 도전해 봐요.'}</p><p>처음 남긴 관측 기록과 보상은 그대로예요.</p>`, null, button('탐구 지도로', 'close-modal', 'primary'));
+  }
   if (name === 'complete') { const number = +state.scene[1], fresh = !state.evidence[number]; if (!completeStage(state, number)) return notify('루미의 안내를 보고 남은 기록을 완성해 주세요.'); if(fresh&&!studentSnapshot)pendingRestoration.push(number); persist(); return reward(number); }
   if (name.startsWith('reward-video-')) { const number = +name.split('-').at(-1); return showConcept(number, () => reward(number), '완료 화면으로'); }
   if (name.startsWith('library-')) return showConcept(+name.split('-')[1], () => settings(true), '영상 목록으로');
@@ -454,7 +468,7 @@ function enterSite(number) {
   dialog(chapter ? chapter.place : '중앙 관측 코어', `<p>${chapter ? chapter.goal : '다섯 관측 기록을 장치에 연결해 연구소를 복구해요.'}</p>`, element => {
     on(element.querySelector('#enter-room'), 'click', () => { if (number && !state.visited.includes(number)) state.visited.push(number); go(number ? `s${number}a` : 'core'); });
     if (number) on(element.querySelector('#enter-second'), 'click', () => go(`s${number}b`));
-  }, `${number && state.evidence[number] ? button('선택 도전', 'challenge-' + number) : ''}${number && state.settings.adminUnlock ? '<button class="btn secondary" id="enter-second">비교 활동 시연</button>' : ''}<button class="btn primary" id="enter-room">${chapter ? '관측 시작' : '코어 열기'}</button>`);
+  }, `${number && state.evidence[number] && !studentSnapshot ? button(state.replayStars[number] ? '다시 도전 · 별 받음' : '다시 도전', 'replay-' + number) : ''}${number && state.evidence[number] ? button('선택 도전', 'challenge-' + number) : ''}${number && state.settings.adminUnlock ? '<button class="btn secondary" id="enter-second">비교 활동 시연</button>' : ''}<button class="btn primary" id="enter-room">${chapter ? '관측 시작' : '코어 열기'}</button>`);
 }
 function screenLoading(map, failure) {
   const title = map ? '별빛 연구소 지도' : '관측실';

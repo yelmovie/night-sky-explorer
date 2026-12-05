@@ -7,7 +7,7 @@ export function createMapCamera({width,height,baseZoom=1.35,focusY=.54,reduced=(
  const cover=()=>Math.max(w/width,h/height,.0001);
  function update(player,dt=0,snap=false){
   if(mode==='overview')scale=Math.min(w/width,h/height)||1;
-  else scale=cover()*(zoom??(typeof baseZoom==='function'?baseZoom(w):baseZoom));
+  else scale=cover()*(zoom??(typeof baseZoom==='function'?baseZoom(w,h):baseZoom));
   const aim=mode==='overview'?{x:(w-width*scale)/2,y:(h-height*scale)/2}:
    mode==='hand'&&point?bounded(w/2-point.x*scale,h/2-point.y*scale):
    bounded(w/2-player.x*scale,h*focusY-player.y*scale);
@@ -22,7 +22,7 @@ export function createMapCamera({width,height,baseZoom=1.35,focusY=.54,reduced=(
   const before=mode==='overview'&&bookmark ? bookmark.center : center();
   if(mode==='overview'&&bookmark)zoom=bookmark.zoom;
   mode='follow';point=null;bookmark=null;
-  scale=cover()*(zoom??(typeof baseZoom==='function'?baseZoom(w):baseZoom));
+  scale=cover()*(zoom??(typeof baseZoom==='function'?baseZoom(w,h):baseZoom));
   ({x,y}=bounded(w/2-before.x*scale,h/2-before.y*scale));
   update(player,0,reduced());
  }
@@ -41,7 +41,7 @@ export function createMapCamera({width,height,baseZoom=1.35,focusY=.54,reduced=(
    if(mode==='overview'){
     const old=bookmark;mode=old.mode;zoom=old.zoom;point=old.point;bookmark=null;
     // Resume follow from the prior center before easing toward any new player position.
-    if(mode==='follow'){scale=cover()*(zoom??(typeof baseZoom==='function'?baseZoom(w):baseZoom));({x,y}=bounded(w/2-old.center.x*scale,h/2-old.center.y*scale));update(player,0,reduced());return;}
+    if(mode==='follow'){scale=cover()*(zoom??(typeof baseZoom==='function'?baseZoom(w,h):baseZoom));({x,y}=bounded(w/2-old.center.x*scale,h/2-old.center.y*scale));update(player,0,reduced());return;}
    }else{
     bookmark={mode,zoom,point,center:center()};mode='overview';
    }
@@ -106,7 +106,8 @@ export function bindMapCameraPointer(surface,{camera,player,blocked,control=()=>
 }
 
 // Screen controls stay in front. Hide only the labels they cover while the map moves.
-export function mapLabelGuard(surface,labelSelector,controlSelector){
+// nameSelector: 핀 이름표가 화면 가장자리 밖으로 나가면 안쪽으로 밀어 넣는다(줌 125%·4:3 화면에서 글자 잘림 방지).
+export function mapLabelGuard(surface,labelSelector,controlSelector,nameSelector){
  let scheduled=false;
  return ()=>{
   if(scheduled)return;
@@ -120,6 +121,14 @@ export function mapLabelGuard(surface,labelSelector,controlSelector){
     return [el,controls.some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)];
    });
    for(const [el,covered] of collisions)el.toggleAttribute('data-map-label-covered',covered);
+   if(!nameSelector)return;
+   const view=surface.getBoundingClientRect(),left=Math.max(view.left,0)+6,right=Math.min(view.right,innerWidth)-6;
+   for(const el of surface.querySelectorAll(nameSelector)){
+    el.style.translate='';
+    const r=el.getBoundingClientRect();
+    const shift=r.left<left?left-r.left:r.right>right?right-r.right:0;
+    if(shift)el.style.translate=`${Math.round(shift)}px 0`;
+   }
   });
  };
 }

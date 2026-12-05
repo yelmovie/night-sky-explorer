@@ -15,13 +15,12 @@ button { white-space: normal; word-break: keep-all; }
 .preview-ribbon { position: fixed; z-index: 61; bottom: 4px; left: 50%; transform: translateX(-50%); padding: 1px 12px; border-radius: 8px; background: #10233be6; color: #ffdda0; font-size: 14px; pointer-events: none; }
 .learning-v2 .activity-heading, .core-v3 .activity-heading { top: 22px; width: min(calc(100% - 340px), 1120px); }
 .learning-v2 .activity-heading h1, .core-v3 .activity-heading h1 { font-size: var(--classroom-title); line-height: 1.35; }
-.learning-v2 .activity-heading > p { margin-bottom: 6px; font-size: var(--classroom-small); }
-.learning-v2 .activity-layout { inset: 125px max(24px, calc((100vw - 1560px) / 2)) 116px; grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr); gap: 22px; }
-.learning-v2 .experiment-zone { padding: 18px; border-radius: 22px; background: #0b2139a3; }
-.learning-v2 .toolbox { padding: 20px; font-size: var(--classroom-body); background: #fff9edf2; border-radius: 20px; align-self: center; height: fit-content; max-height: 100%; }
+.learning-v2 .activity-heading > p { margin-bottom: 6px; }
+.learning-v2 .experiment-zone { padding: 18px; border-radius: 22px; }
+.learning-v2 .toolbox { padding: 20px; border-radius: 20px; align-self: center; height: fit-content; max-height: 100%; }
 .feedback:empty { display: none; }
 .learning-v2 .toolbox h2 { font-size: clamp(25px, 1.8vw, 33px); }
-.learning-v2 .toolbox p { margin-bottom: 12px; line-height: 1.5; }
+.learning-v2 .toolbox p { margin-bottom: 12px; }
 .learning-v2 .toolbox .btn, .learning-v2 .toolbox select, .learning-v2 .toolbox textarea, .learning-v2 .toolbox label { font-size: var(--classroom-body); }
 .learning-v2 .toolbox .progress-hint, .learning-v2 .toolbox small { font-size: var(--classroom-small); }
 .learning-v2 textarea { min-height: 92px; height: 96px; resize: vertical; }
@@ -30,10 +29,9 @@ button { white-space: normal; word-break: keep-all; }
 .learning-v2 .reason-choices .choice-card { min-height: 50px; margin-bottom: 0; padding-block: 9px; }
 .learning-v2[data-scene="s3a"] .toolbox .field-label { margin: 8px 0 4px; }
 .learning-v2[data-scene="s3a"] .toolbox .progress-hint { margin-bottom: 0; }
-.learning-v2 .model-note { font-size: var(--classroom-small); line-height: 1.35; margin-top: 10px; }
-.learning-v2 .activity-action { right: max(24px, calc((100vw - 1560px) / 2)); bottom: 28px; max-width: 46%; }
+.learning-v2 .model-note { margin-top: 10px; }
+.learning-v2 .activity-action { right: max(24px, calc((100vw - 1560px) / 2)); bottom: 28px; }
 .learning-v2 #completion-hint { display: none; }
-.learning-v2 .activity-action .btn { min-width: 230px; font-size: var(--classroom-body); }
 .companion-dock { position: fixed; z-index: 20; bottom: 18px; left: max(24px, calc((100vw - 1560px) / 2)); display: flex; gap: 14px; align-items: center; max-width: 53%; }
 .companion-button { position: relative; display: flex; align-items: center; flex-direction: column; flex: 0 0 88px; padding: 0; border: 0; background: transparent; color: #fff1cb; font-size: 16px; }
 .companion-button img { height: 70px; width: 78px; object-fit: contain; filter: drop-shadow(0 3px 3px #08182b); }
@@ -56,7 +54,7 @@ dialog.classroom-dialog[open] { display: flex; flex-direction: column; }
 .classroom-dialog .dialog-body p, .classroom-dialog .dialog-body li, .classroom-dialog .dialog-body .btn { font-size: var(--classroom-body); line-height: 1.6; }
 .classroom-dialog .dialog-body p:last-child { margin-bottom: 0; }
 .classroom-dialog .dialog-body summary { min-height: 54px; font-size: var(--classroom-body); }
-.classroom-dialog .dialog-footer { padding: 16px 24px 20px; background: #10283c; gap: 14px; flex-wrap: wrap; }
+.classroom-dialog .dialog-footer { padding: 16px 24px 20px; gap: 14px; flex-wrap: wrap; }
 .classroom-dialog .dialog-footer .btn { font-size: var(--classroom-body); min-height: 52px; }
 .classroom-dialog .toggle-row { min-height: 62px; padding: 8px 0; }
 .classroom-dialog .toggle-row b { font-size: var(--classroom-body); }
@@ -65,7 +63,7 @@ dialog.classroom-dialog[open] { display: flex; flex-direction: column; }
 .hint-story img { width: 100%; max-height: 200px; object-fit: contain; }
 .hint-story .hint-step { font-size: var(--classroom-small); color: #b1dbc9; margin-bottom: 8px; }
 .reward-summary { text-align: center; }
-.reward-symbol { width: 88px; height: 88px; display: grid; place-items: center; margin: 0 auto 16px; border: 1px solid #dcc18b; border-radius: 50%; color: #f5cf7b; background: #1a4151; }
+.reward-symbol { width: 88px; height: 88px; display: grid; place-items: center; margin: 0 auto 16px; border: 1px solid #dcc18b; border-radius: 50%; color: #f5cf7b; }
 .reward-summary h3 { font-family: var(--heading-font); font-size: 30px; font-weight: 400; color: #f5cf7b; margin-bottom: 12px; }
 /* 개념영상: 전체 화면(검은 바탕, contain). 자막은 영상 그림 안에 있으니 재생 중 아래 30%는 아무것도 덮지 않는다.
    제목·돌아가기·닫기는 위쪽, 장면 버튼은 일시정지·끝·화면을 건드릴 때만 위쪽에 보인다. */
@@ -103,7 +101,7 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
 .pattern-report { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
 .pattern-report .star-chart { width: 120px; height: 100px; }
 .pattern-report .star-chart text { display: none; }
-.light-lab { border: 1px solid #98b5ab; border-radius: 12px; padding: 10px; margin-bottom: 12px; background: #edf0df; }
+.light-lab { border: 1px solid #98b5ab; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
 .light-lab svg { width: 100%; height: 110px; }
 .light-lab .btn { margin: 0 !important; }
 .light-lab p { font-size: var(--classroom-small); }
@@ -111,11 +109,10 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
 .drag-ghost img { width: 48px; height: 48px; margin: auto; }
 .drop-active { outline: 4px solid #9bdfc9; outline-offset: 2px; }
 [data-piece], [data-claim], #star-view, .surface-v2 { touch-action: none; }
-.learning-v2 .case-tab { min-height: 48px; font-size: var(--classroom-body); }
 .learning-v2 .planet-choice { font-size: var(--classroom-small); }
 .learning-v2 .group-target { min-height: 170px; }
 .learning-v2 .group-target > small { display: none; }
-.learning-v2 .record-strip { flex-wrap: wrap; gap: 7px; max-height: 100px; overflow: auto; }
+.learning-v2 .record-strip { flex-wrap: wrap; gap: 7px; }
 .learning-v2 .record-strip small { font-size: var(--classroom-small); }
 @media (min-width: 1600px) and (min-height: 850px) {
   :root { --touch: 58px; }
@@ -143,7 +140,7 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
   .learning-v2 .viewer-toolbar > :nth-child(4), .learning-v2 .viewer-toolbar > :nth-child(5) { display: none; }
 }
 @media (min-width: 701px) and (max-height: 700px) {
-  .learning-v2 .activity-layout { top: 112px; bottom: 105px; }
+  .learning-v2 .activity-layout { bottom: 105px; }
   .learning-v2 .activity-heading h1 { font-size: 25px; }
   .learning-v2 .toolbox { padding: 12px; }
   .learning-v2 .toolbox p { margin-bottom: 8px; }
@@ -156,13 +153,13 @@ dialog.concept-dialog .concept-fallback { position: absolute; z-index: 4; left: 
   .experience.home-v2 { height: auto; min-height: 100dvh; }
   .home-v2 .hero { width: 90%; margin: 90px 5% 50px; padding: 0; }
   .home-v2 .home-character { opacity: .2; width: 70%; right: 0; }
-  .learning-v2 { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 100px; }
+  .learning-v2 { height: auto; min-height: 100dvh; overflow: visible; }
   .learning-v2 .activity-heading { position: relative; left: auto; transform: none; width: auto; margin: 90px 20px 20px; top: auto; }
   .learning-v2 .activity-layout { position: relative; inset: auto; display: grid; grid-template-columns: 1fr; margin: 20px 16px; }
   .learning-v2 .experiment-zone { min-height: 340px; }
   .learning-v2 .toolbox { overflow: visible; }
   .learning-v2 .activity-action { position: relative; inset: auto; max-width: none; margin: 20px; }
-  .companion-dock { bottom: 8px; left: 10px; max-width: calc(100% - 20px); }
+  .companion-dock { bottom: 8px; left: 10px; }
   .companion-dock p { font-size: 15px; }
   .companion-button img { height: 52px; }
   dialog.classroom-dialog { max-height: calc(100dvh - 20px); width: calc(100vw - 20px); }
@@ -187,7 +184,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 }
 
 /* Preserve the 44px touch floor even when the footer compacts on phones. */
-.learning-v2 .lesson-help .btn { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+.learning-v2 .lesson-help .btn { min-width: 44px; flex-shrink: 0; }
 
 /* 인트로·엔딩 영상 창(2026-11-21, src/films.js): 개념영상 창과 같은 전체 화면 */
 dialog.film-dialog .film-picture { position: absolute; inset: 0; background: #000; }
