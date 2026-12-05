@@ -8,7 +8,7 @@ const musicFiles = { main: '/assets/audio/bgm/main-theme.mp3', finale: '/assets/
 const SFX_BASE = '/assets/audio/sfx/';
 // 음량(2026-12-05 earshot 검사): 실제 크기(파일 LUFS + 이 값)를 조작 소리 -33~-29, 전투 -29~-27(3타가 가장 크게), 보상 -25 LUFS로 맞췄다.
 export const mapCues = {
-  swing: ['twinkle-02.mp3', .35, 1],        // 별빛 공격이 날아가는 반짝임
+  swing: ['star-swing-01.mp3', .9, 1],      // 별빛 공격이 날아가는 반짝임: 휙 + 글로켄슈필(2026-12-05, 이전 twinkle-02는 새 지저귐처럼 들림)
   hit1: ['bell-ding-03.mp3', .35, 1],       // 1타: 맑은 종소리
   hit2: ['bell-ding-03.mp3', .42, .89],     // 2타: 같은 종을 조금 낮고 세게
   heavy: ['hit-heavy-02.mp3', .85, 1],        // 3타: 가장 강한 한 방

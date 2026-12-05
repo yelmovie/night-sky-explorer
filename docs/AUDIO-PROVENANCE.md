@@ -44,3 +44,13 @@
 
 - 다른 대사보다 약 3 LU 작던 9줄을 원본은 그대로 두고 크기만 맞춘 사본으로 바꿨다: `audio/voices/el-intro-fox-lv.mp3`, `el-intro-lumi-lv.mp3`, `el-reward-1-lv.mp3`~`el-reward-5-lv.mp3`, `el-welcome-lv.mp3`, `el-ending-lv.mp3`.
 - 처리: FFmpeg `loudnorm` 두 번 측정(I -16.5 LUFS, TP -1.5 dBTP, linear) → MP3 96 kbps 모노 44.1 kHz. 새로 생성한 음성이 아니라 같은 ElevenLabs 원본의 음량만 바꾼 것이라 출처·이용 조건은 원본과 같다. 길이는 원본과 같다(자막 싱크 그대로).
+
+## 별빛 공격 효과음 교체 (2026-12-05)
+
+| 서비스 파일 | 원본 · 제작자 | 원본 페이지 | 연결 |
+|---|---|---|---|
+| `audio/sfx/star-swing-01.mp3` | Sharp Swosh 18 · qubodup + Glockenspiel - C7 (glock_medium_C7.wav) · sgossner | https://freesound.org/people/qubodup/sounds/60005 · https://freesound.org/people/sgossner/sounds/373366 | 지도 별빛 공격이 날아갈 때 |
+
+- 두 원본 모두 **CC0 1.0**이고 과학34 공용 효과음 라이브러리(`_shared/sfx-library-20261117`, 2026-11-17 라이선스 재확인)의 `sfx/attack-swing-01.mp3`, `sound-unit/su-glockenspiel-01.mp3`를 썼다.
+- 가공: FFmpeg로 휙 위에 글로켄슈필을 0.09초 뒤 1.6배로 겹치고, 0.5초로 자른 뒤 끝 0.18초 페이드, 피크 -3.5 dBTP로 맞춰 모노 44.1 kHz MP3 112 kbps.
+- earshot으로 고름: 「a short magical sparkle whoosh」 등 세 표현에서 1위(z +4.35 / +2.99 / +3.55), 대체 설명(새 지저귐·유리 끽끽·성공 차임·초인종)과 비교해 97%, AudioSet에 새 소리 없음. 이전 파일 `twinkle-02.mp3`는 AudioSet Bird 0.29로 새 지저귐처럼 들려서 바꿨다(파일은 지우지 않음).
