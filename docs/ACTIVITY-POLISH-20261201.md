@@ -204,3 +204,9 @@
 | 납품 회귀 `verify-delivery-regressions` | 12항목 + WebGL 끊김 전환 통과 |
 | 지도 `verify-map-sky` | 저장 3상태 × 2화면 겹침 0, 타이밍 공격·감소 동작, ALL OK |
 | 눈 확인(캡처) | 보상 창 제목·예상 칸 분리, 2a 두 날 비교 62px 달, 4a 금성 전 「금성을 놓아 확인해 봐요」, 5a 큰 별 지도 |
+
+### 배포와 운영 확인 (2026-12-07)
+
+- 커밋 `012c5b31` 푸시 → `deploy.sh 13 "13 nightsky" worker-own night-sky-explorer`(deploy-1 잠금): Worker 버전 `6bd8881e-d33c-4db9-8c1e-625c2dad29d3`.
+- 운영 대조: `index.html`(루트 `/`)과 빌드의 모든 `assets/*.js`·`*.css`가 세 번 연속 SHA-256 MATCH(배포 직후 엣지 전파 중 잠깐 빈 응답).
+- 운영 주소 `verify-playthrough` 통과(오류 0). `verify-map-sky`는 저장·화면 표와 조작 흐름은 통과했지만 `mid` 상태에서 「시간 기록소」 메달 덮임이 세 번 다 나왔다. 원인은 이번 변경이 아니라 지도 악당의 공격 칸이 메달과 겹칠 때 메달이 잠깐 흐려지는(`data-sky-yield`) 기존 장치다. 악당 위치가 불러오는 속도에 따라 몇 px 달라져 운영에서만 겹친다. 검사의 `covered`는 `elementFromPoint`라 일부러 비킨 메달도 덮임으로 센다. 이번 변경 파일은 지도에서 쓰이지 않는다. 메달을 비키게 할지는 지도 디자인 결정이라 고치지 않았다.
