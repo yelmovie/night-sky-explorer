@@ -11,10 +11,11 @@
 .learning-v2[data-scene='s1a'] .scope-v2.is-aligned .crosshair:after { border: 3px solid #8fe6cf; box-shadow: 0 0 10px #8fe6cfaa; }
 .learning-v2[data-layout='portrait'][data-scene='s1a'] .reflection-choices { grid-column: 1 / -1; }
 /* +1 두 날의 달 비교 창 */
-.phase-compare-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin: 8px 0; }
+.phase-compare-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin: 8px 0; }
 .phase-compare-days .btn { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 44px; margin: 0; padding: 6px; }
 .phase-compare-days .btn[aria-pressed='true'] { outline: 3px solid #d99a2b; outline-offset: -3px; background: #fff3cf; }
-.phase-compare-days .moon-art { width: 40px; height: 40px; }
+.phase-compare-days .moon-art { width: 62px; height: 62px; } /* 두 날을 눈으로 견주려면 달 모양이 보일 만큼 커야 한다 */
+#phase-compare-host .choice-row legend { color: #f6e3b4; font-weight: 700; }
 #phase-compare-host .choice-row { flex-flow: row wrap; }
 #app #phase-compare-host .sentence-chip { flex: 1 1 6em; min-height: 44px; margin: 0; padding: 6px 12px; border-radius: 16px; white-space: normal; line-height: 1.35; color: #24394c; background: #fffdf7; border: 2px solid #e2d3ae; box-shadow: 0 3px 0 #d9c79b; }
 #app #phase-compare-host .sentence-chip.is-right { background: #ddf3e6; border-color: #57a37e; box-shadow: 0 3px 0 #57a37e; color: #18452f; }

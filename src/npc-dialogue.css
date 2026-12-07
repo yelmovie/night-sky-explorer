@@ -75,6 +75,8 @@ dialog.npc-scene-dialog[open] { display: block; }
 .npc-scene-dialog .dialogue-extra[open] { max-height: calc(100dvh - var(--dialogue-panel-height) - 150px); padding: 0 16px 16px; overflow-y: auto; background: #122f44f7; box-shadow: 0 8px 24px #020b1680; }
 .npc-scene-dialog .dialogue-extra[open] summary { position: sticky; top: 0; margin: 0 -16px 12px; background: #173b50; }
 .npc-scene-dialog .dialogue-extra :is(li, p) { font-size: var(--classroom-small); }
+/* 보상 창의 「내 예상 · 관찰해 보니」: 제목 아래 왼쪽에 둔다(오른쪽의 기록 접이식 칸과 나란히). 흐름에 두면 제목과 겹친다. */
+.npc-scene-dialog .guess-recap { position: absolute; top: 88px; left: 5%; z-index: 5; box-sizing: border-box; width: min(440px, 45vw); margin: 0; color: #ecf4f4; font-size: var(--classroom-small); pointer-events: auto; }
 .npc-scene-dialog .incident-note { margin-top: 8px !important; }
 .npc-scene-dialog .story-dots { position: absolute; top: 78px; left: 5%; margin: 0 !important; }
 .npc-scene-dialog .dialog-footer { position: absolute; left: calc((100vw - var(--dialogue-width)) / 2 + 26px); right: calc((100vw - var(--dialogue-width)) / 2 + 26px); bottom: calc(var(--dialogue-bottom) + 14px); z-index: 4; display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 12px; padding: 0; border: 0; background: transparent; }
@@ -96,6 +98,7 @@ dialog.npc-scene-dialog[open] { display: block; }
   .dialogue-text { padding: 23px 26px calc(var(--dialogue-controls) + 39px); }
   .npc-scene-dialog .dialogue-utterance { font-size: 22px; }
   .npc-scene-dialog .dialogue-extra { width: min(440px, 72vw); }
+  .npc-scene-dialog .guess-recap { top: 144px; width: min(440px, 72vw); }
   .npc-scene-dialog .dialog-footer { gap: 8px; }
   .npc-scene-dialog .dialog-footer .btn { padding-inline: 10px; }
 }
@@ -111,6 +114,7 @@ dialog.npc-scene-dialog[open] { display: block; }
   .npc-scene-dialog .dialogue-utterance { font-size: var(--classroom-body); line-height: 1.45; }
   .dialogue-reading-cue { display: none; }
   .npc-scene-dialog .dialogue-extra { top: 10px; right: calc(4% + 52px); width: min(300px, 40vw); }
+  .npc-scene-dialog .guess-recap { top: 58px; left: 4%; width: min(360px, 46vw); padding: 8px 12px; }
   .npc-scene-dialog .dialogue-extra summary { min-height: 44px; font-size: var(--classroom-small); }
   .npc-scene-dialog .dialogue-extra[open] { max-height: calc(100dvh - var(--dialogue-panel-height) - 100px); }
   .npc-scene-dialog .story-dots { top: 58px; left: 4%; }
@@ -126,6 +130,7 @@ dialog.npc-scene-dialog[open] { display: block; }
   .npc-scene-dialog .dialog-footer { left: 7%; right: 7%; flex-wrap: wrap; gap: 6px; }
   .npc-scene-dialog .dialog-footer > .primary { min-width: 100px; }
   .npc-scene-dialog .dialogue-extra { top: 86px; width: 90vw; }
+  .npc-scene-dialog .guess-recap { top: 140px; width: 90vw; }
 }
 @media (max-width: 400px) and (min-height: 601px) {
   .npc-scene-dialog:not(.story-dialog) .dialogue-text { padding-bottom: calc(var(--dialogue-controls) * 2 + 24px); }

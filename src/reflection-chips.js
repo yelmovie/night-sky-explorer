@@ -39,14 +39,14 @@ export function shapeChoices(region) {
 // 거의 삭이거나 보름이면 그림에서 밝은 쪽을 가릴 수 없다. 볼 수 없는 것은 묻거나 판정하지 않는다.
 const sideVisible = moon => moon.amount > 5 && moon.amount < 95;
 
-// 1장 첫 활동: 배율을 바꾼 두 사진을 비교한다(달 자체의 크기와 커 보이는 모습 구분).
+// 1장 첫 활동: 배율을 바꾼 두 사진을 비교한다(달 자체의 크기와 커 보이는 모습 구분). 맞는 문장이 늘 첫 줄이면 읽지 않고 누르므로 순서를 섞어 둔다.
 export function zoomChoices() {
   return [{
     key: 'zoom',
     title: '배율을 높여 찍은 사진에서 달은?',
     options: [
-      { id: 'look', text: '달은 그대로이고, 더 크게 보였어요.', ok: true },
       { id: 'grow', text: '달 자체가 더 커졌어요.', ok: false, hint: '같은 달을 배율만 바꿔서 봤어. 달이 정말 커졌을까?' },
+      { id: 'look', text: '달은 그대로이고, 더 크게 보였어요.', ok: true },
     ],
   }];
 }
@@ -59,8 +59,8 @@ export function dayCompareChoices([first, second]) {
     key: 'same',
     title: '두 날의 같은 점은?',
     options: [
-      { id: 'moon', label: '같은 둥근 달', text: '두 날 모두 같은 둥근 달이에요.', ok: true },
       { id: 'shape', label: '밝은 모양이 같음', text: '두 날의 밝은 부분 모양이 같아요.', ok: gap <= 5 && !flipped, hint: '두 그림의 밝은 부분을 나란히 놓고 다시 봐.' },
+      { id: 'moon', label: '같은 둥근 달', text: '두 날 모두 같은 둥근 달이에요.', ok: true },
     ],
   }, {
     key: 'changed',

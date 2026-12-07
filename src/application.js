@@ -523,7 +523,7 @@ function render() {
       updateAfterLoad(signal);
     });
   }
-  if (!waiting && learning) cleanup = observationScreen.mountLearning(app, { state, save: persist, render, notify, dialog, on, refresh, sound, narration, onFeedback: syncFeedbackVoice });
+  if (!waiting && learning) cleanup = observationScreen.mountLearning(app, { state, save: persist, render, notify, quiet: dismissNotice, dialog, on, refresh, sound, narration, onFeedback: syncFeedbackVoice });
   if (!waiting && map) {
     const restoredSites = studentSnapshot ? [] : pendingRestoration.slice();
     // 발자국·열림 소리는 늘 미리 받고, 전투 효과음은 지도에 남은 악당이 있을 때만 받는다.

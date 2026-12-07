@@ -148,7 +148,7 @@ export function starChart({
   );
   // 북극성 찾기에서는 별이 모인 가운데 부분만 크게 보여 준다(출처 문구는 다른 지도에 있음).
   const bounds = pointers
-    ? "150 40 300 360"
+    ? "140 32 320 376"
     : region === "all"
       ? "0 0 600 440"
       : `${Math.min(...group.map((s) => s.x)) - 30} ${Math.min(...group.map((s) => s.y)) - 30} ${Math.max(...group.map((s) => s.x)) - Math.min(...group.map((s) => s.x)) + 60} ${Math.max(...group.map((s) => s.y)) - Math.min(...group.map((s) => s.y)) + 60}`;
@@ -166,9 +166,10 @@ export function starChart({
       // 북극성 찾기에서는 눌러야 할 별에 이름표를 붙이지 않는다(답이 보이지 않게). 찾은 뒤에도 북극성만 이름을 보인다.
       const undiscovered = pointers && !(polarisFound && s.id === "Polaris");
       const label = undiscovered ? `${number}번 별` : starNames[s.id];
-      const size = (s.id === "Polaris" && !undiscovered ? 7 : Math.max(3, 7 - s.mag)) * 4;
+      // 북극성 찾기 지도는 넓게 보여 줘서 별이 점처럼 작아진다. 태블릿에서 국자 모양이 보이고 손가락으로 누를 수 있게 키운다.
+      const wide = !!pointers, size = (s.id === "Polaris" && !undiscovered ? 7 : Math.max(3, 7 - s.mag)) * 4 * (wide ? 3.2 : 1);
       const observedHere = observed.includes(s.id) && !undiscovered;
-      return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="10" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="8" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (region === "all" ? 8 : 4)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" style="font-size:${region === "all" ? 12 : 5}px">${pointers && !undiscovered ? label : s.id === "Polaris" && !pointers ? "북극성" : pointers ? "" : number}</text></g>`;
+      return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="${wide ? 14 : 10}" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="${wide ? 11 : 8}" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (region === "all" ? 8 : 4)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" style="font-size:${region === "all" ? 12 : 5}px">${pointers && !undiscovered ? label : s.id === "Polaris" && !pointers ? "북극성" : pointers ? "" : number}</text></g>`;
     })
     .join(
       "",

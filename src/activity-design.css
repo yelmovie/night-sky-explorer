@@ -298,7 +298,7 @@
 #app .learning-v2[data-scene='s4a'] .lab-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 6px 2px 4px; border: 1px solid #7a95aa; border-radius: 14px; background: #17314ce6; color: #fff6e3; }
 #app .learning-v2[data-scene='s4a'] .lab-body > :first-child { width: min(46px, 62%); height: auto; aspect-ratio: 1; object-fit: contain; flex: none; }
 #app .learning-v2[data-scene='s4a'] .lab-body strong { font-size: var(--classroom-small); font-weight: 700; line-height: 1.2; white-space: nowrap; }
-#app .learning-v2[data-scene='s4a'] .lab-body small { color: #bdecd0; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+#app .learning-v2[data-scene='s4a'] .lab-body small { color: #bdecd0; font-size: 12px; line-height: 1.2; text-align: center; word-break: keep-all; } /* 좁은 칸에서는 「가리면 / 어두움」 두 줄로(한 줄로 두면 잘린다) */
 #app .learning-v2[data-scene='s4a'] .lab-body.viewed { border-color: #8bceb0; background: #194647e6; }
 #app .learning-v2[data-scene='s4a'] .lab-body.is-next { border-color: var(--ui-gold-1); box-shadow: 0 0 0 2px #f7d17b99, 0 0 14px #f7d17b88; }
 #app .learning-v2[data-scene='s4a'] .lab-body.selected { border-color: var(--ui-gold-1); box-shadow: 0 0 0 2px var(--ui-gold-1); }
@@ -320,6 +320,14 @@
 #app .learning-v2[data-scene='s1a'] .zoom-compare figcaption { color: #fff6e3; font-size: var(--classroom-body); font-weight: 700; text-shadow: 0 1px 4px #020817; }
 /* 3b 선택 묶기: 두 무리 */
 #app .learning-v2[data-scene='s3b'] .group-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 3b 태블릿 높이: 빈자리가 넉넉하니 행성 그림을 키워 고르는 것과 놓인 것을 한눈에 알아보게 한다(좁은 화면은 그대로). */
+@media (min-height: 700px) and (min-width: 900px) {
+  #app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip { min-height: 82px; gap: 4px; }
+  #app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip :is(.planet-image, .sun-token) { width: 42px; height: 42px; }
+  #app#app .learning-v2[data-scene='s3b'] .order-slots .answer-target { height: 120px; min-height: 120px; }
+  #app .learning-v2[data-scene='s3b'] .order-slots :is(.planet-image, .sun-token) { width: 46px; height: 46px; }
+  #app .learning-v2[data-scene='s3b'] .placed-planets .planet-image { width: 52px; height: 52px; }
+}
 /* 5a 북극성 찾기: 단계 힌트 표시 */
 .polaris-guide .pointer-step { fill: #ffd771; }
 .polaris-guide .pointer-nudge { stroke: #fff3c4; stroke-dasharray: 4 4; animation: pointer-nudge 1.2s ease-in-out infinite; }

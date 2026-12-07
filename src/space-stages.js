@@ -122,7 +122,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       tools = `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>
         <div class="light-lab">
           ${trial && !trial.observations.length ? prediction : ''}
-          ${trial?.prediction && tested ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}<br>가려 보니 · 금성이 어두워졌어요.</p>` : ''}
+          ${trial?.prediction && tested ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}<br>가려 보니 · ${viewed.includes('venus') ? '금성이 어두워졌어요.' : '금성을 놓아 확인해 봐요.'}</p>` : ''}
           ${done ? '<p class="light-conclusion">가려도 빛난 천체는 스스로 빛을 내요. 이런 천체가 <b>별</b>이에요.<br>행성은 태양빛을 받아 되비춰요. 이것을 <b>반사</b>라고 해요.</p>' : ''}
         </div>`;
       break;

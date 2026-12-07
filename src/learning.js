@@ -59,6 +59,8 @@ export function learningView(s,chrome=''){
 
 export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog,on,refresh,sound}=ctx,d=s.drafts,scene=s.scene;const gestures=new AbortController();let scopeVoiceCleanup=()=>{},viewer=null,disposed=false,advanceTimer=null,roundTimer=null,advancing=false,touchCleanup=()=>{},starDrag=null;
   const releaseViewport=mountLessonViewport(root.querySelector('.learning-v2'));
+  // 새로 누르면 앞서 띄운 안내 띠를 먼저 걷는다(이미 해결한 일을 계속 말하지 않게). 이번 조작이 다시 막히면 새 안내가 뜬다.
+  for(const type of['pointerdown','keydown'])root.addEventListener(type,event=>{if(event.type==='pointerdown'||event.key==='Enter'||event.key===' ')ctx.quiet?.();},{capture:true,signal:gestures.signal});
   const $=selector=>root.querySelector(selector),$$=selector=>[...root.querySelectorAll(selector)];
   function commit(){save();refresh();guide();}
   const redraw=()=>{
