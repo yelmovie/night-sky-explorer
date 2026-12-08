@@ -197,3 +197,19 @@ dialog.film-dialog .dialog-footer .btn { min-height: 48px; }
 
 /* Keep the model scope visible above the original film, including its listen control. */
 dialog.concept-dialog .phase-model-scope { position: absolute; z-index: 5; top: 64px; left: 12px; right: 12px; padding: 8px 12px; border: 1px solid #799aa9; border-radius: 12px; color: #f5f0dc; background: #0b1b30ef; text-align: left; }
+
+/* The reward frame holds while learners choose the actual certificate. */
+dialog.film-dialog #movie-done[hidden] { display: none !important; }
+dialog.film-dialog.certificate-ready .dialog-footer {
+  inset: auto 0 max(18px, env(safe-area-inset-bottom, 18px));
+  display: flex; justify-content: center; pointer-events: none;
+}
+dialog.film-dialog.certificate-ready #movie-done {
+  pointer-events: auto; min-height: 54px; padding-inline: 28px;
+  color: #22243b; background: #ffdc8c; border: 2px solid #fff0bb;
+  box-shadow: 0 0 0 4px #151b39df, 0 0 27px #ffd47b66;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.film-dialog.certificate-ready #movie-done { animation: certificate-entrance .34s ease-out both; }
+  @keyframes certificate-entrance { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+}

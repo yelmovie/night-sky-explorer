@@ -296,12 +296,18 @@ let movie = null, mapFinaleOpen = false;
 function syncMusic() { sound.setMusic(movie || mapFinaleOpen || state.scene === 'results' ? 'finale' : 'main'); }
 // 엔딩 영상: 동작 줄이기를 켰을 때는 한 장면씩 넘기는 기존 엔딩을 그대로 쓴다.
 function showFinalFilm() {
-  const preview = completedCount(state) < 5;
+  const preview = !state.core.restored || completedCount(state) < 5;
   sound.play('success');
   dialog(films.final.title, filmMarkup('final'), element => {
     element.classList.add('concept-dialog', 'film-dialog');
     const skip = element.querySelector('#movie-skip');
-    const film = mountFilm(element, filmOptions(() => { skip?.remove(); element.querySelector('#movie-done')?.focus({ preventScroll: true }); }));
+    const done = element.querySelector('#movie-done');
+    if (!preview) done.hidden = true;
+    const film = mountFilm(element, filmOptions(() => {
+      skip?.remove();
+      if (!preview) { done.hidden = false; element.classList.add('certificate-ready'); }
+      done?.focus({ preventScroll: true });
+    }));
     movie = film;
     on(skip, 'click', () => film.skip());
     syncMusic();

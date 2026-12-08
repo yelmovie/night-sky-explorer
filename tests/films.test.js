@@ -11,6 +11,7 @@ const plain = text => text.replace(/[[\]]/g, '');
 test('영상 속 자막 글은 대사 글과 글자 그대로 같고, 읽기용 대사 목록과도 같다', () => {
   const plan = JSON.parse(readFileSync(new URL('../docs/films-20261121/voice-plan.json', import.meta.url), 'utf8'));
   const spoken = { intro: plan.map(line => line.text), final: ['movie-2', 'movie-4', 'ending'].map(id => voiceLines.find(line => line.id === id).text) };
+  spoken.final.push('네가 해냈어! 이제 별빛 관측 연구원 인증서를 받아 봐.');
   for (const part of ['intro', 'final']) {
     assert.deepEqual(cues(part).map(cue => plain(cue.text)), spoken[part], part);
     assert.deepEqual(films[part].transcript.map(line => line.split(': ').slice(1).join(': ')), spoken[part], part + ' transcript');
