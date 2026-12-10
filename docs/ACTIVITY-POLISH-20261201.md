@@ -251,3 +251,11 @@
 - `scripts/prepare-generated.mjs`를 다시 돌리면 이번에 맞춘 머리 고정 pivot이 덮인다. 걷기 시트는 `pack-walk-sheet.mjs`로 담는다.
 - 궤도의 크기·간격·도는 빠르기는 실제 비율이 아니다(화면에 안내 문구가 있다).
 - 실제 태블릿 손가락 끌기와 Safari, 소리는 이번에 확인하지 못했다.
+
+### 배포와 운영 확인 (2026-12-11 00시대 KST)
+
+- 커밋 `eab0f574` 푸시 → `_scratch/deploy-20261118/deploy.sh 13 "13 nightsky" worker-own night-sky-explorer`(deploy-1 잠금): Worker 버전 `f48914cf-7336-488f-9699-48978c7acc86`. 새로 올라간 파일 10개, 나머지 283개는 이미 운영에 있던 것(다른 작업의 `3f7a9a74` 영상 포함).
+- 운영 대조(`prodcmp.sh 13`): `index.html`과 빌드의 `assets/*.js`·`*.css` 10개가 세 번 연속 SHA-256 MATCH. `assets/generated/student.webp`·`rabbit-walk.webp`·`sprites.json`도 빌드 = 운영 = 저장소 MATCH.
+- 운영 주소 `https://night-sky-explorer.yelsam.workers.dev/`에서 1024×768로 다시 확인: 지도 네 방향 걷기, 3a 고른 카드 색, 조사 자료 풀이, 3b 궤도 배치(섞인 상태 `3/8`, 완성), 4a 「가림판 치우기」 뒤 다음 버튼 켜짐과 결론 문구. 페이지 오류 0.
+- 어사이드로 같은 주소를 열어 3b(태양 고정, 맞은 자리는 그림 요소)와 4a(결론 표시, 다음 버튼 켜짐)를 한 번 더 확인했다.
+- 검사 중 헤드리스 Chrome이 밖에서 닫혀 스크립트가 끝나지 않고 멈춘 일이 두 번 있었다(같은 맥에서 다른 세션이 함께 돌던 때). 결과가 다 찍힌 뒤 멈춘 것은 그대로 인정하고, 중간에 멈춘 `verify-classroom`·`verify-moon-path`는 다시 돌려 통과를 확인했다.
