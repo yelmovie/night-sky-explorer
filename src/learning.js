@@ -13,7 +13,7 @@ import { mountTouchDrag } from './touch-drag.js';
 import { getStageAction, getLearningGuide } from './progression.js';
 import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage } from './moon-stages.js';
-import { renderSpaceStage } from './space-stages.js';
+import { renderSpaceStage, orbitPoint, orbitPeriod } from './space-stages.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
 import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, dayCompareChoices, shapeChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
@@ -30,10 +30,38 @@ const planetDistances = [
   ['venus', 108.2], ['neptune', 4515], ['saturn', 1432], ['mars', 228],
 ];
 const distanceFormat = new Intl.NumberFormat('ko-KR');
+// Time for one trip around the Sun. NASA GSFC Planetary Fact Sheet: 88.0, 224.7, 365.2, 687.0 days; 11.9, 29.4, 83.7 years; Neptune about 165 years (NASA Science).
+const planetYears = { mercury: '88일', venus: '225일', earth: '365일', mars: '687일', jupiter: '약 12년', saturn: '약 29년', uranus: '약 84년', neptune: '약 165년' };
+// The same numbers as the table, said the way a child would: everyday units and Earth as the yardstick.
+// It leaves out what the activities ask for (look, order from the Sun, rock or gas); the look appears only once the child has recorded it.
+function planetInfo(id, records) {
+  const planet = planets.find(item => item.id === id), distance = planetDistances.find(([key]) => key === id)[1], earth = id === 'earth';
+  const man = Math.round(distance * 100), far = distance / 149.6, minutes = Math.round(distance * 1e6 / 299792.458 / 60);
+  const km = `${man >= 10000 ? Math.floor(man / 10000) + '억 ' : ''}${man % 10000 ? distanceFormat.format(man % 10000) + '만 ' : ''}km`;
+  const rows = [
+    ['태양까지', `태양에서 ${km} 떨어져 있어요. 표의 ${distanceFormat.format(distance)}백만 km와 같은 거리예요. ${earth ? '다른 행성의 거리를 견줄 때 지구가 기준이 돼요.' : far < 1 ? `지구보다 태양에 가까워요. 지구까지 거리의 약 ${far.toFixed(1)}배예요.` : `지구보다 약 ${far < 10 ? far.toFixed(1) : Math.round(far)}배 멀어요.`}`],
+    ['빛으로 가면', `태양 빛이 ${planet.name}까지 오는 데 약 ${minutes < 60 ? '' : Math.floor(minutes / 60) + '시간 '}${minutes % 60}분이 걸려요.`],
+    ['크기', earth ? '지름이 약 1만 3천 km예요. 다른 행성의 크기를 견줄 때 지구가 기준이 돼요.' : `지름이 지구의 ${planet.size}배예요. ${planet.size < .8 ? '지구보다 작아요.' : planet.size < 1 ? '지구보다 조금 작아요.' : `지구 ${Math.round(planet.size)}개를 한 줄로 늘어놓은 너비와 비슷해요.`}`],
+    ['한 해', `태양 둘레를 한 바퀴 도는 데 ${planetYears[id]}이 걸려요.${earth ? '' : ' 지구는 365일이 걸려요.'}`],
+    ...(records[id] ? [['내가 찾은 특징', esc(records[id].feature)]] : []),
+  ];
+  return `<h3>${token(id)}</h3><dl>${rows.map(([name, text]) => `<div><dt>${name}</dt><dd>${text}</dd></div>`).join('')}</dl>`;
+}
+const planetInfoTip = '<p class="planet-info-tip">행성 이름을 누르면 쉬운 풀이가 나와요.</p>';
+function mountPlanetInfo(element, records) {
+  const panel = element.querySelector('#planet-info'), buttons = [...element.querySelectorAll('[data-planet-info]')];
+  for (const button of buttons) button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    for (const other of buttons) other.setAttribute('aria-expanded', String(open && other === button));
+    panel.innerHTML = open ? planetInfo(button.dataset.planetInfo, records) : planetInfoTip;
+    if (open) panel.scrollIntoView({ block: 'nearest' });
+  });
+}
 function solarReference(records) {
-  const distanceRows = planetDistances.map(([id, distance]) => `<div class="distance-row">${token(id)}<b>${distanceFormat.format(distance)}</b></div>`).join('');
+  const distanceRows = planetDistances.map(([id, distance]) => `<button type="button" class="distance-row" data-planet-info="${id}" aria-expanded="false" aria-controls="planet-info">${token(id)}<b>${distanceFormat.format(distance)}</b></button>`).join('');
   const writtenRecords = Object.entries(records).map(([id, record]) => `<p><b>${planets.find(planet => planet.id === id)?.name}</b> · ${esc(record.feature)}</p>`).join('');
   return `<p>태양에서 떨어진 거리(백만 km) · 숫자가 작을수록 태양과 가까워요</p><div class="distance-rows">${distanceRows}</div>
+    <div class="planet-info" id="planet-info" aria-live="polite">${planetInfoTip}</div>
     <p class="data-source"><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener noreferrer">자료 출처 · NASA</a></p>
     <details><summary>크기와 겉모습</summary><p>지름을 지구와 비교하면 ${planets.map(planet => `${planet.name} ${planet.size}배`).join(', ')}예요.</p>${planetGroups.map(group => `<p><b>${group.name}</b> · ${group.info}</p>`).join('')}</details>
     ${writtenRecords ? `<details><summary>직접 조사한 근거</summary>${writtenRecords}</details>` : ''}`;
@@ -89,6 +117,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   // 같은 곳에서 틀린 횟수. 1번째 다시 볼 곳 → 2번째 비교할 단서 → 3번째 절반을 함께 푼다(벌점 없음).
   const miss=key=>{const m=(learningUI.misses||={}),n=m[key]=(m[key]||0)+1;noteHelp(s,n);return n;};
   const lightBlocked=()=>d.classification.lightTrial?.blocked??learningUI.lightBlocked;
+  // 4a: 가림판을 놓거나 치운다. 끌기·누르기·키보드와 마지막 단계의 「가림판 치우기」 버튼이 모두 이 한 곳을 쓴다.
+  function setShield(value,byKey){if(d.classification.lightTrial&&!observeLight(d.classification.lightTrial,value))return notify('가리기 전에 금성이 어떻게 보일지 먼저 예상해 봐요.');learningUI.lightBlocked=value;sound?.mapCue?.(value?'shieldIn':'shieldOut');track(s,'reviews');observeBody();redraw();if(byKey)document.querySelector('.light-lab-art [data-shield]')?.focus({preventScroll:true});}
   // 4a: 태양빛을 가린 채 빛의 길에 놓아 본 천체만 관찰 기록에 넣는다.
   function observeBody(){const id=learningUI.inspectedBody||(learningUI.inspectedBody=learningUI.lightTarget||'venus');if(!lightBlocked()||d.classification.viewed.includes(id))return;d.classification.viewed.push(id);sound?.play('discover');track(s,'observations');}
   function answer(){const id=selectedBody().id;return d.classification.answers[id]||=( {kind:'',reason:''} );}
@@ -209,9 +239,10 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       dialog(body.name+' · 관측 기록',`<p>밤하늘에서 · ${body.look}</p>${d.classification.viewed.includes(body.id)?`<p>가림판 실험 · 태양빛을 가렸을 때 ${body.id==='sun'?'태양은 그대로 빛났어요.':body.kind==='star'?'가려도 그대로 빛났어요.':'어두워졌어요.'}</p>`:''}<p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
       return;
     }
-    if(a==='solar-note'){track(s,'reviews');commit();dialog('태양계 조사 자료',solarReference(d.planets.records));return;}
+    if(a==='solar-note'){track(s,'reviews');commit();dialog('태양계 조사 자료',solarReference(d.planets.records),element=>mountPlanetInfo(element,d.planets.records));return;}
     if(a.startsWith('feature-')){chooseFeature(planets[+a.slice(8)].feature);return;}
     if(a.startsWith('pick-')){pickSentence(a.slice(5));return;}
+    if(a==='lift-shield'){setShield(false);return;}
     if(a.startsWith('predict-light-')){d.classification.lightTrial ||= freshLightTrial();predictLight(d.classification.lightTrial,a.slice(14));redraw();return;}
     if(a.startsWith('body-')){const id=a.slice(5);learningUI.inspectedBody=id;if(id!=='sun')learningUI.lightTarget=id;observeBody();redraw();return;}
     if(a.startsWith('bodytab-')){const index=+a.slice(8);learningUI.round=Math.floor(index/4);learningUI.body=index%4;render();return;}
@@ -253,7 +284,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     });
   }
   if(scene==='s3a'&&$('.planet-fog')){const id=d.planets.selected;requestAnimationFrame(()=>{if(!disposed)mountFogWipe($('.planet-fog'),{signal:gestures.signal,onReveal(){if(disposed||d.planets.selected!==id)return;learningUI.revealed[id]=true;sound?.play('discover');redraw();}});});}
-  if(scene==='s4a')mountShieldDrag($('.light-lab-art'),{blocked:d.classification.lightTrial?.blocked??learningUI.lightBlocked,signal:gestures.signal,onChange(value,byKey){if(d.classification.lightTrial&&!observeLight(d.classification.lightTrial,value))return notify('가리기 전에 금성이 어떻게 보일지 먼저 예상해 봐요.');learningUI.lightBlocked=value;sound?.mapCue?.(value?'shieldIn':'shieldOut');track(s,'reviews');observeBody();redraw();if(byKey)document.querySelector('.light-lab-art [data-shield]')?.focus({preventScroll:true});}});
+  if(scene==='s4a')mountShieldDrag($('.light-lab-art'),{blocked:lightBlocked(),signal:gestures.signal,onChange:setShield});
   if(scene==='s2b'){
     const adjustment=$('.prediction-disclosure');
     if(adjustment){
@@ -283,14 +314,22 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       const correct=group?planets.find(p=>p.id===id).group===group:solarOrder[slot]===id;
       learningUI.piece=group?(correct?planets.find(p=>!d.planets.groups[p.id])?.id||null:id):null;
       if(!correct)track(s,'retries');
-      if(correct)sound?.mapCue?.('pieceDrop');else sound?.play('retry');redraw();
+      if(correct)sound?.mapCue?.('pieceDrop');else sound?.play('retry');learningUI.lastSlot=slot;redraw();learningUI.lastSlot=null;
       if(!group&&!correct){
-        const n=miss('order'),name=id==='sun'?'태양':planets.find(p=>p.id===id).name,closer=solarOrder.indexOf(id)-1;
-        if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:id==='sun'?'태양은 모든 행성의 가운데(중심)에 있어.':`조사 자료에서 ${name}보다 숫자가 작은 행성은 ${closer}개야. 그다음 자리를 찾아봐.`});
+        const n=miss('order'),name=planets.find(p=>p.id===id).name,closer=solarOrder.indexOf(id)-1;
+        if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:`조사 자료에서 ${name}보다 숫자가 작은 행성은 ${closer}개야. 그다음 자리를 찾아봐.`});
         else if(n===2)showFeedback('solar-feedback',{tone:'hint',text:'‘조사 자료’를 열어 봐. 숫자가 작을수록 태양과 가까워.'});
       }
       if(group&&learningUI.piece)showFeedback('solar-feedback',{...solarFeedback(d.planets,1),text:`${solarFeedback(d.planets,1).text} · 선택: ${planets.find(p=>p.id===learningUI.piece).name}`});
     }
+    // A planet on its right ring travels along it. Each start time lives in learningUI, so a redraw does not snap the planet back.
+    const starts=learningUI.orbitStart||={},movers=$$('.orbit-slot.is-correct');
+    for(const index of Object.keys(starts))if(d.planets.order[index]!==solarOrder[index])delete starts[index];
+    if(movers.length&&!s.settings.reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(function spin(now){
+      if(disposed||!movers[0].isConnected)return;
+      for(const slot of movers){const index=+slot.dataset.slot,[x,y]=orbitPoint(index,(now-(starts[index]??=now))/1000*360/orbitPeriod(index));slot.style.left=x+'%';slot.style.top=y+'%';slot.style.zIndex=Math.round(y);}
+      requestAnimationFrame(spin);
+    });
     $$('[data-piece]').forEach(element=>on(element,'click',()=>selectPiece(learningUI.piece===element.dataset.piece?null:element.dataset.piece)));
     $$('[data-slot],[data-group]').forEach(element=>on(element,'click',()=>place(element.hasAttribute('data-slot')?+element.dataset.slot:undefined,element.dataset.group)));
     touchCleanup=mountTouchDrag(root,{sources:'[data-piece]',targets:'[data-slot],[data-group]',on,onDrop(source,target){learningUI.piece=source.dataset.piece;place(target.hasAttribute('data-slot')?+target.dataset.slot:undefined,target.dataset.group);}});

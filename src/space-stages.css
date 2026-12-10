@@ -233,3 +233,76 @@ body.reduce-motion .learning-v2[data-scene='s4a'] .light-flow { animation: none;
   .planet-viewer :is(canvas, .planet-spot span) { transition: none; }
   .planet-viewer .spot-caption.is-shown { animation: none; opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* 3a: a recorded feature card and its planet tab share the planet's colour. */
+#app .learning-v2 .toolbox .feature-choices .choice-card.is-used { background: var(--planet); background: color-mix(in srgb, var(--planet) 55%, #fffdf7); border-color: var(--planet); border-color: color-mix(in srgb, var(--planet) 75%, #24394c); box-shadow: 0 3px 0 color-mix(in srgb, var(--planet) 60%, #24394c); color: #1c2c3c; }
+#app .learning-v2 .toolbox .feature-choices .choice-card.is-used { position: relative; }
+#app .learning-v2 .toolbox .feature-choices .choice-card .card-planet { position: absolute; left: -8px; top: -10px; width: 20px; height: 20px; filter: drop-shadow(0 1px 2px #0009); }
+#app .learning-v2[data-scene='s3a'] .planet-choice.is-recorded { border-color: var(--planet); box-shadow: inset 0 -5px 0 var(--planet); }
+
+/* 4a: the last step gets its own button, and the conclusion spells out both definitions next to what the child saw. */
+#app .learning-v2[data-scene='s4a'] .light-lab .light-next { margin: 6px 0; color: #fff2cf; font-weight: 700; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion .light-rule { margin: 0 0 6px; }
+/* Portrait: the finished lab holds only the conclusion, so it takes both columns and both rows; the bridge line gives way to keep the shield on screen. */
+#app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-lab .light-conclusion { grid-column: 1 / -1; grid-row: 1 / 3; }
+#app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-lab .light-conclusion .light-bridge { display: none; }
+@media (max-width: 480px) { /* phone portrait: definitions only and tighter boxes, so the shield model keeps its room */
+  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion .light-seen,
+  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .toolbox:has(.light-conclusion) .flow-progress { display: none; }
+  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion { border-top: 0; padding-top: 0; }
+  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion .light-rule { margin-bottom: 2px; }
+  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion dl { gap: 3px; }
+  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion dl > div { padding: 3px 6px; }
+}
+#app .learning-v2[data-scene='s4a'] .light-conclusion dl { display: grid; gap: 6px; margin: 0; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion dl > div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: 10px; background: #0b2236; border-inline-start: 4px solid #ffd27a; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion dl > .is-planet { border-inline-start-color: #8fc7e8; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion dt { color: var(--ui-gold-1); font-weight: 800; font-size: var(--classroom-body); line-height: 1.3; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion .is-planet dt { color: #bfe3f7; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion dd { margin: 0; color: #e4eee8; font-size: var(--classroom-small); line-height: 1.4; }
+#app .learning-v2[data-scene='s4a'] .light-conclusion .light-bridge { margin: 6px 0 0; color: #fff2cf; font-weight: 700; }
+
+/* 3b: orbit board. The Sun is fixed in the middle and each ring is one place; planets are round tokens, not cards. */
+#app .learning-v2[data-scene='s3b'] .orbit-board { position: relative; flex: 1 1 0; min-height: 96px; container-type: size; }
+#app .learning-v2[data-scene='s3b'] .orbit-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#app .learning-v2[data-scene='s3b'] .orbit-rings ellipse { fill: none; stroke: #c9dcff66; stroke-width: 1.5; stroke-dasharray: 4 8; vector-effect: non-scaling-stroke; animation: orbit-flow 5s linear infinite; }
+#app .learning-v2[data-scene='s3b'] .orbit-rings ellipse.is-lit { stroke: #ffe3a3cc; stroke-width: 2; stroke-dasharray: none; animation: none; }
+#app .learning-v2[data-scene='s3b'] .orbit-sun { position: absolute; left: 50%; top: 50%; z-index: 50; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; }
+#app .learning-v2[data-scene='s3b'] .orbit-sun .sun-token { width: 100%; height: 100%; animation: sun-glow 2.6s ease-in-out infinite alternate; }
+#app .learning-v2[data-scene='s3b'] .orbit-sun strong,
+#app .learning-v2[data-scene='s3b'] .orbit-slot strong { position: absolute; left: 50%; top: calc(100% - 4px); transform: translateX(-50%); padding: 0 7px; border-radius: 999px; background: #071428cc; color: #fff2cf; font-size: var(--classroom-small); font-weight: 700; line-height: 1.35; white-space: nowrap; }
+#app .learning-v2[data-scene='s3b'] .orbit-slot { position: absolute; z-index: 100; display: grid; place-items: center; width: 58px; height: 58px; min-width: 0; min-height: 0; margin: -29px 0 0 -29px; padding: 0; border: 2px dashed #cfe0ff99; border-radius: 50%; background: #0a1a32b3; color: #e9f1ff; font: inherit; font-size: var(--classroom-body); font-weight: 800; cursor: pointer; }
+#app .learning-v2[data-scene='s3b']:has(.planet-chip.selected) .orbit-slot.is-empty,
+#app .learning-v2[data-scene='s3b'] .orbit-slot.drop-active { border-color: #ffe3a3; animation: orbit-invite 1.1s ease-in-out infinite; }
+#app .learning-v2[data-scene='s3b'] .orbit-slot.drop-active { border-style: solid; background: #ffe3a340; }
+#app .learning-v2[data-scene='s3b'] .orbit-slot:not(.is-empty) { border-color: transparent; background: none; }
+#app .learning-v2[data-scene='s3b'] .orbit-slot .planet-image { width: 50px; height: 50px; filter: drop-shadow(0 3px 6px #000a); }
+#app .learning-v2[data-scene='s3b'] .orbit-slot.needs-review { border: 3px dashed #ffab5e; background: #ffab5e26; }
+#app .learning-v2[data-scene='s3b'] .orbit-slot.is-correct { pointer-events: none; }
+#app .learning-v2[data-scene='s3b'] .orbit-slot.is-correct .planet-image { filter: drop-shadow(0 0 7px #ffe3a3cc); }
+#app .learning-v2[data-scene='s3b'] .orbit-slot.just-placed .planet-image { animation: orbit-land .45s cubic-bezier(.2, 1.4, .4, 1); }
+#app .learning-v2[data-scene='s3b'] .orbit-slot.just-placed.needs-review { animation: chip-shake .35s ease; }
+/* Short screens: the Sun and the slots shrink with the board so the whole model stays on one screen. */
+@supports (width: 1cqh) {
+  #app .learning-v2[data-scene='s3b'] .orbit-slot { --slot: clamp(46px, 26cqh, 58px); width: var(--slot); height: var(--slot); margin: calc(var(--slot) / -2) 0 0 calc(var(--slot) / -2); }
+  #app .learning-v2[data-scene='s3b'] .orbit-slot .planet-image { width: calc(var(--slot) - 8px); height: calc(var(--slot) - 8px); }
+  #app .learning-v2[data-scene='s3b'] .orbit-sun { --sun: clamp(36px, 28cqh, 64px); width: var(--sun); height: var(--sun); margin: calc(var(--sun) / -2) 0 0 calc(var(--sun) / -2); }
+}
+#app .learning-v2[data-scene='s3b'] .piece-tray { gap: 8px; border: 0; border-radius: 20px; background: #071e30b3; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip { flex: 0 1 104px; border: 2px solid transparent; border-radius: 20px; background: none; box-shadow: none; color: #f3ead8; }
+/* Only the picture floats: the button itself stays put, so it is a steady touch target. */
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip:nth-child(3n + 1) .planet-image { animation-delay: -1.1s; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip:nth-child(3n + 2) .planet-image { animation-delay: -2.3s; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip .planet-image { width: max(34px, min(54px, 7.5vh, 11vw)); height: max(34px, min(54px, 7.5vh, 11vw)); filter: drop-shadow(0 4px 7px #000a); animation: planet-bob 3.4s ease-in-out infinite; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip strong { color: inherit; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip.selected { border-color: #ffe3a3; background: #ffe3a326; color: #fff2cf; box-shadow: 0 0 14px #ffe3a366; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip:is(.selected, .is-placed) .planet-image { animation: none; }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip.selected .planet-image { transform: translateY(-3px) scale(1.12); }
+#app .learning-v2[data-scene='s3b'] .piece-tray .planet-chip.is-placed { opacity: .55; }
+@keyframes orbit-flow { to { stroke-dashoffset: -48; } }
+@keyframes sun-glow { from { filter: drop-shadow(0 0 8px #ffb44a99); } to { filter: drop-shadow(0 0 20px #ffc86aee); } }
+@keyframes orbit-invite { 50% { box-shadow: 0 0 0 7px #ffe3a34d; background: #ffe3a333; } }
+@keyframes orbit-land { from { transform: scale(.3) translateY(26px); opacity: 0; } }
+@keyframes planet-bob { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { #app .learning-v2[data-scene='s3b'] :is(.orbit-rings ellipse, .orbit-sun .sun-token, .orbit-slot, .orbit-slot .planet-image, .piece-tray .planet-image) { animation: none; } }
+body.reduce-motion #app .learning-v2[data-scene='s3b'] :is(.orbit-rings ellipse, .orbit-sun .sun-token, .orbit-slot, .orbit-slot .planet-image, .piece-tray .planet-image) { animation: none; }

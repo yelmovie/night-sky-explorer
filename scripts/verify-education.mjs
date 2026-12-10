@@ -54,6 +54,7 @@ try {
   assert.notDeepEqual(distances, [...distances].sort((a, b) => a - b));
   await page.keyboard.press('Escape');
   for (const [index, id] of solarOrder.entries()) {
+    if (!index) continue; // the Sun is fixed in the middle
     await page.locator(`[data-piece="${id}"]`).click();
     await page.locator(`[data-slot="${index}"]`).click();
   }

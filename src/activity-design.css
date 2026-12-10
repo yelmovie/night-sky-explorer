@@ -227,6 +227,17 @@
 .distance-row { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-sm); font-size: var(--classroom-small); }
 .distance-row .planet-image { width: 26px; height: 26px; flex: none; }
 .distance-row b { margin-inline-start: auto; }
+button.distance-row { min-height: 48px; background: transparent; color: inherit; font-family: inherit; text-align: start; cursor: pointer; }
+button.distance-row[aria-expanded='true'] { border-color: var(--ui-gold-1); background: var(--ui-glass-hover); }
+.planet-info { margin-block: 10px 4px; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-md); background: var(--ui-glass); }
+.classroom-dialog .dialog-body .planet-info-tip { margin: 0; font-size: var(--classroom-small); }
+.planet-info h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--classroom-body); }
+.planet-info h3 .planet-image { width: 34px; height: 34px; }
+.planet-info dl { display: grid; gap: 6px; margin: 0; }
+.planet-info dl > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.planet-info dt { color: var(--ui-gold-1); font-size: var(--classroom-small); font-weight: 700; }
+.planet-info dd { margin: 0; font-size: var(--classroom-small); line-height: 1.5; }
+@media (max-width: 560px) { .planet-info dl > div { grid-template-columns: 1fr; gap: 0; } }
 .data-source a { color: var(--ui-gold-1); }
 
 #app .learning-v2[data-scene='s4a'] .light-lab { padding: 0; border: 0; background: none; }

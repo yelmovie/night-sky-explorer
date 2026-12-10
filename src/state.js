@@ -54,7 +54,7 @@ export function freshState() {
       phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left") }, compare: { days: [], note: "" } },
       planets: {
         selected: "mercury", records: {}, feature: "", candidate: "",
-        order: Array(9).fill(null), groups: {},
+        order: ['sun', ...Array(8).fill(null)], groups: {}, // the Sun is fixed in the middle of the orbit board
       },
       classification: { viewed: [], answers: {}, lightTrial: freshLightTrial() },
       pattern: {
@@ -257,7 +257,7 @@ function normalizeDrafts(s, legacyShapes = false) {
       candidate: planets.some((x) => x.id === d.planets.records[p.id].candidate) ? d.planets.records[p.id].candidate : "",
       feature: typeof d.planets.records[p.id].feature === "string" ? d.planets.records[p.id].feature.slice(0, 600) : "",
     }]));
-  d.planets.order = Array.from({ length: 9 }, (_, i) => solarOrder.includes(d.planets.order[i]) ? d.planets.order[i] : null);
+  d.planets.order = Array.from({ length: 9 }, (_, i) => i === 0 ? 'sun' : solarOrder.includes(d.planets.order[i]) && d.planets.order[i] !== 'sun' ? d.planets.order[i] : null);
   // 선택 묶기는 두 무리(암석 / 기체)다. 예전 저장의 세 번째 무리(ice)는 기체 쪽으로 옮긴다(2026-12-01).
   d.planets.groups = Object.fromEntries(planets.filter((p) => ["rock", "gas", "ice"].includes(d.planets.groups?.[p.id]))
     .map((p) => [p.id, d.planets.groups[p.id] === "ice" ? "gas" : d.planets.groups[p.id]]));

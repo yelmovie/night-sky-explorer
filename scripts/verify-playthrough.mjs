@@ -198,7 +198,7 @@ try {
     pass('3D planet model: turning it finds three observation spots before the feature choices open');
     await learn('toggle-three');
   } await nextActivity(); await scene('s3b');
-  for (const [index, id] of solarOrder.entries()) await drag(page.locator(`[data-piece="${id}"]`), page.locator(`[data-slot="${index}"]`), id === 'sun');
+  for (const [index, id] of solarOrder.entries()) if (index) await drag(page.locator(`[data-piece="${id}"]`), page.locator(`[data-slot="${index}"]`), index === 1); // the Sun is fixed in the middle
   assert.equal(await page.locator('#stage-next').isEnabled(), true);
   await learn('round-1'); assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'), 'true');
   await page.locator('[data-piece="earth"]').click();

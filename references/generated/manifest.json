@@ -15,31 +15,31 @@
   },
   {
     "id": "student",
-    "source": "C:\\Users\\bongb\\.codex\\generated_images\\01a13fe0-b080-7222-a6ef-9ff8eb216cd7\\exec-b7463d64-e3f8-4528-a76c-af8cedeca2e5.png",
+    "source": "references/generated/walk-20261210/student-walk-raw.png",
     "target": "public/assets/generated/student.webp",
-    "generatedAt": "2026-10-22",
+    "generatedAt": "2026-12-10",
     "service": "OpenAI built-in image_gen",
     "usage": "학습용 생성 모델/배경, 실제 관측사진 아님",
     "width": 1254,
     "height": 1254,
     "hasAlpha": true,
-    "sha256": "ff74fccc9c41c5d7896a30e2ab9215cf90d69d0caa477a4ac35afddb4b9b38d8",
+    "sha256": "1ab7dd9e23f389605cc98fd5c1da3113a85c9b7359e579fde2f7de8f829f059d",
     "raw": "references/generated/student.png",
-    "bytes": 923724
+    "bytes": 252970
   },
   {
     "id": "rabbit-walk",
-    "source": "C:\\Users\\bongb\\.codex\\generated_images\\01a13fe0-b080-7222-a6ef-9ff8eb216cd7\\exec-27672764-5006-48e3-ab2b-550fb9c15921.png",
+    "source": "references/generated/walk-20261210/rabbit-walk-raw.png",
     "target": "public/assets/generated/rabbit-walk.webp",
-    "generatedAt": "2026-10-22",
+    "generatedAt": "2026-12-10",
     "service": "OpenAI built-in image_gen",
     "usage": "학습용 생성 모델/배경, 실제 관측사진 아님",
     "width": 1254,
     "height": 1254,
     "hasAlpha": true,
-    "sha256": "5b32e54b94486ede95cac65a39a99a20b3df849ec079494b8b0faceecc22a4ed",
+    "sha256": "602f79fbef360a0df5ac9e06c6d32ac16b32ecdd2ddc9f11500db587e53f9e91",
     "raw": "references/generated/rabbit-walk.png",
-    "bytes": 1277070
+    "bytes": 307624
   },
   {
     "id": "dome-restored",

@@ -32,7 +32,7 @@ const bodyPicture = body => body.kind === 'planet'
   ? planetImage(body.id, `${body.name} 외형 모형`)
   : celestialImage(body.id === 'sun' ? 'sun' : 'star', body.id === 'sun' ? '태양 표면을 표현한 학습용 그림' : `${body.name}의 빛을 확대한 학습용 그림`, `star-orb ${body.id === 'sun' ? 'sun-orb' : 'star-glow'}`).replace('<img ', body.id === 'sun' ? '<img ' : `<img style="--star-color:${body.color || '#e0edff'}" `);
 const planetsForTask = i => i === 0
-  ? ['saturn', 'earth', 'sun', 'neptune', 'mars', 'mercury', 'jupiter', 'uranus', 'venus']
+  ? ['saturn', 'earth', 'neptune', 'mars', 'mercury', 'jupiter', 'uranus', 'venus']
   : planets.map(planet => planet.id);
 
 // 4장 빛 실험 그림(가림판·관찰자 루미): GPT 이미지, 출처 public/assets/CREDITS.md
@@ -60,6 +60,16 @@ function lightExperiment(target, inspected, blocked) {
   </svg>`;
 }
 
+// 3b orbit board, in % of the board: eight tilted rings around a fixed Sun. Slots alternate left and right so neighbours never touch.
+const orbitAngles = [-25, 160, 20, 205, -15, 170, 28, 198];
+const orbitRadius = index => [8.5 + (index - 1) * 5.4, 11 + (index - 1) * 4.1];
+export function orbitPoint(index, turn = 0) {
+  const [rx, ry] = orbitRadius(index), angle = (orbitAngles[index - 1] + turn) * Math.PI / 180;
+  return [50 + rx * Math.cos(angle), 50 + ry * Math.sin(angle)];
+}
+// Seconds for one lap. Inner planets go round faster, as in the real solar system, but the pace is not to scale.
+export const orbitPeriod = index => 20 + index * 9;
+
 export function renderSpaceStage(s, scene, i, ui, helpers) {
   const { tabs, feedback, token } = helpers;
   const d = s.drafts;
@@ -73,7 +83,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       instruction = '행성의 특징을 찾아 기록해요.';
       main = `<div class="planet-choices" role="group" aria-label="조사할 행성">${planets.map(planet => {
         const name = p.records[planet.id] ? `${planet.name} · 기록 완료` : planet.name;
-        return `<button class="planet-choice ${p.selected === planet.id ? 'selected' : ''}" data-learning="planet-${planet.id}" aria-label="${name}" aria-pressed="${p.selected === planet.id}">${planetImage(planet.id, '')}<span>${planet.name}</span>${p.records[planet.id] ? icon('check',16) : ''}</button>`;
+        return `<button class="planet-choice ${p.selected === planet.id ? 'selected' : ''} ${p.records[planet.id] ? 'is-recorded' : ''}" style="--planet:${planet.color}" data-learning="planet-${planet.id}" aria-label="${name}" aria-pressed="${p.selected === planet.id}">${planetImage(planet.id, '')}<span>${planet.name}</span>${p.records[planet.id] ? icon('check',16) : ''}</button>`;
       }).join('')}</div><div class="planet-exhibit"><div class="planet-viewport">
         ${ui.three ? '<div id="planet-viewer" class="planet-viewer"></div>' : planetImage(current.id, `${current.name} 학습용 외형 그림`, 'planet-portrait').replace('<img ',`<img style="transform:scale(${ui.zoom}) rotate(${ui.rotation}deg)" `)}
         ${cloud ? `<canvas class="planet-fog" tabindex="0" role="button" aria-label="관측 구름을 문질러 행성 드러내기"></canvas><span class="fog-tip" aria-hidden="true">${icon('hand', 30)}</span>` : ''}
@@ -81,8 +91,9 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       const seen = ui.spots?.[current.id] || [];
       const searching = ui.three && !p.records[current.id] && spotsLeft(current.id, seen) > 0;
       const choices = `<p class="spot-progress" ${searching ? '' : 'hidden'}><span>반짝이는 곳 찾기</span>${planetSpots[current.id].map((_, index) => `<i class="${index < seen.length ? 'is-on' : ''}"></i>`).join('')}</p><div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징" ${searching ? 'hidden' : ''}>${featureOrder.filter(index => (ui.misses?.['planet-' + current.id] || 0) < 3 || planets[index] === current || (index + planets.indexOf(current)) % 2 === 0 && planets[index].feature !== p.feature).slice(0, (ui.misses?.['planet-' + current.id] || 0) < 3 ? 8 : 4).map(index => {
-        const planet = planets[index], selected = p.feature === planet.feature;
-        return b(featureLabels[planet.id], 'feature-' + index, `choice-card ${selected ? (planet.feature === current.feature ? 'is-right' : 'is-wrong') : ''}`, `aria-pressed="${selected}"`);
+        const planet = planets[index], selected = p.feature === planet.feature, used = !!p.records[planet.id];
+        // A feature already recorded wears its planet's colour and picture, so the card and the planet tab above read as a pair.
+        return b(`${used ? planetImage(planet.id, '', 'card-planet') : ''}<span>${featureLabels[planet.id]}</span>`, 'feature-' + index, `choice-card ${selected ? (planet.feature === current.feature ? 'is-right' : 'is-wrong') : ''} ${used ? 'is-used' : ''}`, `aria-pressed="${selected}"${used ? ` style="--planet:${planet.color}" aria-label="${featureLabels[planet.id]} · ${planet.name}에서 찾은 특징"` : ''}`);
       }).join('')}</div>`;
       tools = `${cloud ? b(`${icon('hand')} 구름 걷기`, 'clear-cloud', 'secondary') : choices}
         ${feedback('planet-feedback', { tone: 'hint', text: '' })}
@@ -93,12 +104,18 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
     case 's3b': {
       const p = d.planets;
       instruction = i === 0 ? '태양에서 가까운 순서로 놓아요.' : '선택 탐구 · 겉모습이 닮은 행성끼리 묶어요.';
-      const slots = `<div class="order-slots">${solarOrder.map((id, index) => `<button class="answer-target ${p.order[index] ? p.order[index] === id ? 'is-correct' : 'needs-review' : ''}" data-slot="${index}" aria-label="${index === 0 ? '태양 자리' : index + '번째 행성 자리'}"><small>${index === 0 ? '중심' : index + '번째'}</small>${token(p.order[index])}</button>`).join('')}</div>`;
+      // The Sun is fixed in the middle; each ring is one place. A planet on its right ring starts to travel (learning.js).
+      const slots = `<div class="orbit-board"><svg class="orbit-rings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${planets.map((_, n) => { const [rx, ry] = orbitRadius(n + 1); return `<ellipse cx="50" cy="50" rx="${rx}" ry="${ry}" class="${p.order[n + 1] === solarOrder[n + 1] ? 'is-lit' : ''}"/>`; }).join('')}</svg>
+        <div class="orbit-sun">${celestialImage('sun', '', 'sun-token')}<strong>태양</strong></div>${planets.map((_, n) => {
+        const index = n + 1, id = p.order[index], name = planets.find(planet => planet.id === id)?.name, [x, y] = orbitPoint(index);
+        const fixed = id === solarOrder[index], tag = fixed ? 'div role="img"' : 'button'; // a planet on its own orbit is scenery, not a control
+        return `<${tag} class="orbit-slot ${id ? fixed ? 'is-correct' : 'needs-review' : 'is-empty'} ${ui.lastSlot === index ? 'just-placed' : ''}" data-slot="${index}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="태양에서 ${index}번째 궤도 · ${id ? name : '비어 있음'}">${id ? `${planetImage(id, '')}<strong>${name}</strong>` : `<span>${index}</span>`}</${fixed ? 'div' : 'button'}>`;
+      }).join('')}</div>`;
       const groups = `<div class="group-targets">${planetGroups.map(group => `<button class="answer-target group-target group-${group.id}" data-group="${group.id}"><strong>${group.name}</strong><span class="group-cue">${groupCues[group.id]}</span><div class="placed-planets">${planets.filter(planet => p.groups[planet.id] === group.id).map(planet => `<span>${planetImage(planet.id, '')}<span>${planet.name}</span></span>`).join('') || '<span class="slot-plus" aria-hidden="true">+</span>'}</div></button>`).join('')}</div>`;
       const available = planetsForTask(i).filter(id => i !== 0 || !p.order.includes(id));
       const tray = available.length ? `<div class="piece-tray" role="group" aria-label="놓을 천체 고르기">${available.map(id => `<button class="planet-chip ${ui.piece === id ? 'selected' : ''} ${i === 1 && p.groups[id] ? 'is-placed' : ''}" aria-pressed="${ui.piece === id}" data-piece="${id}" draggable="true">${token(id)}</button>`).join('')}</div>` : '';
       main = `${tabs(['순서 맞추기', '선택 · 특징 묶기'], [solarOrder.every((id, index) => p.order[index] === id), planets.every(planet => p.groups[planet.id] === planet.group)])}
-        ${i === 0 ? slots : groups}${tray}<p class="model-note">크기·간격은 실제 비율과 달라요</p>`;
+        ${i === 0 ? slots : groups}${tray}<p class="model-note">${i === 0 ? '크기·간격·도는 빠르기는 실제 비율과 달라요' : '크기·간격은 실제 비율과 달라요'}</p>`;
       tools = `${b(`${icon('book')} <span>조사 자료</span>`, 'solar-note', 'secondary')}${feedback('solar-feedback', solarFeedback(p, i))}`;
       break;
     }
@@ -111,7 +128,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       const prediction = `<div class="light-predictions" role="group" aria-label="태양빛을 가렸을 때의 밝기"><p>가림판으로 태양빛을 막으면 금성은?</p>${Object.entries(lightPredictions).map(([id, text]) =>
         b(text, 'predict-light-' + id, 'choice-card' + (trial?.prediction === id ? ' selected' : ''), `aria-pressed="${trial?.prediction===id}"`)
       ).join('')}</div>`;
-      const done = bodies.every(body => viewed.includes(body.id)) && lightTrialReady(trial);
+      const allViewed = bodies.every(body => viewed.includes(body.id)), done = allViewed && lightTrialReady(trial);
       instruction = '가림판으로 태양빛을 막고, 천체가 어떻게 보이는지 비교해요.';
       main = `<div class="light-stage">${lightExperiment(target, inspected, blocked)}
           <p class="light-observation" role="status">${lightObservation(inspected || target, blocked)}</p></div>
@@ -122,8 +139,12 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       tools = `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>
         <div class="light-lab">
           ${trial && !trial.observations.length ? prediction : ''}
-          ${trial?.prediction && tested ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}<br>가려 보니 · ${viewed.includes('venus') ? '금성이 어두워졌어요.' : '금성을 놓아 확인해 봐요.'}</p>` : ''}
-          ${done ? '<p class="light-conclusion">가려도 빛난 천체는 스스로 빛을 내요. 이런 천체가 <b>별</b>이에요.<br>행성은 태양빛을 받아 되비춰요. 이것을 <b>반사</b>라고 해요.</p>' : ''}
+          ${trial?.prediction && tested && !done ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}<br>가려 보니 · ${viewed.includes('venus') ? '금성이 어두워졌어요.' : '금성을 놓아 확인해 봐요.'}</p>` : ''}
+          ${allViewed && blocked && !done ? `<p class="light-next">여덟 천체를 모두 가려 봤어요. 이제 가림판을 치우고 행성이 어떻게 되는지 봐요.</p>${b('가림판 치우기', 'lift-shield', 'primary')}` : ''}
+          ${done ? `<div class="light-conclusion"><p class="light-rule">구분 기준 · <b>스스로 빛을 내나요?</b></p>
+            <dl>${[['star', '별', '스스로 빛을 내는 천체예요.', '그래서 가려도 그대로 빛났어요.'], ['planet', '행성', '태양 둘레를 도는 천체예요. 스스로 빛을 내지 못하고 태양빛을 <b>반사</b>해 빛나요.', '그래서 가리면 어두워졌어요.']].map(([kind, name, meaning, seen]) =>
+              `<div class="is-${kind}"><dt>${name}</dt><dd>${meaning} <span class="light-seen">${seen}</span></dd></div>`).join('')}</dl>
+            <p class="light-bridge">이 기준으로 이름표를 붙여 봐요.</p></div>` : ''}
         </div>`;
       break;
     }

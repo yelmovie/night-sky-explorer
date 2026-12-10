@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 test('home fox is a lightweight crop with unchanged visible pixels and alpha', async () => {
   const source = await readFile(new URL('../public/assets/fox.webp', import.meta.url));
@@ -19,14 +18,20 @@ test('home fox is a lightweight crop with unchanged visible pixels and alpha', a
   }
 });
 
-test('rabbit walk atlas keeps sixteen valid alpha frames within the web asset budget',async()=>{
-  const image=await readFile(new URL('../public/assets/generated/rabbit-walk.webp',import.meta.url));
+// 2026-12-10: both map walkers got real walk cycles (scripts/pack-walk-sheet.mjs). The 11-10 re-encode report no longer describes these files.
+for(const id of ['student','rabbit-walk'])test(`${id} walk atlas keeps sixteen safe frames whose legs really move`,async()=>{
+  const image=await readFile(new URL(`../public/assets/generated/${id}.webp`,import.meta.url));
   const meta=await sharp(image).metadata();
-  const atlas=JSON.parse(await readFile(new URL('../public/assets/generated/sprites.json',import.meta.url),'utf8'))['rabbit-walk'];
-  const report=JSON.parse(await readFile(new URL('../docs/reviews/SPRITE-ENCODING-20261110.json',import.meta.url),'utf8'));
+  const atlas=JSON.parse(await readFile(new URL('../public/assets/generated/sprites.json',import.meta.url),'utf8'))[id];
   assert.equal(meta.width,1254);assert.equal(meta.height,1254);assert.equal(meta.hasAlpha,true);
-  assert.equal(atlas.frames.length,16);assert.ok(image.length<500000);
-  for(const f of atlas.frames){assert.ok(f.x>=0&&f.y>=0&&f.x+f.width<=meta.width&&f.y+f.height<=meta.height);assert.equal(f.pivot.length,2);}
-  assert.equal(createHash('sha256').update(image).digest('hex'),report.outputSha256);
-  assert.equal(report.alphaPixelsChanged,0);assert.equal(report.atlasChanged,false);
+  assert.equal(atlas.frames.length,16);assert.equal(atlas.unsafeCells,0);assert.ok(image.length<500000);
+  const pixels=await sharp(image).ensureAlpha().raw().toBuffer();
+  // Leg area of a frame: the bottom sixth of the body (the old sheets overlapped 0.8-0.98 here, the walk cycles at most 0.74), as a mask relative to the pivot.
+  const legs=f=>{const [,top,,bottom]=f.alphaBounds,from=Math.round(bottom-(bottom-top)/6),mask=new Set();for(let y=from;y<=bottom;y++)for(let x=0;x<f.width;x++)if(pixels[((f.y+y)*meta.width+f.x+x)*4+3]>=128)mask.add((x-Math.round(f.pivot[0]))+':'+(y-f.pivot[1]));return mask;};
+  for(const [n,f] of atlas.frames.entries()){
+    assert.ok(f.x>=0&&f.y>=0&&f.x+f.width<=meta.width&&f.y+f.height<=meta.height);assert.equal(f.pivot.length,2);
+    if(n%4===3)continue;
+    const a=legs(f),b=legs(atlas.frames[n+1]);let same=0;for(const key of a)if(b.has(key))same++;
+    assert.ok(same/Math.max(a.size,b.size)<.8,`frame ${n} and ${n+1} have the same legs`);
+  }
 });

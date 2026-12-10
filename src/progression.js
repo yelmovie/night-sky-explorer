@@ -144,9 +144,9 @@ export function getLearningGuide(state, ui) {
       return { target: '#planet-feature', text: '행성 그림에서 보이는 특징을 골라요.' };
     case 's3b':
       if (round === 0 && d.planets.order.every(Boolean) && !ui.piece)
-        return { target: '.order-slots', text: '다시 살펴볼 자리를 눌러 천체를 꺼내요.' };
+        return { target: '.orbit-board', text: '다시 살펴볼 자리를 눌러 천체를 꺼내요.' };
       return ui.piece
-        ? { target: round ? '.group-targets' : '.order-slots', text: round ? '어울리는 무리를 골라요.' : '태양과의 거리를 비교해 놓을 자리를 골라요.' }
+        ? { target: round ? '.group-targets' : '.orbit-board', text: round ? '어울리는 무리를 골라요.' : '태양과의 거리를 비교해 놓을 자리를 골라요.' }
         : { target: '.piece-tray', text: '아래에서 놓을 천체를 골라요.' };
     case 's4a': {
       // 예상 → 가림판으로 가리기 → 가린 채 여덟 천체를 하나씩 → 가림판 치우기

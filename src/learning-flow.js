@@ -51,11 +51,12 @@ export function nextBody(answers, currentId) {
 }
 
 export function solarFeedback(draft, round) {
-  const items = round === 0 ? solarOrder : planets.map(p => p.id);
-  const placed = items.filter((id, index) => round === 0 ? draft.order[index] : draft.groups[id]);
-  const correct = items.filter((id, index) => round === 0 ? draft.order[index] === id : draft.groups[id] === planets.find(p => p.id === id).group);
+  // The Sun (order[0]) is fixed on the board, so only the eight planets are counted.
+  const items = planets.map(p => p.id);
+  const placed = items.filter((id, index) => round === 0 ? draft.order[index + 1] : draft.groups[id]);
+  const correct = items.filter((id, index) => round === 0 ? draft.order[index + 1] === id : draft.groups[id] === planets.find(p => p.id === id).group);
   const misplaced = planets.find(planet => draft.groups[planet.id] && draft.groups[planet.id] !== planet.group);
-  const retry = round === 0 ? '점선 테두리의 자리를 자료와 다시 비교해 봐.' : `${misplaced?.name}의 겉모습을 조사 자료에서 다시 봐.`;
+  const retry = round === 0 ? '주황색 테두리의 행성을 자료와 다시 비교해 봐.' : `${misplaced?.name}의 겉모습을 조사 자료에서 다시 봐.`;
   return { tone: placed.length === correct.length && correct.length ? 'success' : 'hint', text:
     correct.length === items.length ? '모두 연결했어! 자료와 일치하는 모형이야.' : `${correct.length}/${items.length} 연결 완료 · ${placed.length > correct.length ? retry : '행성을 고르고 자리를 눌러도 돼.'}` };
 }
