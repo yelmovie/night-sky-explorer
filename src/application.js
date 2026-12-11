@@ -93,7 +93,7 @@ function notify(message) { const toast = document.querySelector('#toast'); toast
 // 설정 창에서 스위치를 바꾸면 화면을 다시 그리지 않고 헤더 소리 버튼의 그림·이름만 맞춘다.
 function syncSoundButton() { const toggle = app.querySelector('.floating-controls [data-action="sound"]'); if (!toggle) return; const audible = anyAudible(); toggle.innerHTML = icon(audible ? 'sound' : 'mute'); toggle.setAttribute('aria-label', audible ? '소리 끄기' : '소리 켜기'); toggle.setAttribute('aria-pressed', String(!audible)); }
 function controls() {
-  const nav = state.scene === 'home' ? '' : `<nav aria-label="화면 이동">${button(icon('home'), 'home', 'icon-button', 'aria-label="홈"')}${button(icon('back'), 'back', 'icon-button', 'aria-label="이전"')}</nav>`;
+  const nav = state.scene === 'home' ? '' : `<nav aria-label="화면 이동">${button(icon('home'), 'home', 'icon-button', 'aria-label="홈"')}${button(icon('back'), 'back', 'icon-button', 'aria-label="이전"')}${state.scene === 'map' ? '' : button(icon('map'), 'map', 'icon-button', 'aria-label="탐구 지도"')}</nav>`;
   return `<header class="floating-controls">${nav}<nav class="right" aria-label="연구 키트와 설정">${state.scene === 'map' ? button(icon('book'), 'kit', 'icon-button', 'aria-label="연구 키트 열기" title="연구 키트 열기"') : ''}${state.scene === 'map' && mapScreen ? mapScreen.rewardSlotsHtml(state.mapHits) : ''}${button(icon(anyAudible() ? 'sound' : 'mute'), 'sound', 'icon-button', `aria-label="${anyAudible() ? '소리 끄기' : '소리 켜기'}" aria-pressed="${!anyAudible()}"`)}${button(icon('settings'), 'settings', 'icon-button', 'aria-label="설정"')}</nav></header>${state.settings.adminUnlock ? '<div class="preview-ribbon">교사 시연 · 자동저장 안 함 · 설정에서 시연 종료</div>' : ''}`;
 }
 function home() {
