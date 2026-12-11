@@ -1,5 +1,12 @@
 # 별빛 관측 연구소 MVP 인계
 
+## 2026-12-11 개념영상 5편 스테이지 흐름 맞춤 — 완료
+
+- 다섯 편을 지금 활동 흐름에 맞춰 다시 만들었다: 1편 × 표기, 2편 날짜 칸 「?」를 차례대로 채움, 3편 특징(3a) → 궤도판(3b), 4편 가림판 실험(가리면 어두움 / 가려도 빛남 → 「스스로 빛을 내면 별이에요」), 5편 국자 끝 두 별 → 다섯 칸 → 북극성, 내 선(청록 실선)·기준선(노란 점선). 결론 아래 글 꼬리표 대신 활동 되짚기 그림. 판정 표·장면·검증은 [docs/reviews/CONCEPT-FIT-20261211.md](docs/reviews/CONCEPT-FIT-20261211.md).
+- 대사 4줄 새로(`el-concept-{4-2,4-4,5-2,5-3}-v2.mp3`, 출처 `docs/VOICE-PROVENANCE-20261211.json`), 3편 두 줄은 파일 맞바꿈. 대사 글을 바꾸면 `src/voice-lines.js`·`src/concepts.js`·`docs/concept-captions-20261118/stage-N.json`을 같이 바꾸고 `burn.py`로 자막을 다시 입힌다(원본은 `_scratch/caption-motion-20261118/concepts/13/src/`).
+- 검증: `npm test` 210개(커밋만 꺼내 206개) 통과, 빌드 통과, 헤드리스 `--mute-audio` 앱 안 다섯 편 readyState 4·16.01초·장면 버튼 4개·대사 파일·콘솔 오류 0.
+- 운영: 커밋 `81fb4904`, `deploy.sh 13 "13 nightsky" worker-own night-sky-explorer` → Worker `95fa0143-913a-4798-88d9-61b46b294378`. 운영 주소에서 `stage-{1..5}.{mp4,webm,webp}`·새 대사 4개 SHA-256 = 저장소 = 빌드, `stage-4.mp4`·`stage-5.webm` Range 206, `cmp.sh` index·`index-BXnqvFhE.js` MATCH.
+
 ## 2026-12-11 좌측 상단 지도 버튼 — 완료
 
 - 좌측 상단을 홈 → 이전 → 탐구 지도(`icon('map')`, `aria-label="탐구 지도"`) 순서로 맞췄다. 시작 화면엔 묶음이 없고 지도 화면엔 홈·이전만 있다. 지도 버튼은 본문 「탐구 지도」 버튼과 같은 `map` 동작(`go('map')`)을 부른다. `src/application.js` `controls()`, 커밋 `9c83f728`. 공통 지침 `../_shared/NAV-BUTTONS-20261211.md`.
