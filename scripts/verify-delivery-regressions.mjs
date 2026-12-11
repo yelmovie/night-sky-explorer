@@ -84,6 +84,9 @@ try{
     await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
     assert.deepEqual((await stored(page)).drafts.classification.lightTrial.observations,['covered','uncovered']);
     assert.equal((await stored(page)).drafts.classification.lightTrial.prediction,'same');
+    assert.equal(await page.locator('#stage-next').isDisabled(),true);
+    await page.reload();await page.locator('.light-lab .reflection-choices').waitFor();
+    await learn(page,'pick-lit-self');await learn(page,'pick-dim-sun');
     assert.equal(await page.locator('#stage-next').isEnabled(),true);
     assert.match(await page.locator('.light-conclusion').innerText(),/반사/);
     await page.screenshot({path:join(output,`light-comparison-${width}.png`)});

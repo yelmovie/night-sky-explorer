@@ -58,7 +58,7 @@ export function solarFeedback(draft, round) {
   const misplaced = planets.find(planet => draft.groups[planet.id] && draft.groups[planet.id] !== planet.group);
   const retry = round === 0 ? '주황색 테두리의 행성을 자료와 다시 비교해 봐.' : `${misplaced?.name}의 겉모습을 조사 자료에서 다시 봐.`;
   return { tone: placed.length === correct.length && correct.length ? 'success' : 'hint', text:
-    correct.length === items.length ? '모두 연결했어! 자료와 일치하는 모형이야.' : `${correct.length}/${items.length} 연결 완료 · ${placed.length > correct.length ? retry : '행성을 고르고 자리를 눌러도 돼.'}` };
+    correct.length === items.length ? '모두 연결했어! 자료와 일치하는 모형이야.' : `${correct.length}/${items.length} 연결 완료${placed.length > correct.length ? ' · ' + retry : ''}` };
 }
 
 export function connectStars(pattern, from, to) {

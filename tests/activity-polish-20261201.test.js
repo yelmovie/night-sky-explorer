@@ -87,6 +87,9 @@ test('활동을 마치면 방금 본 것을 한 문장으로 되짚는다', () =
   const state = freshState(); state.scene = 's4a';
   state.drafts.classification.viewed = bodies.map(body => body.id);
   state.drafts.classification.lightTrial = { prediction: 'same', observations: ['covered', 'uncovered'], blocked: false };
+  // 2026-12-11: 실험 뒤 두 무리의 빛이 어디서 오는지 먼저 고른다.
+  assert.equal(getLearningGuide(state, { round: 0 }).target, '.reflection-choices');
+  state.drafts.classification.lightTrial.conclusion = '고른 문장';
   const guide = getLearningGuide(state, { round: 0 });
   assert.equal(guide.target, '#stage-next');
   assert.match(guide.text, /별/);

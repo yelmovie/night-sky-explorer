@@ -19,7 +19,7 @@ test('두 배율 사진을 담으면 달 자체의 크기와 커 보이는 모�
   assert.equal(composeReflection(zoomChoices(), { zoom: 'grow' }), '');
   s.drafts.moon.zoomNote = composeReflection(zoomChoices(), { zoom: 'look' });
   assert.ok(s.drafts.moon.zoomNote.includes('그대로'));
-  assert.deepEqual(getStageAction(s, 1), { label: '다음 활동으로', action: 'next', disabled: false });
+  assert.deepEqual(getStageAction(s, 1), { label: '달 표면 비교로', action: 'next', disabled: false });
   assert.equal(restore(JSON.parse(JSON.stringify(s))).drafts.moon.zoomNote, s.drafts.moon.zoomNote);
 });
 

@@ -1,4 +1,4 @@
-import { bodies, patternRegions, solarOrder } from './data.js';
+import { bodies, chapters, patternRegions, solarOrder } from './data.js';
 import { firstReady, stageReady, photoReady } from './state.js';
 import { spotsLeft } from './planet-spots.js';
 
@@ -30,6 +30,16 @@ const lockedReasons = {
 // 이미 표면 비교를 시작했거나 1장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
 export const zoomNotePending = state => firstReady(state, 1) && !hasText(state.drafts.moon.zoomNote) &&
   !state.evidence[1] && !state.drafts.moon.comparisons.some(card => card.spots.length);
+// 4a: 가림판을 치운 뒤 두 무리의 빛이 어디서 오는지 아직 고르지 않았는지.
+// 이미 이름표 붙이기를 시작했거나 4장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
+export const lightConclusionPending = state => {
+  const trial = state.drafts.classification.lightTrial;
+  return !!trial && firstReady(state, 4) && !hasText(trial.conclusion) && !state.evidence[4] &&
+    !Object.values(state.drafts.classification.answers).some(answer => answer?.kind || answer?.reason); // 저장 정리는 여덟 칸을 빈 값으로 채운다
+};
+// 5a: 두 별 무리 가운데 놓인 모양을 아직 고르지 않은 곳이 있는지. 5장을 마쳤거나 별 잇기를 시작한 저장은 다시 묻지 않는다.
+const shapesPending = state => Object.keys(patternRegions).some(region => shapePending(state, region)) &&
+  !state.evidence[5] && !Object.values(state.drafts.pattern.cases).some(card => card?.original);
 // 5a: 별 무리를 살펴본 뒤 「놓인 모양」 문장을 아직 고르지 않았는지.
 // 그 단계를 이미 지난 옛 저장은 복원할 때 「이전 기록」으로 채워져 다시 묻지 않는다(state.js LEGACY_SHAPE).
 export function shapePending(state, region) {
@@ -44,7 +54,7 @@ const recaps = {
   s2b: '밝은 부분은 오른쪽부터 커졌다가, 왼쪽만 남으며 작아졌어요.',
   s3a: '행성마다 표면, 구름, 고리의 모습이 달랐어요.',
   s3b: '태양 둘레를 여덟 행성이 돌아요. 수성이 가장 가깝고 해왕성이 가장 멀어요.',
-  s4a: '가려도 빛난 것은 별, 태양빛을 받아야 빛난 것은 행성이에요.',
+  s4a: '가려도 빛난 천체는 별, 어두워진 천체는 행성이에요.',
   s4b: '별은 스스로 빛나고, 행성은 태양빛을 반사해요.',
   s5b: '선은 사람이 이은 것이고, 별은 제자리에 있어요.',
 };
@@ -57,12 +67,14 @@ export const stageGuesses = {
 export function getStageAction(state, round = 0) {
   if (!/^s[1-5][ab]$/.test(state.scene)) return null;
   const number = +state.scene[1], first = state.scene.endsWith('a'), drafts = state.drafts;
-  const ask = state.scene === 's1a' && zoomNotePending(state);
+  const ask = state.scene === 's1a' && zoomNotePending(state) || state.scene === 's4a' && lightConclusionPending(state) || state.scene === 's5a' && shapesPending(state);
   const ready = (first ? firstReady(state, number) : stageReady(state, number)) && !ask;
-  const result = { label: first ? '다음 활동으로' : '연구 기록 완성', action: first ? 'next' : 'complete', disabled: !ready };
+  // 「다음」 대신 갈 곳의 이름(T3): 달 표면 비교로, 태양계 구성으로 …
+  const nextStep = chapters[number - 1].steps[1], toward = !hasFinal(nextStep) || (nextStep.charCodeAt(nextStep.length - 1) - 0xac00) % 28 === 8 ? '로' : '으로'; // ㄹ 받침도 「로」
+  const result = { label: first ? nextStep + toward : '연구 기록 완성', action: first ? 'next' : 'complete', disabled: !ready };
   if (ready) return result;
   // 잠긴 버튼 옆 이유 한 줄(B15, docs/reviews/COPY-DRAFT-20261121.md 제안 1). s5a는 조건이 북극성 찾기로 바뀌어 넣지 않았다.
-  if (ask) result.reason = '두 사진을 비교한 문장을 고르면 열려요.';
+  if (ask) result.reason = { s4a: '두 무리의 빛이 어디서 오는지 고르면 열려요.', s5a: '별 무리가 놓인 모양을 고르면 열려요.' }[state.scene] || '두 사진을 비교한 문장을 고르면 열려요.';
   else if (lockedReasons[state.scene]) result.reason = lockedReasons[state.scene];
   let done, labels;
   switch (state.scene) {
@@ -140,7 +152,7 @@ export function getLearningGuide(state, ui) {
         : { target: ui.predictionAdjusted?.[round] ? '[data-learning="reveal-phase"]' : '.prediction-adjust', text: ui.predictionAdjusted?.[round] ? '예상을 저장하고 관측 자료와 비교해요.' : `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };
-      if (ui.three && !d.planets.records[d.planets.selected] && spotsLeft(d.planets.selected, ui.spots?.[d.planets.selected]) > 0) return { target: '#planet-viewer', text: '행성을 돌려 반짝이는 곳을 찾아요.' };
+      if (ui.three && !d.planets.records[d.planets.selected] && spotsLeft(d.planets.selected, ui.spots?.[d.planets.selected]) > 0) return { target: '#planet-viewer', text: '반짝이는 곳 세 군데를 찾아요.' };
       return { target: '#planet-feature', text: '행성 그림에서 보이는 특징을 골라요.' };
     case 's3b':
       if (round === 0 && d.planets.order.every(Boolean) && !ui.piece)
@@ -151,6 +163,7 @@ export function getLearningGuide(state, ui) {
     case 's4a': {
       // 예상 → 가림판으로 가리기 → 가린 채 여덟 천체를 하나씩 → 가림판 치우기
       const trial = d.classification.lightTrial, blocked = trial?.blocked ?? !!ui.lightBlocked;
+      if (lightConclusionPending(state)) return { target: '.reflection-choices', text: '두 무리는 빛이 어디서 올까요? 골라 봐요.' };
       if (trial && !trial.prediction) return { target: '.light-predictions', text: '가림판으로 태양빛을 막으면 어떻게 될까요? 먼저 예상해요.' };
       const body = bodies.find(item => !d.classification.viewed.includes(item.id));
       if (body && !blocked) return { target: '[data-shield]', text: '가림판을 끌어 태양빛이 가는 길을 막아요.' };

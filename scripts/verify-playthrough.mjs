@@ -126,6 +126,11 @@ try {
   await complete(1);
   assert.equal(await page.locator('[data-learning="play-time"]').count(), 0);
   pass('No automatic playback can observe on the student\'s behalf');
+  // 2026-12-11: 차례가 아닌 날짜는 모습만 보여 주고 담지 않으며, 날짜 단추가 2.5초 쉰다.
+  await learn('seek-day-17');
+  assert.deepEqual((await stored()).drafts.phases.captures, [], 'An out-of-order day is shown but not recorded');
+  assert.equal(await page.locator('[data-learning="seek-day-3"]').isDisabled(), true);
+  await page.locator('[data-learning="seek-day-3"]:not([disabled])').waitFor();
   for (const day of [3, 7, 10, 17, 21, 25]) {
     const before = (await stored()).drafts.phases.captures;
     await learn('seek-day-' + day);
@@ -239,7 +244,18 @@ try {
   await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
   assert.deepEqual((await stored()).drafts.classification.lightTrial.observations,['covered','uncovered']);
   assert.equal((await stored()).drafts.classification.lightTrial.prediction,'same');
+  // 2026-12-11: 치운 뒤에는 이름 대신 두 무리 빛의 출처를 먼저 고른다. 틀린 짝은 문장이 되지 않는다.
+  assert.equal(await page.locator('#stage-next').isDisabled(), true);
+  assert.equal(await page.locator('.light-conclusion').count(), 0);
+  assert.doesNotMatch(await page.locator('.light-lab .reflection-choices').innerText(), /별|행성/);
+  await learn('pick-lit-sun');
+  assert.equal(await page.locator('#reflection-feedback').isVisible(), true);
+  assert.equal(await page.locator('[data-learning="pick-lit-self"]').isDisabled(), true, 'chips rest while the hint is read');
+  await page.locator('[data-learning="pick-lit-self"]:not([disabled])').waitFor();
+  await learn('pick-lit-self'); await learn('pick-dim-sun');
+  assert.ok((await stored()).drafts.classification.lightTrial.conclusion.length > 5);
   assert.match(await page.locator('.light-conclusion').innerText(), /반사/);
+  assert.equal(await page.locator('#stage-next').textContent(), '근거 판별로');
   await nextActivity();
   await scene('s4b');
   const firstBody = bodies[0];

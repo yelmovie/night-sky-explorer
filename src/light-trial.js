@@ -12,6 +12,8 @@ export function normalizeLightTrial(raw) {
     if (raw.observations.includes('uncovered')) trial.observations.push('uncovered');
   }
   trial.blocked = trial.observations.length > 0 && raw.blocked === true;
+  // 실험 뒤 학생이 고른 결론 문장(2026-12-11). 없는 옛 저장은 그대로 두고, 진행은 progression.js lightConclusionPending이 판단한다.
+  if (typeof raw?.conclusion === 'string' && trial.observations.includes('uncovered')) trial.conclusion = raw.conclusion.slice(0, 120);
   return trial;
 }
 export const lightTrialReady = trial => trial === null || !!trial?.prediction &&

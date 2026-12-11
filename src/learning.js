@@ -15,9 +15,9 @@ import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage } from './moon-stages.js';
 import { renderSpaceStage, orbitPoint, orbitPeriod } from './space-stages.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
-import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, dayCompareChoices, shapeChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
+import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
-import { discoveryDays, discoveryStopLabel } from './discovery-route.js';
+import { discoveryDays, discoveryStopLabel, discoveryProgress } from './discovery-route.js';
 import { recordPhase, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars } from './learning-flow.js';
 import './activity-design.css';
 
@@ -135,6 +135,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   }
   function reflectionTarget(){
     if(scene==='s1a')return {groups:zoomChoices(),obj:d.moon,key:'zoomNote'};
+    if(scene==='s4a'&&d.classification.lightTrial)return {groups:lightChoices(),obj:d.classification.lightTrial,key:'conclusion'};
     if(scene==='s1b')return {groups:moonSurfaceChoices(d.moon.comparisons[round()].spots),obj:d.moon.comparisons[round()],key:'observation'};
     if(scene==='s5a'&&round()<2)return {groups:shapeChoices(regions[round()]),obj:(d.pattern.shapes||={}),key:regions[round()]};
     if(scene==='s2b')return {groups:phaseChoices(day(),prediction().original),obj:prediction(),key:'reflection'};
@@ -146,13 +147,19 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     const [group,...rest]=value.split('-'),id=rest.join('-'),store=(learningUI.picks||={}),picks=(store[scene+'-'+round()]||={});
     picks[group]=id;
     const option=target.groups.find(item=>item.key===group)?.options.find(item=>item.id===id);
-    if(option&&!option.ok){track(s,'retries');sound?.play('retry');}
+    if(option&&!option.ok){track(s,'retries');sound?.play('retry');learningUI.rest=Date.now()+2500;}
     const sentence=composeReflection(target.groups,picks);
     target.obj[target.key]=sentence;
     if(sentence){sound?.play('success');track(s,'reviews');}
     redraw();
   }
   function captureDay(day){
+    // 달은 날짜 차례대로 관측한다: 빛나는 날짜보다 뒤의 관측일은 모습만 보여 주고 담지 않는다(아무 날짜나 연타해 넘기지 않게, Q4).
+    const next=discoveryProgress(d.phases.captures).next;
+    if(discoveryDays.includes(day)&&!d.phases.captures.includes(day)&&day!==next){
+      updateDay();commit();notify(`달은 날짜 차례대로 관측해요. ${next}일째부터 담아 봐요.`);
+      learningUI.rest=Date.now()+2500;restChoices();return;
+    }
     const captureButton = $('#capture-phase');
     const restoreFocus = document.activeElement === captureButton;
     if (recordPhase(d.phases, day)) {
@@ -316,8 +323,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       if(!correct)track(s,'retries');
       if(correct)sound?.mapCue?.('pieceDrop');else sound?.play('retry');learningUI.lastSlot=slot;redraw();learningUI.lastSlot=null;
       if(!group&&!correct){
-        const n=miss('order'),name=planets.find(p=>p.id===id).name,closer=solarOrder.indexOf(id)-1;
-        if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:`조사 자료에서 ${name}보다 숫자가 작은 행성은 ${closer}개야. 그다음 자리를 찾아봐.`});
+        const n=miss('order'),name=planets.find(p=>p.id===id).name;
+        if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:`조사 자료에서 ${name}보다 숫자가 작은 행성이 몇 개인지 세어 봐. 그다음 자리야.`});
         else if(n===2)showFeedback('solar-feedback',{tone:'hint',text:'‘조사 자료’를 열어 봐. 숫자가 작을수록 태양과 가까워.'});
       }
       if(group&&learningUI.piece)showFeedback('solar-feedback',{...solarFeedback(d.planets,1),text:`${solarFeedback(d.planets,1).text} · 선택: ${planets.find(p=>p.id===learningUI.piece).name}`});
@@ -403,5 +410,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     roundTimer=setTimeout(()=>{if(disposed||s.scene!==scene||document.querySelector('dialog[open]'))return;action('round-'+autoRound.round);},1300);
   }
   guide();
+  // 틀리게 고르거나 차례가 아닌 날짜를 누르면 힌트를 읽는 동안(2.5초) 고르기 단추가 잠시 쉰다. 벌점·기록 없음(Q4 연타 방지).
+  function restChoices(){const left=(learningUI.rest||0)-Date.now(),buttons=$$('.sentence-chip,.discovery-stops button');if(left<=0)return;buttons.forEach(b=>b.disabled=true);setTimeout(()=>{if(!disposed)buttons.forEach(b=>b.disabled=false);},left);}
+  restChoices();
   return ()=>{disposed=true;scopeVoiceCleanup();gestures.abort();clearTimeout(roundTimer);releaseViewport();clearTimeout(advanceTimer);starResize?.disconnect();touchCleanup();viewer?.dispose();};
 }

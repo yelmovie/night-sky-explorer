@@ -9,15 +9,16 @@ const lineKey = line => [...line].sort().join(':');
 // 1b: 학생이 고른 두 곳의 실제 그림 밝기(moon-brightness.js)로 판정한다.
 // 눈으로 가리기 어려운 차이(8 미만)는 어느 쪽을 골라도 받아 주고, 그림과 분명히 어긋나는 문장만 돌려보낸다.
 export function moonSurfaceChoices(spots = []) {
-  const [first, second] = spots.map(surfaceBrightness), gap = (first ?? 0) - (second ?? 0);
+  const [first, second] = spots.map(surfaceBrightness), gap = (first ?? 0) - (second ?? 0), same = Math.abs(gap) < 2;
   const hint = '두 확대 그림을 나란히 봐. 짙은 회색이 더 넓은 쪽은 어디일까?';
   return [{
     key: 'dark',
     title: '더 어두운 곳은 어디인가요?',
     options: [
-      { id: 'first', label: '①번', text: '①번 쪽이 더 어두웠어요.', ok: gap < 8, hint },
-      { id: 'second', label: '②번', text: '②번 쪽이 더 어두웠어요.', ok: gap > -8, hint },
-      { id: 'similar', label: '비슷해요', text: '두 곳의 밝기가 비슷했어요.', ok: Math.abs(gap) < 12, hint: '두 확대 그림의 회색이 정말 비슷할까? 밝은 쪽과 어두운 쪽을 찾아봐.' },
+      // 2026-12-11: 반대쪽이 더 밝은데도 「더 어두웠어요」를 받아 주던 여유를 없앴다. 차이가 작으면 「비슷해요」도 맞고, 눈으로 못 가릴 만큼(2 미만)이면 셋 다 받는다.
+      { id: 'first', label: '①번', text: '①번 쪽이 더 어두웠어요.', ok: gap <= -4 || same, hint },
+      { id: 'second', label: '②번', text: '②번 쪽이 더 어두웠어요.', ok: gap >= 4 || same, hint },
+      { id: 'similar', label: '비슷해요', text: '두 곳의 밝기가 비슷했어요.', ok: Math.abs(gap) < 8, hint: '두 확대 그림의 회색이 정말 비슷할까? 밝은 쪽과 어두운 쪽을 찾아봐.' },
     ],
   }];
 }
@@ -49,6 +50,20 @@ export function zoomChoices() {
       { id: 'look', text: '달은 그대로이고, 더 크게 보였어요.', ok: true },
     ],
   }];
+}
+
+// 4a: 가림판 실험을 마친 뒤 두 무리의 빛이 어디서 오는지 학생이 고른다. 「별」「행성」 이름은 고른 뒤에 붙인다.
+export function lightChoices() {
+  return [
+    { key: 'lit', title: '가려도 그대로 빛난 천체는?', options: [
+      { id: 'self', text: '스스로 빛을 내요.', ok: true },
+      { id: 'sun', text: '태양빛을 받아 빛나요.', ok: false, hint: '태양빛을 막았는데도 빛났어. 그 빛은 어디서 왔을까?' },
+    ] },
+    { key: 'dim', title: '가리면 어두워진 천체는?', options: [
+      { id: 'self', text: '스스로 빛을 내요.', ok: false, hint: '스스로 빛난다면 가려도 그대로 빛났을 거야. 가렸을 때 어떻게 됐지?' },
+      { id: 'sun', text: '태양빛을 받아 빛나요.', ok: true },
+    ] },
+  ];
 }
 
 // 선택 활동: 날짜가 다른 달 그림(학습 모형) 두 장에서 같은 점과 달라진 점을 하나씩 고른다. 두 그림의 값으로 판정한다.

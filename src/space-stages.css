@@ -240,17 +240,12 @@ body.reduce-motion .learning-v2[data-scene='s4a'] .light-flow { animation: none;
 #app .learning-v2 .toolbox .feature-choices .choice-card .card-planet { position: absolute; left: -8px; top: -10px; width: 20px; height: 20px; filter: drop-shadow(0 1px 2px #0009); }
 #app .learning-v2[data-scene='s3a'] .planet-choice.is-recorded { border-color: var(--planet); box-shadow: inset 0 -5px 0 var(--planet); }
 
-/* 4a: the last step gets its own button, and the conclusion spells out both definitions next to what the child saw. */
-#app .learning-v2[data-scene='s4a'] .light-lab .light-next { margin: 6px 0; color: #fff2cf; font-weight: 700; }
-#app .learning-v2[data-scene='s4a'] .light-conclusion .light-rule { margin: 0 0 6px; }
-/* Portrait: the finished lab holds only the conclusion, so it takes both columns and both rows; the bridge line gives way to keep the shield on screen. */
+/* 4a: after the child picks where each group's light comes from, the conclusion names the two kinds. */
+/* Portrait: the finished lab holds only the conclusion, so it takes both columns and both rows. */
 #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-lab .light-conclusion { grid-column: 1 / -1; grid-row: 1 / 3; }
-#app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-lab .light-conclusion .light-bridge { display: none; }
 @media (max-width: 480px) { /* phone portrait: definitions only and tighter boxes, so the shield model keeps its room */
-  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion .light-seen,
   #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .toolbox:has(.light-conclusion) .flow-progress { display: none; }
   #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion { border-top: 0; padding-top: 0; }
-  #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion .light-rule { margin-bottom: 2px; }
   #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion dl { gap: 3px; }
   #app .learning-v2[data-layout='portrait'][data-scene='s4a'] .light-conclusion dl > div { padding: 3px 6px; }
 }
@@ -260,7 +255,6 @@ body.reduce-motion .learning-v2[data-scene='s4a'] .light-flow { animation: none;
 #app .learning-v2[data-scene='s4a'] .light-conclusion dt { color: var(--ui-gold-1); font-weight: 800; font-size: var(--classroom-body); line-height: 1.3; }
 #app .learning-v2[data-scene='s4a'] .light-conclusion .is-planet dt { color: #bfe3f7; }
 #app .learning-v2[data-scene='s4a'] .light-conclusion dd { margin: 0; color: #e4eee8; font-size: var(--classroom-small); line-height: 1.4; }
-#app .learning-v2[data-scene='s4a'] .light-conclusion .light-bridge { margin: 6px 0 0; color: #fff2cf; font-weight: 700; }
 
 /* 3b: orbit board. The Sun is fixed in the middle and each ring is one place; planets are round tokens, not cards. */
 #app .learning-v2[data-scene='s3b'] .orbit-board { position: relative; flex: 1 1 0; min-height: 96px; container-type: size; }

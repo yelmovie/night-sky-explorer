@@ -5,8 +5,8 @@ import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } 
 import { conceptArt } from './concept-assets.js';
 import { classificationFeedback, solarFeedback } from './learning-flow.js';
 import './space-stages.css';
-import { patternChoices, shapeChoices, choiceMarkup } from './reflection-chips.js';
-import { shapePending } from './progression.js';
+import { patternChoices, shapeChoices, lightChoices, choiceMarkup } from './reflection-chips.js';
+import { shapePending, lightConclusionPending } from './progression.js';
 import { LEGACY_SHAPE } from './state.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
 
@@ -90,7 +90,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
         </div><span class="model-note">8개 중 수성~토성 6개 조사</span></div>`;
       const seen = ui.spots?.[current.id] || [];
       const searching = ui.three && !p.records[current.id] && spotsLeft(current.id, seen) > 0;
-      const choices = `<p class="spot-progress" ${searching ? '' : 'hidden'}><span>반짝이는 곳 찾기</span>${planetSpots[current.id].map((_, index) => `<i class="${index < seen.length ? 'is-on' : ''}"></i>`).join('')}</p><div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징" ${searching ? 'hidden' : ''}>${featureOrder.filter(index => (ui.misses?.['planet-' + current.id] || 0) < 3 || planets[index] === current || (index + planets.indexOf(current)) % 2 === 0 && planets[index].feature !== p.feature).slice(0, (ui.misses?.['planet-' + current.id] || 0) < 3 ? 8 : 4).map(index => {
+      const choices = `<p class="spot-progress" ${searching ? '' : 'hidden'}><span>찾은 곳</span>${planetSpots[current.id].map((_, index) => `<i class="${index < seen.length ? 'is-on' : ''}"></i>`).join('')}</p><div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징" ${searching ? 'hidden' : ''}>${featureOrder.filter(index => (ui.misses?.['planet-' + current.id] || 0) < 3 || planets[index] === current || (index + planets.indexOf(current)) % 2 === 0 && planets[index].feature !== p.feature).slice(0, (ui.misses?.['planet-' + current.id] || 0) < 3 ? 8 : 4).map(index => {
         const planet = planets[index], selected = p.feature === planet.feature, used = !!p.records[planet.id];
         // A feature already recorded wears its planet's colour and picture, so the card and the planet tab above read as a pair.
         return b(`${used ? planetImage(planet.id, '', 'card-planet') : ''}<span>${featureLabels[planet.id]}</span>`, 'feature-' + index, `choice-card ${selected ? (planet.feature === current.feature ? 'is-right' : 'is-wrong') : ''} ${used ? 'is-used' : ''}`, `aria-pressed="${selected}"${used ? ` style="--planet:${planet.color}" aria-label="${featureLabels[planet.id]} · ${planet.name}에서 찾은 특징"` : ''}`);
@@ -139,12 +139,12 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       tools = `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>
         <div class="light-lab">
           ${trial && !trial.observations.length ? prediction : ''}
-          ${trial?.prediction && tested && !done ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}<br>가려 보니 · ${viewed.includes('venus') ? '금성이 어두워졌어요.' : '금성을 놓아 확인해 봐요.'}</p>` : ''}
-          ${allViewed && blocked && !done ? `<p class="light-next">여덟 천체를 모두 가려 봤어요. 이제 가림판을 치우고 행성이 어떻게 되는지 봐요.</p>${b('가림판 치우기', 'lift-shield', 'primary')}` : ''}
-          ${done ? `<div class="light-conclusion"><p class="light-rule">구분 기준 · <b>스스로 빛을 내나요?</b></p>
-            <dl>${[['star', '별', '스스로 빛을 내는 천체예요.', '그래서 가려도 그대로 빛났어요.'], ['planet', '행성', '태양 둘레를 도는 천체예요. 스스로 빛을 내지 못하고 태양빛을 <b>반사</b>해 빛나요.', '그래서 가리면 어두워졌어요.']].map(([kind, name, meaning, seen]) =>
-              `<div class="is-${kind}"><dt>${name}</dt><dd>${meaning} <span class="light-seen">${seen}</span></dd></div>`).join('')}</dl>
-            <p class="light-bridge">이 기준으로 이름표를 붙여 봐요.</p></div>` : ''}
+          ${trial?.prediction && tested && !done ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}</p>` : ''}
+          ${allViewed && blocked && !done ? b('가림판 치우기', 'lift-shield', 'primary') : ''}
+          ${done && lightConclusionPending(s) ? choiceMarkup(lightChoices(), ui.picks?.['s4a-' + i], trial.conclusion || '', { compact: true }) : ''}
+          ${done && !lightConclusionPending(s) ? `<div class="light-conclusion">
+            <dl>${[['star', '별', '스스로 빛을 내는 천체예요.'], ['planet', '행성', '태양 둘레를 돌며, 태양빛을 <b>반사</b>해 빛나요.']].map(([kind, name, meaning]) =>
+              `<div class="is-${kind}"><dt>${name}</dt><dd>${meaning}</dd></div>`).join('')}</dl></div>` : ''}
         </div>`;
       break;
     }

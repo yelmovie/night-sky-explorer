@@ -63,7 +63,7 @@ export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUn
   caption.setAttribute("role", "status");
   const hint = document.createElement("span");
   hint.className = "spot-hint";
-  hint.textContent = "↔ 돌려서 반짝이는 곳을 찾아요";
+  hint.textContent = "↔ 돌려 봐요";
   host.append(layer, caption, hint);
   const seen = new Set(found);
   let current = -1,

@@ -57,6 +57,8 @@ test('천체 자료 여덟 개를 한 화면에서 모두 읽어야 다음 활�
   assert.equal(getStageAction(state, 1).disabled, true);
   state.drafts.classification.lightTrial = { prediction: 'darker', observations: ['covered', 'uncovered'], blocked: false };
   state.drafts.classification.viewed = bodies.map(body => body.id);
+  assert.equal(getStageAction(state, 1).disabled, true);
+  state.drafts.classification.lightTrial.conclusion = '고른 문장';
   assert.equal(getStageAction(state, 1).action, 'next');
   assert.equal(getStageAction(state, 1).disabled, false);
 });
