@@ -1,5 +1,11 @@
 # 별빛 관측 연구소 MVP 인계
 
+## 2026-12-11 좌측 상단 지도 버튼 — 완료
+
+- 좌측 상단을 홈 → 이전 → 탐구 지도(`icon('map')`, `aria-label="탐구 지도"`) 순서로 맞췄다. 시작 화면엔 묶음이 없고 지도 화면엔 홈·이전만 있다. 지도 버튼은 본문 「탐구 지도」 버튼과 같은 `map` 동작(`go('map')`)을 부른다. `src/application.js` `controls()`, 커밋 `9c83f728`. 공통 지침 `../_shared/NAV-BUTTONS-20261211.md`.
+- 검증: `npm test` 206개 통과, 빌드 통과. 어사이드로 1280×720·1024×768·844×390에서 지도·2a·인증서 화면의 버튼 순서·겹침 0, 홈·이전·지도 이동을 확인했다(`_scratch/nav-buttons-20261211/13/`).
+- 운영: `deploy.sh 13nav "13 nightsky" worker-own night-sky-explorer` → Worker `7dfec158-84d2-4240-87ac-4dae5eee5e45`, `cmp.sh` index·`index-DCk5E1vq.js` MATCH, 운영 주소 2a에서 세 버튼과 지도 이동 확인.
+
 ## 2026-12-07 태블릿 직접 플레이 다듬기 — 완료
 
 1024×768에서 학생으로 끝까지 해 보고 고친 8가지(보상 창 겹침, 남는 안내 띠, 4a 미리 말하는 결과·잘린 글, 5a 작은 별, 2a 작은 달, 첫 줄 정답, 3b 작은 행성). 그대로 둔 것과 검증은 [docs/ACTIVITY-POLISH-20261201.md](docs/ACTIVITY-POLISH-20261201.md) 9절.
