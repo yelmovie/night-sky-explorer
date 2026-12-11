@@ -263,14 +263,14 @@ export const voiceLines = [
   {
     "id": "concept-3-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "태양에서 가까운 순서로 여덟 행성이 있어요. 지구도 행성이에요.",
-    "src": "/assets/audio/voices/el-concept-3-2.mp3"
+    "text": "표면, 줄무늬, 고리처럼 행성마다 특징이 달라요.",
+    "src": "/assets/audio/voices/el-concept-3-3.mp3"
   },
   {
     "id": "concept-3-3",
     "speaker": "달토끼 기록원 루미",
-    "text": "표면, 줄무늬, 고리처럼 행성마다 특징이 달라요.",
-    "src": "/assets/audio/voices/el-concept-3-3.mp3"
+    "text": "태양에서 가까운 순서로 여덟 행성이 있어요. 지구도 행성이에요.",
+    "src": "/assets/audio/voices/el-concept-3-2.mp3"
   },
   {
     "id": "concept-3-4",
@@ -287,8 +287,8 @@ export const voiceLines = [
   {
     "id": "concept-4-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "태양빛을 가리면 행성도 어둡게 보여요.",
-    "src": "/assets/audio/voices/el-concept-4-2.mp3"
+    "text": "태양빛을 가리면 행성은 어둡고, 별은 그대로 빛나요.",
+    "src": "/assets/audio/voices/el-concept-4-2-v2.mp3"
   },
   {
     "id": "concept-4-3",
@@ -299,8 +299,8 @@ export const voiceLines = [
   {
     "id": "concept-4-4",
     "speaker": "달토끼 기록원 루미",
-    "text": "밝기나 색이 아니라, 빛이 어디에서 오는지로 판단해요.",
-    "src": "/assets/audio/voices/el-concept-4-4.mp3"
+    "text": "밝기나 색이 아니라, 스스로 빛을 내는지로 구별해요.",
+    "src": "/assets/audio/voices/el-concept-4-4-v2.mp3"
   },
   {
     "id": "concept-5-1",
@@ -311,14 +311,14 @@ export const voiceLines = [
   {
     "id": "concept-5-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "밝은 별들을 선으로 이으면 모양이 보여요.",
-    "src": "/assets/audio/voices/el-concept-5-2.mp3"
+    "text": "국자 끝 두 별 사이만큼 다섯 번 가면 북극성이에요.",
+    "src": "/assets/audio/voices/el-concept-5-2-v2.mp3"
   },
   {
     "id": "concept-5-3",
     "speaker": "달토끼 기록원 루미",
-    "text": "북두칠성과 카시오페이아자리 사이에 북극성이 있어요.",
-    "src": "/assets/audio/voices/el-concept-5-3.mp3"
+    "text": "내 선과 기준선이 달라도 별은 제자리에 있어요.",
+    "src": "/assets/audio/voices/el-concept-5-3-v2.mp3"
   },
   {
     "id": "concept-5-4",

@@ -37,6 +37,7 @@ for (const f of films) {
   await copyFile(join(pub, 'audio', 'Kenney-CC0.txt'), join(dir, 'assets', 'sfx', 'Kenney-CC0.txt'));
   await pose(f.cast, POSES[f.cast][f.askPose], join(img, `${f.cast}-ask.webp`));
   await pose(f.cast, POSES[f.cast].react, join(img, `${f.cast}-react.webp`));
+  for (const p of f.poses || []) await pose(f.cast, POSES[f.cast][p], join(img, `${f.cast}-${p}.webp`)); // 장면 속 관측자 포즈
   const art = { moon: 'moon-surface-v3', sun: 'sun-v3', star: 'starlight-v3', earth: 'earth', venus: 'venus', jupiter: 'jupiter', saturn: 'saturn', mercury: 'mercury', mars: 'mars', uranus: 'uranus', neptune: 'neptune' };
   for (const [name, src] of Object.entries(art)) await sharp(join(pub, 'generated', `${src}.webp`)).resize({ width: name === 'star' ? 256 : 768, withoutEnlargement: true }).webp({ quality: 88, alphaQuality: 95 }).toFile(join(img, `${name}.webp`));
 

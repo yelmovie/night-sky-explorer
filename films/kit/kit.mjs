@@ -42,7 +42,7 @@ export function labels(film, list, prefix, at, gap = .55) {
   return list.map((l, j) => {
     const t = at + j * gap, id = `${prefix}${j}`;
     film.tl(`tl.fromTo('#${id}-dot',{opacity:0,scale:0,transformOrigin:'50% 50%'},{opacity:1,scale:1,duration:.22,ease:'back.out(2)'},${r(t)});`,
-      `tl.fromTo('#${id}-line',{attr:{x2:${l.x},y2:${l.y}}},{attr:{x2:${l.tx},y2:${l.ty}},duration:.24,ease:'power2.out'},${r(t + .08)});`,
+      `tl.fromTo('#${id}-line',{attr:{x2:${l.x},y2:${l.y}},opacity:0},{attr:{x2:${l.tx},y2:${l.ty}},opacity:1,duration:.24,ease:'power2.out'},${r(t + .08)});`,
       `tl.fromTo('#${id}',{opacity:0,scale:.72,xPercent:-50,yPercent:-50},{opacity:1,scale:1,xPercent:-50,yPercent:-50,duration:.3,ease:'back.out(1.8)'},${r(t + .26)});`);
     if (l.sound !== false) film.sound(j % 2 ? 'place' : 'discover', t + .26, .7);
     return `<svg class="leader" viewBox="0 0 1920 1080"><line id="${id}-line" x1="${l.x}" y1="${l.y}" x2="${l.tx}" y2="${l.ty}" stroke="#1c2a4a" stroke-width="5" stroke-linecap="round"/><circle id="${id}-dot" cx="${l.x}" cy="${l.y}" r="14" fill="#d3922a" stroke="#1c2a4a" stroke-width="4"/></svg>
@@ -50,18 +50,16 @@ export function labels(film, list, prefix, at, gap = .55) {
   }).join('\n');
 }
 
-// 4. 결론 한 줄 + 캐릭터 반응. 마지막 프레임이 포스터가 된다.
+// 4. 결론 한 줄 + 활동 되짚기 그림(answerArt) + 캐릭터 반응. 결론 아래에 글 이름표를 늘어놓지 않는다(자막과 겹침). 마지막 프레임이 포스터가 된다.
 export function answerScene(film, f) {
   const s4 = CUES[3];
   film.clip('answer', s4, DURATION - s4, `<div id="answer-text" class="answer">${f.answer}</div>
 <div id="answer-rule" class="rule" style="top:300px"></div>
-${f.proofs.map((p, i) => `<div id="proof${i}" class="tag ${p.cls || ''}" style="left:${p.x}px;top:${p.y}px">${esc(p.text)}</div>`).join('\n')}
 ${f.answerArt || ''}
 <img id="react-char" class="char" src="assets/img/${f.cast}-react.webp" alt="" style="left:1420px;top:${1080 - 620}px;height:600px">
 <div id="react-bubble" class="bubble small" style="right:520px;top:560px">${esc(f.reaction)}</div>`);
   film.tl(`tl.fromTo('#answer-text',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:.2,ease:'power4.out'},${r(s4 + .3)});`,
     `tl.fromTo('#answer-rule',{scaleX:0},{scaleX:1,duration:.5,ease:'power2.inOut'},${r(s4 + .6)});`,
-    ...f.proofs.map((p, i) => `tl.fromTo('#proof${i}',{opacity:0,y:40},{opacity:1,y:0,duration:.45,ease:'expo.out'},${r(s4 + .8 + i * .25)});`),
     ...(f.answerTweens || []).map(line => line.replaceAll('@', String(s4))),
     `tl.fromTo('#react-char',{y:680},{y:0,duration:.55,ease:'back.out(1.3)'},${r(s4 + 1.05)});`,
     `tl.fromTo('#react-char',{scaleY:1},{scaleY:.93,duration:.12,ease:'power2.out'},${r(s4 + 1.6)});tl.to('#react-char',{scaleY:1,duration:.26,ease:'back.out(1.6)'},${r(s4 + 1.72)});`,

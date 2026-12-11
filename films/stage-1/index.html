@@ -51,11 +51,11 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--paper)}
     <img id="r-moon" src="assets/img/moon.webp" alt="" style="position:absolute;left:30px;top:30px;width:540px;height:540px">
     <div style="position:absolute;left:285px;top:250px;width:6px;height:76px;background:#9fc3d6;opacity:.6"></div><div style="position:absolute;left:250px;top:285px;width:76px;height:6px;background:#9fc3d6;opacity:.6"></div>
   </div>
-  <div id="r-x1" class="tag gold" style="left:40px;top:36px">배율 1배</div>
-  <div id="r-x2" class="tag gold" style="left:40px;top:36px">배율 2배</div>
+  <div id="r-x1" class="tag gold" style="left:40px;top:36px">배율 1×</div>
+  <div id="r-x2" class="tag gold" style="left:40px;top:36px">배율 2×</div>
 </div>
-<div id="r-p1" class="photo" style="left:1250px;top:190px;width:500px"><div class="shot" style="height:250px"><img src="assets/img/moon.webp" alt="" style="position:absolute;left:180px;top:55px;width:140px;height:140px"></div><div class="cap">1배 사진</div></div>
-<div id="r-p2" class="photo" style="left:1250px;top:580px;width:500px"><div class="shot" style="height:250px"><img src="assets/img/moon.webp" alt="" style="position:absolute;left:110px;top:-15px;width:280px;height:280px"></div><div class="cap">2배 사진</div></div></div>
+<div id="r-p1" class="photo" style="left:1250px;top:190px;width:500px"><div class="shot" style="height:250px"><img src="assets/img/moon.webp" alt="" style="position:absolute;left:180px;top:55px;width:140px;height:140px"></div><div class="cap">1× 사진</div></div>
+<div id="r-p2" class="photo" style="left:1250px;top:580px;width:500px"><div class="shot" style="height:250px"><img src="assets/img/moon.webp" alt="" style="position:absolute;left:110px;top:-15px;width:280px;height:280px"></div><div class="cap">2× 사진</div></div></div>
       <div id="zoom" class="clip full" data-start="8" data-duration="4.2" data-track-index="5" style="z-index:5"><img id="z-moon" src="assets/img/moon.webp" alt="" style="position:absolute;left:580px;top:190px;width:760px;height:760px">
 <svg class="leader" viewBox="0 0 1920 1080"><line id="z0-line" x1="1036" y1="433.20000000000005" x2="1600" y2="380" stroke="#1c2a4a" stroke-width="5" stroke-linecap="round"/><circle id="z0-dot" cx="1036" cy="433.20000000000005" r="14" fill="#d3922a" stroke="#1c2a4a" stroke-width="4"/></svg>
 <div id="z0" class="tag " style="left:1600px;top:380px">어두운 곳</div>
@@ -65,9 +65,9 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--paper)}
 <div id="z2" class="tag gold" style="left:1580px;top:860px">밝은 곳</div></div>
       <div id="answer" class="clip full" data-start="12.2" data-duration="3.8" data-track-index="6" style="z-index:6"><div id="answer-text" class="answer">달은 그대로, <b>무늬</b>가 또렷해져요</div>
 <div id="answer-rule" class="rule" style="top:300px"></div>
-<div id="proof0" class="tag " style="left:260px;top:420px">배율: 크게 보는 정도</div>
-<div id="proof1" class="tag gold" style="left:260px;top:520px">달의 크기는 그대로</div>
-
+<div id="a-p1" class="photo" style="left:200px;top:350px;width:340px"><div class="shot" style="height:260px"><img src="assets/img/moon.webp" alt="" style="position:absolute;left:86px;top:65px;width:130px;height:130px"></div><div class="cap">1× 사진</div></div><div id="a-p2" class="photo" style="left:600px;top:350px;width:340px"><div class="shot" style="height:260px"><img src="assets/img/moon.webp" alt="" style="position:absolute;left:21px;top:0px;width:260px;height:260px"></div><div class="cap">2× 사진</div></div>
+<svg class="leader" viewBox="0 0 1920 1080"><circle id="a-r1" cx="347.9" cy="486" r="17" fill="none" stroke="#f2c66a" stroke-width="6"/><circle id="a-r2" cx="725.8" cy="473" r="34" fill="none" stroke="#f2c66a" stroke-width="7"/><path id="a-link" d="M367.9 486 L688.8 473" stroke="#d3922a" stroke-width="6" stroke-dasharray="12 10" stroke-linecap="round" fill="none"/></svg>
+<div id="a-same" class="tag small gold" style="left:570px;top:742px">같은 구덩이</div>
 <img id="react-char" class="char" src="assets/img/rabbit-react.webp" alt="" style="left:1420px;top:460px;height:600px">
 <div id="react-bubble" class="bubble small" style="right:520px;top:560px">무늬가 보여!</div></div>
     <audio id="sfx0" class="clip" src="assets/sfx/hint.ogg" data-start="0.813" data-duration="0.49" data-track-index="60" data-volume="0.75"></audio>
@@ -96,20 +96,22 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--paper)}
       tl.fromTo('#r-p2',{opacity:0,y:-70,rotation:4},{opacity:1,y:0,rotation:2,duration:.45,ease:'back.out(1.5)'},6.6);
       tl.to(["#r-win","#r-p1","#r-p2"],{opacity:0,y:-28,duration:.3,ease:'power3.in'},7.58);
       tl.fromTo('#z0-dot',{opacity:0,scale:0,transformOrigin:'50% 50%'},{opacity:1,scale:1,duration:.22,ease:'back.out(2)'},8.9);
-      tl.fromTo('#z0-line',{attr:{x2:1036,y2:433.20000000000005}},{attr:{x2:1600,y2:380},duration:.24,ease:'power2.out'},8.98);
+      tl.fromTo('#z0-line',{attr:{x2:1036,y2:433.20000000000005},opacity:0},{attr:{x2:1600,y2:380},opacity:1,duration:.24,ease:'power2.out'},8.98);
       tl.fromTo('#z0',{opacity:0,scale:.72,xPercent:-50,yPercent:-50},{opacity:1,scale:1,xPercent:-50,yPercent:-50,duration:.3,ease:'back.out(1.8)'},9.16);
       tl.fromTo('#z1-dot',{opacity:0,scale:0,transformOrigin:'50% 50%'},{opacity:1,scale:1,duration:.22,ease:'back.out(2)'},9.7);
-      tl.fromTo('#z1-line',{attr:{x2:830.8,y2:494}},{attr:{x2:330,y2:500},duration:.24,ease:'power2.out'},9.78);
+      tl.fromTo('#z1-line',{attr:{x2:830.8,y2:494},opacity:0},{attr:{x2:330,y2:500},opacity:1,duration:.24,ease:'power2.out'},9.78);
       tl.fromTo('#z1',{opacity:0,scale:.72,xPercent:-50,yPercent:-50},{opacity:1,scale:1,xPercent:-50,yPercent:-50,duration:.3,ease:'back.out(1.8)'},9.96);
       tl.fromTo('#z2-dot',{opacity:0,scale:0,transformOrigin:'50% 50%'},{opacity:1,scale:1,duration:.22,ease:'back.out(2)'},10.5);
-      tl.fromTo('#z2-line',{attr:{x2:960,y2:798}},{attr:{x2:1580,y2:860},duration:.24,ease:'power2.out'},10.58);
+      tl.fromTo('#z2-line',{attr:{x2:960,y2:798},opacity:0},{attr:{x2:1580,y2:860},opacity:1,duration:.24,ease:'power2.out'},10.58);
       tl.fromTo('#z2',{opacity:0,scale:.72,xPercent:-50,yPercent:-50},{opacity:1,scale:1,xPercent:-50,yPercent:-50,duration:.3,ease:'back.out(1.8)'},10.76);
       tl.fromTo('#z-moon',{scale:.62,opacity:0},{scale:1,opacity:1,duration:.6,ease:'expo.out'},8.05);
-      tl.to(["#z-moon","#z0","#z1","#z2",".leader"],{opacity:0,y:-28,duration:.3,ease:'power3.in'},11.799999999999999);
+      tl.to(["#z-moon","#z0","#z1","#z2","#zoom .leader"],{opacity:0,y:-28,duration:.3,ease:'power3.in'},11.799999999999999);
       tl.fromTo('#answer-text',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:.2,ease:'power4.out'},12.5);
       tl.fromTo('#answer-rule',{scaleX:0},{scaleX:1,duration:.5,ease:'power2.inOut'},12.8);
-      tl.fromTo('#proof0',{opacity:0,y:40},{opacity:1,y:0,duration:.45,ease:'expo.out'},13);
-      tl.fromTo('#proof1',{opacity:0,y:40},{opacity:1,y:0,duration:.45,ease:'expo.out'},13.25);
+      tl.fromTo('#a-p1',{opacity:0,y:40},{opacity:1,y:0,duration:.4,ease:'expo.out'},12.2+.75);
+      tl.fromTo('#a-p2',{opacity:0,y:40},{opacity:1,y:0,duration:.4,ease:'expo.out'},12.2+.95);
+      tl.fromTo(['#a-r1','#a-r2'],{opacity:0,scale:.3,transformOrigin:'50% 50%'},{opacity:1,scale:1,duration:.3,ease:'back.out(2)'},12.2+1.5);
+      tl.fromTo('#a-link',{opacity:0},{opacity:1,duration:.3},12.2+1.8);tl.fromTo('#a-same',{opacity:0,xPercent:-50},{opacity:1,xPercent:-50,duration:.3},12.2+1.95);
       tl.fromTo('#react-char',{y:680},{y:0,duration:.55,ease:'back.out(1.3)'},13.25);
       tl.fromTo('#react-char',{scaleY:1},{scaleY:.93,duration:.12,ease:'power2.out'},13.8);tl.to('#react-char',{scaleY:1,duration:.26,ease:'back.out(1.6)'},13.92);
       tl.fromTo('#react-bubble',{opacity:0,scale:.8},{opacity:1,scale:1,duration:.38,ease:'back.out(1.7)'},13.8);
