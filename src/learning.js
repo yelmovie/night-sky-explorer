@@ -10,12 +10,12 @@ import { button,esc,icon,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
 import { mountTouchDrag } from './touch-drag.js';
-import { getStageAction, getLearningGuide } from './progression.js';
+import { getStageAction, getLearningGuide, changeNotePending } from './progression.js';
 import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage } from './moon-stages.js';
 import { renderSpaceStage, orbitPoint, orbitPeriod } from './space-stages.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
-import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
+import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, phaseChangeChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
 import { discoveryDays, discoveryStopLabel, discoveryProgress } from './discovery-route.js';
 import { recordPhase, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars } from './learning-flow.js';
@@ -135,6 +135,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   }
   function reflectionTarget(){
     if(scene==='s1a')return {groups:zoomChoices(),obj:d.moon,key:'zoomNote'};
+    if(scene==='s2a')return {groups:phaseChangeChoices(),obj:d.phases,key:'changeNote'};
     if(scene==='s4a'&&d.classification.lightTrial)return {groups:lightChoices(),obj:d.classification.lightTrial,key:'conclusion'};
     if(scene==='s1b')return {groups:moonSurfaceChoices(d.moon.comparisons[round()].spots),obj:d.moon.comparisons[round()],key:'observation'};
     if(scene==='s5a'&&round()<2)return {groups:shapeChoices(regions[round()]),obj:(d.pattern.shapes||={}),key:regions[round()]};
@@ -175,6 +176,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     }
     updateDay();
     commit();
+    // 여섯 날을 다 담으면 담는 도구 자리에 「달라진 모습」 고르기가 나오도록 다시 그린다(2026-12-11).
+    if (changeNotePending(s)) return redraw();
     if (restoreFocus && captureButton.disabled) $('#screen-title').focus({ preventScroll: true });
   }
   // 선택 활동(+1): 담아 둔 달 그림(학습 모형) 두 장을 골라 같은 점·달라진 점을 하나씩 고르면 관측일지에 남는다. 완료 조건은 바꾸지 않는다.
@@ -268,15 +271,18 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     const day = d.phases.day;
     const illumination = phaseIllumination(day);
     const slider = $('#phase-day');
-    slider.value = day;
-    slider.setAttribute('aria-valuetext', `${day}일째, ${illumination}`);
-    $('#phase-day-value').textContent = day + '일째';
+    // 여섯 날을 다 담고 문장을 고르는 동안에는 담는 도구(막대·기록 단추)가 없다.
+    if (slider) {
+      slider.value = day;
+      slider.setAttribute('aria-valuetext', `${day}일째, ${illumination}`);
+      $('#phase-day-value').textContent = day + '일째';
+    }
     $('#day-label').textContent = day + '일째';
     $('#phase-count').textContent = illumination;
     $('#phase-moon-image').innerHTML = observedMoonSVG(day);
     viewer?.setDay(day);
-    $('#capture-phase').disabled = d.phases.captures.includes(day);
-    $('#phase-compare').disabled = d.phases.captures.length < 2;
+    if ($('#capture-phase')) $('#capture-phase').disabled = d.phases.captures.includes(day);
+    if ($('#phase-compare')) $('#phase-compare').disabled = d.phases.captures.length < 2;
     $$('.discovery-stops button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.learning===`seek-day-${day}`)));
   }
   if(scene==='s2a'){

@@ -401,8 +401,8 @@ export const voiceLines = [
   {
     "id": "hint-s4b-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "관측 기록을 열어 봐요. 태양빛을 가렸을 때 그 천체가 어떻게 됐는지가 근거예요.",
-    "src": "/assets/audio/voices/el-hint-s4b-2-v2.mp3"
+    "text": "관측 기록을 열어 봐요. 가림판 실험에서 그 천체는 어떻게 됐나요?",
+    "src": "/assets/audio/voices/el-hint-s4b-2-v3.mp3"
   },
   {
     "id": "hint-s5a-2",

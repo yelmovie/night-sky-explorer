@@ -5,7 +5,8 @@ import { freshState, restore, firstReady } from '../src/state.js';
 import { getStageAction, getLearningGuide, lightConclusionPending } from '../src/progression.js';
 import { lightChoices, composeReflection } from '../src/reflection-chips.js';
 import { bodies, patternRegions } from '../src/data.js';
-import { moonSurfaceChoices } from '../src/reflection-chips.js';
+import { moonSurfaceChoices, phaseChangeChoices, composeReflection as compose } from '../src/reflection-chips.js';
+import { changeNotePending } from '../src/progression.js';
 
 const finishedTrial = () => {
   const s = freshState(); s.scene = 's4a';
@@ -84,4 +85,19 @@ test('1b는 더 밝은 쪽을 「더 어두웠어요」로 고르면 기록하�
   assert.deepEqual(ok(mid, dark), ['second', 'similar']);
   assert.deepEqual(ok(dark, light), ['first']);
   assert.deepEqual(ok(near, mid), ['similar']);
+});
+
+test('2a는 여섯 날을 다 담은 뒤 달라진 모습을 고르면 열리고, 2b를 시작한 옛 저장은 다시 묻지 않는다', () => {
+  const s = freshState(); s.scene = 's2a'; s.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
+  assert.equal(changeNotePending(s), true);
+  assert.equal(getStageAction(s, 0).disabled, true);
+  assert.equal(compose(phaseChangeChoices(), { change: 'grow' }), '');
+  s.drafts.phases.changeNote = compose(phaseChangeChoices(), { change: 'wax-wane' });
+  assert.equal(getStageAction(s, 0).disabled, false);
+  assert.equal(restore(JSON.parse(JSON.stringify(s))).drafts.phases.changeNote, s.drafts.phases.changeNote);
+  const old = freshState(); old.scene = 's2a'; old.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
+  delete old.drafts.phases.changeNote; old.drafts.phases.predictions[14].revealed = true;
+  const back = restore(JSON.parse(JSON.stringify(old)));
+  assert.equal(back.drafts.phases.changeNote, '');
+  assert.equal(changeNotePending(back), false);
 });

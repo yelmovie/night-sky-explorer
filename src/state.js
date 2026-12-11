@@ -10,8 +10,9 @@ const stageIds = [1, 2, 3, 4, 5];
 const predictionDays = [14, 24];
 const legacyBodyIds = ["sun", "sirius", "venus", "jupiter"];
 const legacyPlanetIds = ["mars", "jupiter", "saturn"];
-const prediction = (side = "right") => ({
-  amount: 35, side, original: null, revealed: false, overlay: false, reflection: "",
+// 24일째 시작값은 실제 달(약 31%·왼쪽)과 겹치지 않게 60%에서 시작한다(손대지 않은 예상이 그대로 정답이 되지 않게, 2026-12-11).
+const prediction = (side = "right", amount = 35) => ({
+  amount, side, original: null, revealed: false, overlay: false, reflection: "",
 });
 const patternCase = () => ({
   lines: [], original: null, compared: false, showReference: false, reflection: "",
@@ -51,7 +52,7 @@ export function freshState() {
         comparisons: [{ spots: [], observation: "" }, { spots: [], observation: "" }],
       },
       // compare: 선택 활동 「두 날의 달 비교」(2026-11-30). 완료 조건에는 넣지 않는다.
-      phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left") }, compare: { days: [], note: "" } },
+      phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left", 60) }, compare: { days: [], note: "" }, changeNote: "" },
       planets: {
         selected: "mercury", records: {}, feature: "", candidate: "",
         order: ['sun', ...Array(8).fill(null)], groups: {}, // the Sun is fixed in the middle of the orbit board
@@ -249,6 +250,8 @@ function normalizeDrafts(s, legacyShapes = false) {
     const raw = d.phases.compare, days = validCaptureDays(raw?.days).filter((day) => d.phases.captures.includes(day)).slice(0, 2);
     d.phases.compare = { days, note: days.length === 2 && typeof raw?.note === "string" ? raw.note.slice(0, 600) : "" };
   }
+  // 2a: 여섯 날을 담은 뒤 학생이 고른 「달라진 모습」 문장(2026-12-11). 없는 옛 저장은 progression.js changeNotePending이 다시 묻지 않는다.
+  d.phases.changeNote = typeof d.phases.changeNote === "string" ? d.phases.changeNote.slice(0, 600) : "";
   for (const day of predictionDays) d.phases.predictions[day] = normalizePrediction(d.phases.predictions[day], day === 24 ? "left" : "right");
   if (!planets.some((p) => p.id === d.planets.selected)) d.planets.selected = "mars";
   // Keep an unfinished choice as a draft. Completion validates the observed feature separately.

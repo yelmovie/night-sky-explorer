@@ -40,6 +40,19 @@ export function shapeChoices(region) {
 // 거의 삭이거나 보름이면 그림에서 밝은 쪽을 가릴 수 없다. 볼 수 없는 것은 묻거나 판정하지 않는다.
 const sideVisible = moon => moon.amount > 5 && moon.amount < 95;
 
+// 2a: 여섯 날의 달을 다 담은 뒤 밝은 부분이 어떻게 달라졌는지 학생이 고른다(2026-12-11). 맞는 문장을 가운데에 둔다.
+export function phaseChangeChoices() {
+  return [{
+    key: 'change',
+    title: '여섯 날 동안 밝은 부분은?',
+    options: [
+      { id: 'grow', text: '밝은 부분이 계속 커지기만 했어요.', ok: false, hint: '마지막에 담은 21일째와 25일째 달을 다시 봐. 계속 커졌을까?' },
+      { id: 'wax-wane', text: '밝은 부분이 커졌다가 작아졌어요.', ok: true },
+      { id: 'same', text: '밝은 부분이 날마다 같았어요.', ok: false, hint: '3일째와 17일째 달을 나란히 봐. 밝은 부분이 같을까?' },
+    ],
+  }];
+}
+
 // 1장 첫 활동: 배율을 바꾼 두 사진을 비교한다(달 자체의 크기와 커 보이는 모습 구분). 맞는 문장이 늘 첫 줄이면 읽지 않고 누르므로 순서를 섞어 둔다.
 export function zoomChoices() {
   return [{
@@ -88,15 +101,16 @@ export function dayCompareChoices([first, second]) {
   }];
 }
 
+// 2026-12-11: 「비슷해요」 여유 15 → 10, 「더 커요/작아요」는 6 넘게 차이 날 때. 두 크기 문장이 함께 맞는 구간을 좁혀 아무거나 골라 넘어가지 않게.
 export function phaseChoices(day, original) {
   const actual = phase(day), diff = actual.amount - (original?.amount ?? 0);
   return [{
     key: 'size',
     title: '밝은 부분의 크기는?',
     options: [
-      { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 5, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 클까?' },
-      { id: 'similar', label: '비슷해요', text: '밝은 부분의 크기가 예상과 비슷했어요.', ok: Math.abs(diff) <= 15, hint: '두 그림의 밝은 부분 넓이를 다시 비교해 봐.' },
-      { id: 'smaller', label: '더 작아요', text: '밝은 부분이 내 예상보다 작았어요.', ok: diff < -5, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 작을까?' },
+      { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 6, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 클까?' },
+      { id: 'similar', label: '비슷해요', text: '밝은 부분의 크기가 예상과 비슷했어요.', ok: Math.abs(diff) <= 10, hint: '두 그림의 밝은 부분 넓이를 다시 비교해 봐.' },
+      { id: 'smaller', label: '더 작아요', text: '밝은 부분이 내 예상보다 작았어요.', ok: diff < -6, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 작을까?' },
     ],
   }, {
     key: 'side',

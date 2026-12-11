@@ -30,6 +30,9 @@ const lockedReasons = {
 // 이미 표면 비교를 시작했거나 1장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
 export const zoomNotePending = state => firstReady(state, 1) && !hasText(state.drafts.moon.zoomNote) &&
   !state.evidence[1] && !state.drafts.moon.comparisons.some(card => card.spots.length);
+// 2a: 여섯 날을 다 담은 뒤 달라진 모습을 아직 고르지 않았는지. 2장을 마쳤거나 2b 예상을 시작한 저장은 다시 묻지 않는다.
+export const changeNotePending = state => firstReady(state, 2) && !hasText(state.drafts.phases.changeNote) && !state.evidence[2] &&
+  !Object.values(state.drafts.phases.predictions).some(p => p?.revealed || hasText(p?.reflection));
 // 4a: 가림판을 치운 뒤 두 무리의 빛이 어디서 오는지 아직 고르지 않았는지.
 // 이미 이름표 붙이기를 시작했거나 4장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
 export const lightConclusionPending = state => {
@@ -67,14 +70,14 @@ export const stageGuesses = {
 export function getStageAction(state, round = 0) {
   if (!/^s[1-5][ab]$/.test(state.scene)) return null;
   const number = +state.scene[1], first = state.scene.endsWith('a'), drafts = state.drafts;
-  const ask = state.scene === 's1a' && zoomNotePending(state) || state.scene === 's4a' && lightConclusionPending(state) || state.scene === 's5a' && shapesPending(state);
+  const ask = state.scene === 's1a' && zoomNotePending(state) || state.scene === 's2a' && changeNotePending(state) || state.scene === 's4a' && lightConclusionPending(state) || state.scene === 's5a' && shapesPending(state);
   const ready = (first ? firstReady(state, number) : stageReady(state, number)) && !ask;
   // 「다음」 대신 갈 곳의 이름(T3): 달 표면 비교로, 태양계 구성으로 …
   const nextStep = chapters[number - 1].steps[1], toward = !hasFinal(nextStep) || (nextStep.charCodeAt(nextStep.length - 1) - 0xac00) % 28 === 8 ? '로' : '으로'; // ㄹ 받침도 「로」
   const result = { label: first ? nextStep + toward : '연구 기록 완성', action: first ? 'next' : 'complete', disabled: !ready };
   if (ready) return result;
   // 잠긴 버튼 옆 이유 한 줄(B15, docs/reviews/COPY-DRAFT-20261121.md 제안 1). s5a는 조건이 북극성 찾기로 바뀌어 넣지 않았다.
-  if (ask) result.reason = { s4a: '두 무리의 빛이 어디서 오는지 고르면 열려요.', s5a: '별 무리가 놓인 모양을 고르면 열려요.' }[state.scene] || '두 사진을 비교한 문장을 고르면 열려요.';
+  if (ask) result.reason = { s2a: '여섯 날의 달이 어떻게 달라졌는지 고르면 열려요.', s4a: '두 무리의 빛이 어디서 오는지 고르면 열려요.', s5a: '별 무리가 놓인 모양을 고르면 열려요.' }[state.scene] || '두 사진을 비교한 문장을 고르면 열려요.';
   else if (lockedReasons[state.scene]) result.reason = lockedReasons[state.scene];
   let done, labels;
   switch (state.scene) {
@@ -143,6 +146,7 @@ export function getLearningGuide(state, ui) {
         : { target: '.reflection-choices', text: '두 확대 그림을 비교하고 맞는 문장을 골라요.' };
     case 's2a': {
       const day = [3, 7, 10, 17, 21, 25].find(value => !d.phases.captures.includes(value));
+      if (changeNotePending(state)) return { target: '.reflection-choices', text: '여섯 날의 달을 보고 맞는 문장을 골라요.' };
       if (day === undefined) return { target: '#capture-phase', text: '막대로 다른 날도 살펴보고 담아 봐요.' };
       return { target: `[data-learning="seek-day-${day}"]`, text: '날짜를 눌러 그날의 달을 담아요.' };
     }

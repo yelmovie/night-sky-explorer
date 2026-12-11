@@ -138,6 +138,13 @@ try {
   }
   const phaseCaptures = (await stored()).drafts.phases.captures;
   assert.deepEqual([...phaseCaptures].sort((a, b) => a - b), [3, 7, 10, 17, 21, 25]);
+  // 2026-12-11: 여섯 날을 다 담으면 학생이 달라진 모습을 고른 뒤에 다음 활동이 열린다.
+  assert.equal(await page.locator('#stage-next').isDisabled(), true);
+  await learn('pick-change-grow');
+  assert.equal((await stored()).drafts.phases.changeNote, '', 'a wrong sentence is not recorded');
+  await page.locator('[data-learning="pick-change-wax-wane"]:not([disabled])').waitFor();
+  await learn('pick-change-wax-wane');
+  assert.match((await stored()).drafts.phases.changeNote, /커졌다가 작아졌어요/);
   await learn('seek-day-3');
   assert.equal(await page.locator('[data-learning="capture-phase"]').isDisabled(), true);
   assert.deepEqual((await stored()).drafts.phases.captures, phaseCaptures);

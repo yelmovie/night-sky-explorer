@@ -5,8 +5,8 @@ import { lunarModelVoice } from './lunar-model.js';
 import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
 import { learnButton as b, range, imageFor, icon, esc } from './ui.js';
 import './moon-stages.css';
-import { moonSurfaceChoices, phaseChoices, zoomChoices, choiceMarkup } from './reflection-chips.js';
-import { zoomNotePending } from './progression.js';
+import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, choiceMarkup } from './reflection-chips.js';
+import { zoomNotePending, changeNotePending } from './progression.js';
 
 const modelScope = () => `<aside class="phase-model-scope"><p>${lunarModelVoice.text}</p><span data-phase-model-voice></span></aside>`;
 
@@ -82,7 +82,8 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         <div id="capture-strip">${phaseRecordCollection(p.captures)}</div>
         ${modelScope()}`;
       // 「두 날 비교」는 선택 활동이라 완료 조건과 무관하다. 기록 버튼과 한 줄에 두어 칸 높이를 늘리지 않는다.
-      tools = `${discoveryRoute(p.captures, p.day)}${range('관찰 시점', 'phase-day', 0, 29, p.day, 1, '일째')}
+      // 여섯 날을 다 담으면 담는 도구 대신 달라진 모습을 고르는 문장이 나온다(담은 그림 띠가 근거).
+      tools = changeNotePending(s) ? choiceMarkup(phaseChangeChoices(), ui.picks?.['s2a-' + i], p.changeNote, { compact: true }) : `${discoveryRoute(p.captures, p.day)}${range('관찰 시점', 'phase-day', 0, 29, p.day, 1, '일째')}
         <div class="phase-comparison-actions">${b(`${icon('camera')} <span>이 모습 기록</span>`, 'capture-phase', 'secondary', `id="capture-phase" ${p.captures.includes(p.day) ? 'disabled' : ''}`)}
         ${b(`+1 두 날 비교${p.compare.note ? ' ✓' : ''}`, 'phase-compare', 'secondary', `id="phase-compare" ${p.captures.length < 2 ? 'disabled' : ''}`)}</div>`;
       break;

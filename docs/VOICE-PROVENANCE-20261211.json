@@ -68,6 +68,23 @@
    "file": "public/assets/audio/voices/el-concept-5-3-v2.mp3",
    "sha256": "4dad6dccd579e92c079ef00f1866582cd8b308111ed3951df951933a37f4de9f",
    "replaces": "public/assets/audio/voices/el-concept-5-3.mp3 (파일은 남겨 둠, 코드에서 안 씀)"
+  },
+  {
+   "id": "hint-s4b-2",
+   "speaker": "달토끼 기록원 루미",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs API",
+   "plan": "Creator (2026-12-11 생성 전 사용량 82594/121001자)",
+   "requestId": "DY2bUXGD6UugoJNJn18G",
+   "text": "관측 기록을 열어 봐요. 가림판 실험에서 그 천체는 어떻게 됐나요?",
+   "prompt": "[friendly] 관측 기록을 열어 봐요. 가림판 실험에서 그 천체는 어떻게 됐나요?",
+   "asr": "관측 기록을 열어봐요. 가림판 실험에서 그 천체는 어떻게 됐나요?",
+   "file": "public/assets/audio/voices/el-hint-s4b-2-v3.mp3",
+   "sha256": "68e4007e58feb64462e416c65b0a7018d8a48da6b082c538c2bff8832097c06f",
+   "replaces": "public/assets/audio/voices/el-hint-s4b-2-v2.mp3 (파일은 남겨 둠, 코드에서 안 씀)",
+   "why": "직관 흐름 Q1: 4b 마지막 힌트가 근거 기준을 말하지 않고 관측 기록을 묻게 바꿈(earshot compare: 기존 루미 줄 2개와 fits the set, cos 0.94·0.91)"
   }
  ],
  "swapped": [
