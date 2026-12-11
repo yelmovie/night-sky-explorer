@@ -529,6 +529,7 @@ function render() {
       updateAfterLoad(signal);
     });
   }
+  if (!waiting && learning) sound.preloadActivity?.();
   if (!waiting && learning) cleanup = observationScreen.mountLearning(app, { state, save: persist, render, notify, quiet: dismissNotice, dialog, on, refresh, sound, narration, onFeedback: syncFeedbackVoice });
   if (!waiting && map) {
     const restoredSites = studentSnapshot ? [] : pendingRestoration.slice();

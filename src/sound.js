@@ -174,6 +174,10 @@ export function createSound(getSettings) {
       const files = combat ? Object.values(mapCues).map(entry => entry[0]) : [mapCues.open[0], mapCues.openSparkle[0]];
       for (const file of new Set([...files, ...stepCue.files])) { if (sampleContext) bufferFor(file); else fetchFile(file); }
     },
+    /** 활동 화면의 집기·놓기·발견 소리(작은 파일 다섯 개)를 미리 받는다. 새로고침 뒤 바로 활동에 들어와도 첫 소리가 늦지 않게(2026-12-11). */
+    preloadActivity() {
+      for (const file of new Set(['shieldIn', 'shieldOut', 'piecePick', 'pieceDrop', 'spotFound', 'starFound'].map(name => mapCues[name][0]))) { if (sampleContext) bufferFor(file); else fetchFile(file); }
+    },
     mapCue(kind, hits) { const name = mapCueName(kind, hits); if (name) cue(name); },
     /** One footstep of the walking hero (map, moon path). */
     step,
