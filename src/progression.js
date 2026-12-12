@@ -54,7 +54,7 @@ const recaps = {
   s1a: '배율을 높이니 같은 달이 더 크게 보였어요.',
   s1b: '달 표면에는 밝은 곳과 어두운 곳, 둥근 구덩이가 있어요.',
   s2a: '달의 밝은 부분이 날마다 조금씩 달라졌어요.',
-  s2b: '밝은 부분은 오른쪽부터 커졌다가, 왼쪽만 남으며 작아졌어요.',
+  s2b: '달은 오른쪽부터 차올랐다가 왼쪽만 남았어요.',
   s3a: '행성마다 표면, 구름, 고리의 모습이 달랐어요.',
   s3b: '태양 둘레를 여덟 행성이 돌아요. 수성이 가장 가깝고 해왕성이 가장 멀어요.',
   s4a: '가려도 빛난 천체는 별, 어두워진 천체는 행성이에요.',
@@ -152,7 +152,7 @@ export function getLearningGuide(state, ui) {
     }
     case 's2b':
       return d.phases.predictions[round ? 24 : 14].revealed
-        ? { target: '.reflection-choices', text: '내 예상과 관측 자료를 비교해 맞는 문장을 골라요.' }
+        ? { target: '.reflection-choices', text: '두 그림을 비교해 맞는 문장을 골라요.' }
         : { target: ui.predictionAdjusted?.[round] ? '[data-learning="reveal-phase"]' : '.prediction-adjust', text: ui.predictionAdjusted?.[round] ? '예상을 저장하고 관측 자료와 비교해요.' : `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };

@@ -49,12 +49,13 @@ try{
     await learn(page,'pick-size-smaller');assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
     await learn(page,'pick-size-bigger');await page.waitForTimeout(1700); // 14일째(거의 보름)는 밝은 쪽 방향을 묻지 않는다(2026-11-30)
     assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true');
-    assert.match(await page.locator('.phase-result').innerText(),/내 예상 · 반보다 작아요/); // 2026-12-01: 백분율 대신 쉬운 말
+    assert.equal(await page.locator('[data-learning="pick-size-bigger"]').getAttribute('aria-pressed'),'true'); // 2026-12-12: 고른 문장 단추가 결과로 남는다
+    assert.match(await page.locator('#prediction-amount-value').textContent(),/반보다 작아요/); // 2026-12-01: 백분율 대신 쉬운 말
     await page.screenshot({path:join(output,`phase-comparison-${width}.png`)});
     await page.locator('#stage-next').click();assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'),'true');
     results.push({width,test:'same text/voice playback, incorrect answer correction, visible result, explicit next'});
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions[14].original=null;s.drafts.phases.predictions[14].reflection='이전의 부분 기록';});
-    assert.equal(await page.locator('.phase-result').count(),0,'partial legacy prediction has no fabricated comparison');
+    assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,'partial legacy prediction has no fabricated comparison');
 
     await seed(page,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='mars';});
     assert.match(await page.locator('.planet-exhibit .model-note').innerText(),/8개 중.*6개/);

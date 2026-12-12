@@ -3,7 +3,7 @@ import './discovery-route.css';
 import { representativeDays } from './observation-records.js';
 import { lunarModelVoice } from './lunar-model.js';
 import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
-import { learnButton as b, range, imageFor, icon, esc } from './ui.js';
+import { learnButton as b, range, imageFor, icon } from './ui.js';
 import './moon-stages.css';
 import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, choiceMarkup } from './reflection-chips.js';
 import { zoomNotePending, changeNotePending } from './progression.js';
@@ -90,7 +90,6 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
     }
     case 's2b': {
       const day = i === 0 ? 14 : 24, p = d.phases.predictions[day];
-      const result = p.reflection && p.original ? `<p class="phase-result" role="status"><b>내 예상 · ${litWord(p.original.amount)}<br>관측 · ${litWord(phase(day).amount)}</b><br>${esc(p.reflection)}</p>` : '';
       instruction = `${day}일째 달을 예상하고 비교해요.`;
       main = `${tabs(['14일째 예상', '24일째 예상'], [14, 24].map(day => {
         const prediction = d.phases.predictions[day];
@@ -108,10 +107,11 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         }).join('')}</div></div>`;
       const reference = b(`${icon('book')} 관측 기록`, 'phase-note', 'secondary');
       const choices = choiceMarkup(phaseChoices(day, p.original), ui.picks?.['s2b-' + i], p.reflection, {compact: true});
+      // 12-12 T1(조작 화면 80자): 고른 뒤에도 문장 단추를 그대로 두고 고른 단추만 표시한다(결과 글·「다시 비교하기」 접기 없앰).
       tools = p.revealed
-        ? `${result ? `${result}<details class="prediction-review"><summary>다시 비교하기</summary>${choices}</details>` : choices}
+        ? `${choices}
           <div class="phase-comparison-actions">${b(ui.overlayVisible ? '나란히 보기' : '겹쳐서 비교', 'overlay-phase', 'secondary')}${reference}</div>
-          <details class="prediction-disclosure"><summary>내 모형 더 조절하기</summary>${adjust}</details>`
+          <details class="prediction-disclosure"><summary>모형 조절</summary>${adjust}</details>`
         : `${adjust}${b('예상 저장 · 관측', 'reveal-phase', 'secondary')}${reference}`;
       break;
     }

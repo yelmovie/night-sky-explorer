@@ -148,4 +148,3 @@
 .learning-v2[data-scene='s2b'] .reflection-choices .choice-row { gap: 4px; }
 .learning-v2[data-scene='s2b'] .reflection-choices legend { margin-bottom: 2px; }
 
-.learning-v2[data-scene='s2b'] .phase-result { flex: 0 0 auto; margin: 0; padding: 8px; border: 1px solid #c4aa70; border-radius: 12px; background: #f9f1d9; color: #273f4f; font-size: var(--classroom-small); line-height: 1.35; }

@@ -162,7 +162,7 @@ try {
     // 2026-11-30: 14일째(거의 보름)는 그림에서 밝은 쪽을 가릴 수 없어 방향 문장을 묻지 않는다.
     await learn('pick-size-similar'); if (round) await learn('pick-side-same-side'); else assert.equal(await page.locator('[data-learning^="pick-side-"]').count(), 0);
     assert.ok((await stored()).drafts.phases.predictions[day].reflection.length > 3);
-    if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.match(await page.locator('.phase-result').innerText(),/내 예상/); await nextActivity(); await roundOpens(1); }
+    if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.equal(await page.locator('[data-learning="pick-size-similar"]').getAttribute('aria-pressed'),'true'); await nextActivity(); await roundOpens(1); }
   }
   pass('One tap records each day once; checked sentence choices; comparison preserves the initial prediction');
   await complete(2);
