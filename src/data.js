@@ -241,8 +241,8 @@ export const bodies = [
   },
 ];
 export const reasons = [
-  ["own", "태양빛을 가려도 스스로 빛났어요"],
-  ["reflect", "태양빛을 받아야 빛났어요"],
+  ["own", "가림판과 상관없이 스스로 빛났어요"],
+  ["reflect", "태양빛을 받아야 밝게 보였어요"],
   ["bright", "밝게 보였어요"],
   ["color", "푸르거나 노랗게 보였어요"],
 ];

@@ -134,8 +134,8 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
           <p class="light-observation" role="status">${lightObservation(inspected || target, blocked)}</p></div>
         <div class="light-picker" role="group" aria-label="빛의 길에 놓아 볼 천체">${bodies.map(body => {
         const observed = viewed.includes(body.id), picked = (inspected || target) === body;
-        return `<button class="lab-body ${observed ? 'viewed' : ''} ${picked ? 'selected' : ''}" data-learning="body-${body.id}" aria-label="${body.name}${observed ? body.kind === 'star' ? ' · 가려도 빛남' : ' · 가리면 어두움' : ''}" aria-pressed="${picked}">${bodyPicture(body)}<strong>${body.name}</strong><small>${observed ? body.kind === 'star' ? '가려도 빛남' : '가리면 어두움' : '&nbsp;'}</small></button>`;
-      }).join('')}</div><p class="model-note">학습 모형 · 태양을 직접 보지 않아요</p>`;
+        return `<button class="lab-body ${observed ? 'viewed' : ''} ${picked ? 'selected' : ''}" data-learning="body-${body.id}" aria-label="${body.name}${observed ? body.id === 'sun' ? ' · 그대로 빛남' : body.kind === 'star' ? ' · 가려도 빛남' : ' · 가리면 어두움' : ''}" aria-pressed="${picked}">${bodyPicture(body)}<strong>${body.name}</strong><small>${observed ? body.id === 'sun' ? '그대로 빛남' : body.kind === 'star' ? '가려도 빛남' : '가리면 어두움' : '&nbsp;'}</small></button>`;
+      }).join('')}</div><p class="model-note">학습 모형 · 실제 별은 태양계 밖 아주 멀리 있어요 · 태양을 직접 보지 않아요</p>`;
       tools = `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>
         <div class="light-lab">
           ${trial && !trial.observations.length ? prediction : ''}
@@ -143,7 +143,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
           ${allViewed && blocked && !done ? b('가림판 치우기', 'lift-shield', 'primary') : ''}
           ${done && lightConclusionPending(s) ? choiceMarkup(lightChoices(), ui.picks?.['s4a-' + i], trial.conclusion || '', { compact: true }) : ''}
           ${done && !lightConclusionPending(s) ? `<div class="light-conclusion">
-            <dl>${[['star', '별', '스스로 빛을 내는 천체예요.'], ['planet', '행성', '태양 둘레를 돌며, 태양빛을 <b>반사</b>해 빛나요.']].map(([kind, name, meaning]) =>
+            <dl>${[['star', '별', '스스로 빛을 내는 천체예요.'], ['planet', '행성', '태양 둘레를 돌며, 태양빛을 <b>반사</b>해 밝게 보여요.']].map(([kind, name, meaning]) =>
               `<div class="is-${kind}"><dt>${name}</dt><dd>${meaning}</dd></div>`).join('')}</dl></div>` : ''}
         </div>`;
       break;

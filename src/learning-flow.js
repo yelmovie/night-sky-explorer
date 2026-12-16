@@ -27,7 +27,7 @@ export function classificationFeedback(body, answer = {}, misses = 0) {
   const correct = answer.kind === body.kind && answer.reason === body.evidence;
   const seen = body.kind === 'star' ? '그대로 빛났어' : '어두워졌어';
   return { correct, tone: correct ? 'success' : 'hint', text: correct
-    ? body.kind === 'star' ? `${body.name}: 태양빛을 가려도 스스로 빛났으니 별이야!` : `${body.name}: 태양빛을 받아야 빛났으니 행성이야! 태양빛을 반사한 거야.`
+    ? body.id === 'sun' ? '태양: 스스로 빛을 내니 별이야!' : body.kind === 'star' ? `${body.name}: 가림판과 상관없이 스스로 빛났으니 별이야!` : `${body.name}: 태양빛을 받아야 밝게 보였으니 행성이야! 태양빛을 반사한 거야.`
     : misses >= 3
       ? `가림판 실험을 떠올려 봐. ${body.id === 'sun' ? '태양은 가림판과 상관없이' : `${body.name}의 빛은 태양빛을 가렸을 때`} ${seen}. 그러면 근거와 이름표는?`
       : misses === 2

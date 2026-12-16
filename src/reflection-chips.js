@@ -70,11 +70,11 @@ export function lightChoices() {
   return [
     { key: 'lit', title: '가려도 그대로 빛난 천체는?', options: [
       { id: 'self', text: '스스로 빛을 내요.', ok: true },
-      { id: 'sun', text: '태양빛을 받아 빛나요.', ok: false, hint: '태양빛을 막았는데도 빛났어. 그 빛은 어디서 왔을까?' },
+      { id: 'sun', text: '태양빛을 받아 밝게 보여요.', ok: false, hint: '태양빛을 막았는데도 빛났어. 그 빛은 어디서 왔을까?' },
     ] },
     { key: 'dim', title: '가리면 어두워진 천체는?', options: [
       { id: 'self', text: '스스로 빛을 내요.', ok: false, hint: '스스로 빛난다면 가려도 그대로 빛났을 거야. 가렸을 때 어떻게 됐지?' },
-      { id: 'sun', text: '태양빛을 받아 빛나요.', ok: true },
+      { id: 'sun', text: '태양빛을 받아 밝게 보여요.', ok: true },
     ] },
   ];
 }
