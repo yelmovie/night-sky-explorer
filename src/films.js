@@ -7,12 +7,6 @@ export const films = {
   },
   final: {
     title: '엔딩 · 연구소 복구',
-    transcript: [
-      '루미: 연구원이 직접 관찰하고 검증한 다섯 개의 관측 기록이 모였어요.',
-      '루미: 보정 링이 기준에 맞춰지자 코어가 빛나고 천문 돔이 열려요.',
-      '별여우 연구관: 연구소가 다시 정확한 밤하늘을 기록하기 시작했어. 이건 네가 직접 관찰하고 검증한 결과야.',
-      '별여우 연구관: 네가 해냈어! 이제 별빛 관측 연구원 인증서를 받아 봐.',
-    ],
   },
 };
 
@@ -24,8 +18,6 @@ export function filmMarkup(name) {
     `<div class="film-picture"><video playsinline preload="auto" poster="${base(name)}.webp" aria-label="${film.title} 영상 · 대사 자막 포함">`,
     `<source src="${base(name)}.webm" type="video/webm"><source src="${base(name)}.mp4" type="video/mp4"></video>`,
     '<button class="btn primary film-play" type="button" hidden>영상 재생</button></div>',
-    // 인트로에는 「대사 글로 보기」를 두지 않는다(2026-12-17 사용자 지시). 자막은 영상 안에 있다.
-    film.transcript ? `<details class="film-transcript"><summary>대사 글로 보기</summary><ol>${film.transcript.map(line => `<li>${line}</li>`).join('')}</ol></details>` : '',
   ].join('');
 }
 
