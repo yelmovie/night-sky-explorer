@@ -4,12 +4,6 @@ import { setMediaLevel } from './media-gain.js';
 export const films = {
   intro: {
     title: '프롤로그 · 별빛 관측 연구소',
-    transcript: [
-      '루미: 별빛 관측 연구소의 밤이에요. 오늘도 하늘은 맑고 고요해요.',
-      '루미: 그런데 연구소 장치들이 엉뚱한 데이터를 보내기 시작했어요!',
-      '별빛 가림이: 히히, 망원경 덮개를 꽉 닫아 놨지!',
-      '별여우 연구관: 신입 연구원, 기다리고 있었어. 우리 연구소를 함께 고쳐 줄래?',
-    ],
   },
   final: {
     title: '엔딩 · 연구소 복구',
@@ -30,7 +24,8 @@ export function filmMarkup(name) {
     `<div class="film-picture"><video playsinline preload="auto" poster="${base(name)}.webp" aria-label="${film.title} 영상 · 대사 자막 포함">`,
     `<source src="${base(name)}.webm" type="video/webm"><source src="${base(name)}.mp4" type="video/mp4"></video>`,
     '<button class="btn primary film-play" type="button" hidden>영상 재생</button></div>',
-    `<details class="film-transcript"><summary>대사 글로 보기</summary><ol>${film.transcript.map(line => `<li>${line}</li>`).join('')}</ol></details>`,
+    // 인트로에는 「대사 글로 보기」를 두지 않는다(2026-12-17 사용자 지시). 자막은 영상 안에 있다.
+    film.transcript ? `<details class="film-transcript"><summary>대사 글로 보기</summary><ol>${film.transcript.map(line => `<li>${line}</li>`).join('')}</ol></details>` : '',
   ].join('');
 }
 
