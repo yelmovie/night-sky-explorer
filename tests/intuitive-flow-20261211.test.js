@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { freshState, restore, firstReady } from '../src/state.js';
 import { getStageAction, getLearningGuide, lightConclusionPending } from '../src/progression.js';
 import { lightChoices, composeReflection } from '../src/reflection-chips.js';
-import { bodies, patternRegions } from '../src/data.js';
+import { bodies, patternRegions, reasonsFor } from '../src/data.js';
 import { moonSurfaceChoices, phaseChangeChoices, composeReflection as compose } from '../src/reflection-chips.js';
 import { changeNotePending } from '../src/progression.js';
 
@@ -100,4 +100,15 @@ test('2a는 여섯 날을 다 담은 뒤 달라진 모습을 고르면 열리고
   const back = restore(JSON.parse(JSON.stringify(old)));
   assert.equal(back.drafts.phases.changeNote, '');
   assert.equal(changeNotePending(back), false);
+});
+
+test('태양에는 「태양빛을 받아」라는 말을 붙이지 않는다(4b 근거 보기, 4a 태양이 든 무리)', () => {
+  for (const body of bodies) {
+    const labels = reasonsFor(body);
+    assert.deepEqual(labels.map(([id]) => id), ['own', 'reflect', 'bright', 'color'], body.id);
+    assert.equal(labels.some(([, text]) => text.includes('태양빛')), body.id !== 'sun', body.id);
+  }
+  const [lit, dim] = lightChoices();
+  assert.ok(lit.options.every(option => !option.text.includes('태양빛')));
+  assert.ok(dim.options.find(option => option.ok).text.includes('태양빛'));
 });

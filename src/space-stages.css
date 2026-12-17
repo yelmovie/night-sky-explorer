@@ -73,7 +73,7 @@
 .learning-v2[data-scene='s4a'] .toolbox { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 .learning-v2[data-scene='s4a'] .light-lab { margin: 0; padding: 7px; background: #102c42; border: 1px solid #5e8d9a; border-radius: 14px; }
 .learning-v2[data-scene='s4a'] .light-lab .light-lab-art { display: block; width: 100%; height: 190px; max-height: 190px; min-height: 0; margin: 0; }
-.learning-v2[data-scene='s4a'] .light-lab p { margin: 4px 0 0; color: #e4eee8; font-size: var(--classroom-small); line-height: 1.3; }
+.learning-v2[data-scene='s4a'] .light-lab p:not(.inline-feedback) { margin: 4px 0 0; color: #e4eee8; font-size: var(--classroom-small); line-height: 1.3; }
 .learning-v2[data-scene='s4a'] .light-flow { stroke-dasharray: 9 6; animation: space-light-flow 1.8s linear infinite; }
 .learning-v2[data-scene='s4a'] [data-light-blocked='true'] .light-flow { animation: none; stroke-dasharray: none; }
 .learning-v2[data-scene='s4b'] .body-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 0; }

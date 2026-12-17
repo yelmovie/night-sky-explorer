@@ -246,6 +246,10 @@ export const reasons = [
   ["bright", "밝게 보였어요"],
   ["color", "푸르거나 노랗게 보였어요"],
 ];
+// 태양이 태양빛을 받는다는 말은 맞지 않아 태양만 다른 문구를 쓴다(2026-12-17 사용자 지적).
+export const reasonsFor = (body) => body.id === "sun"
+  ? reasons.map(([id, label]) => [id, id === "reflect" ? "다른 천체의 빛을 받아야 밝게 보였어요" : label])
+  : reasons;
 export const starNames = {
   Polaris: "북극성",
   Caph: "카프",

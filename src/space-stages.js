@@ -1,5 +1,5 @@
 import { lightPredictions, lightTrialReady, lightObservation } from './light-trial.js';
-import { planets, requiredPlanets, solarOrder, bodies, reasons, patternRegions, planetGroups } from './data.js';
+import { planets, requiredPlanets, solarOrder, bodies, reasonsFor, patternRegions, planetGroups } from './data.js';
 import { starChart } from './drawing.js';
 import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
 import { conceptArt } from './concept-assets.js';
@@ -156,7 +156,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
           <div class="claim-target answer-target" data-claim-target aria-label="이름표를 놓는 곳">${answer.kind ? answer.kind === 'star' ? '별' : '행성' : '<span aria-hidden="true">+</span>'}</div>
           <div class="claim-tray" role="group" aria-label="이름표">${b('별', 'kind-star', answer.kind === 'star' ? 'choice-card selected' : 'choice-card', `draggable="true" data-claim="star" aria-pressed="${answer.kind==='star'}"`)}${b('행성', 'kind-planet', answer.kind === 'planet' ? 'choice-card selected' : 'choice-card', `draggable="true" data-claim="planet" aria-pressed="${answer.kind==='planet'}"`)}</div>
         </div><p class="model-note">천체의 빛을 확대한 학습 모형</p>`;
-      tools = `${answer.kind ? `<div class="reason-choices" role="group" aria-label="그렇게 생각한 근거">${reasons.map(([id, label]) => b(label, 'reason-' + id, answer.reason === id ? 'choice-card selected' : 'choice-card', `aria-pressed="${answer.reason===id}"`)).join('')}</div>` : ''}
+      tools = `${answer.kind ? `<div class="reason-choices" role="group" aria-label="그렇게 생각한 근거">${reasonsFor(body).map(([id, label]) => b(label, 'reason-' + id, answer.reason === id ? 'choice-card selected' : 'choice-card', `aria-pressed="${answer.reason===id}"`)).join('')}</div>` : ''}
         ${answer.kind && answer.reason ? feedback('classification-feedback', classificationFeedback(body, answer, ui.misses?.['body-' + body.id] || 0)) : ''}
         <div class="body-note-row">${b(`${icon('book')} 관측 기록`, 'body-note', 'secondary')}<span class="flow-progress">${bodies.filter(item => classificationFeedback(item, d.classification.answers[item.id]).correct).length}/8</span></div>`;
       break;
