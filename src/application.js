@@ -166,7 +166,11 @@ function coreCalibration(core, preview) {
   </section>`;
 }
 function coreView() {
-  const preview = completedCount(state) < 5, core = activeCore(), connected = coreConnected(core);
+  const preview = completedCount(state) < 5, core = activeCore();
+  // 3차(12-22): 기록 5개를 채널에 하나씩 누르던 단계(개념 없는 짝 맞추기 10번)를 없앴다. 다섯 기록은 최종 보고서에서 확인하고,
+  // 코어에 들어오면 자동으로 이어진 뒤 바로 북극성 맞추기로 간다. 저장 구조(core.connections)는 그대로 채운다.
+  if (!preview && !core.restored && coreConnected(core) < 5) { for (const chapter of chapters) core.connections[chapter.id] = chapter.id; persist(); }
+  const connected = coreConnected(core);
   const title = core.restored ? '중앙 코어가 깨어났어요' : connected === 5 ? '바늘을 북극성에 맞춰요' : selectedRecord ? '이 기록을 연결할 채널을 골라요' : '관측 기록을 하나 골라요';
   const content = core.restored ? `<div class="core-finished">${button('내 인증서 보기', 'results', 'primary')}${button('엔딩 영상 다시 보기', 'movie', 'ghost')}</div>` : connected === 5 ? coreCalibration(core, preview) : coreConnectionBoard(core, preview);
   return `<main class="experience core-v3 core-final"><div class="room-bg"></div><div class="activity-heading"><p>중앙 관측 코어 · ${connected}/5 연결</p><h1 id="screen-title" tabindex="-1">${title}</h1></div>${content}</main>`;
@@ -306,7 +310,7 @@ function finalReport() {
   track(state, 'reviews');
   const first = !state.core.reportSeen;
   state.core.reportSeen = true; persist();
-  dialog('최종 관측 보고서', `${npcLine('fox', npc.report, 'map')}<div class="final-report">${chapters.map(chapter => `<details><summary>${recordBadge(chapter.id)}<span class="report-name">${chapter.record}<small>${evidenceFact(chapter.id, state.evidence[chapter.id]?.data)}</small></span><em class="verified">${icon('check', 16)} 확인</em></summary><div class="report-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}</div></details>`).join('')}</div>`, null, button(first ? '중앙 코어 연결 시작' : '코어로 돌아가기', 'close-modal', 'primary'));
+  dialog('최종 관측 보고서', `${npcLine('fox', npc.report, 'map')}<div class="final-report">${chapters.map(chapter => `<details><summary>${recordBadge(chapter.id)}<span class="report-name">${chapter.record}<small>${evidenceFact(chapter.id, state.evidence[chapter.id]?.data)}</small></span><em class="verified">${icon('check', 16)} 확인</em></summary><div class="report-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}</div></details>`).join('')}</div>`, null, button(first ? '중앙 코어로' : '코어로 돌아가기', 'close-modal', 'primary'));
 }
 let movie = null, mapFinaleOpen = false;
 // 메인 테마는 시작부터 계속, 파이널은 엔딩·인증서·지도 피날레 창에서 나온다.
@@ -412,6 +416,7 @@ function action(name) {
   if (name === 'movie') return showMovie();
   if (name === 'film-intro') return showIntroFilm(true);
   if (name === 'records') { const records = $('#my-records'); records?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }); records?.focus({ preventScroll: true }); return; }
+  if (name === 'bonus-path' && state.scene === 's2b') { openBonus('path', { state, dialog, persist, sound, on, reduced: reduced() }); $('#dialog').addEventListener('close', () => render(), { once: true }); return; }
   if (name.startsWith('bonus-')) return openBonus(name.slice(6), { state, dialog, persist, sound, on, reduced: reduced() });
   if (name === 'hint') { track(state, 'hints'); persist(); return showHint(); }
   if (name === 'more-hint') { hintLevel++; track(state, 'hints'); persist(); return showHint(); }
@@ -461,9 +466,9 @@ function action(name) {
   }
   if (name === 'restore') {
     const core = activeCore();
-    if (coreConnected(core) < 5 || !coreAligned(core)) return notify('채널을 모두 잇고 바늘을 북극성에 맞춰 주세요.');
+    if (coreConnected(core) < 5 || !coreAligned(core)) return notify('바늘을 북극성에 맞춰 주세요.');
     if (completedCount(state) < 5) return showMovie();
-    if (!coreReady(state)) return notify('채널을 모두 잇고 바늘을 북극성에 맞춰 주세요.');
+    if (!coreReady(state)) return notify('바늘을 북극성에 맞춰 주세요.');
     if(!state.core.restored&&!studentSnapshot){pendingRestoration.push(0);lastSite=0;} state.core.restored = true; lastReplay = null; persist(); render();
     return showMovie();
   }

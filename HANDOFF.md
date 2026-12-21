@@ -1,5 +1,9 @@
 # 별빛 관측 연구소 MVP 인계
 
+## 2026-12-22 3차 루프(달빛 길 필수·코어 짝 맞추기 삭제·3b 겹침) — 완료
+
+- 2b 예상·비교를 마치면 다음 단추가 「달빛 길 달리기」(`src/progression.js` `getStageAction`, 기존 `bonus.path` 사용, 2장 기록이 있는 옛 저장은 제외). 코어는 보고서 뒤 채널 자동 연결(`src/application.js` `coreView`). 3b 궤도판 뒤 밤하늘 막(`src/space-stages.css`). 새 음성 3줄. 점수 90→94. 근거 `docs/ROUND2-150-20261222.md` 5절.
+
 ## 2026-12-22 2차 150점 개편(직접 조작·반복 삭제) — 완료
 
 - 4b를 분류판으로 바꿈(끌어 놓기 8번 + 칸 근거 2번, 틀린 칸은 튕김, 가림판 애니메이션·연속 맞힘, `src/space-stages.js`·`src/learning.js`·`src/learning-flow.js` `sortBody`/`reasonBin`). 5a 북극성은 손잡이 끌어 늘이기 + 작은곰자리 방해 별 4개(`src/drawing.js` `polarisNeighbors`, Yildun은 국자 선 위 같은 거리라 뺌). 코어 다이얼 안에 실제 북쪽 하늘을 그려 바늘을 북극성에 맞춤(`src/application.js`, 목표 180° 그대로). 3a 기록 전 지점 설명 숨김(`src/planet.js`), 1a 사진 1장 저장 새로고침 덮어쓰기 수정, 915×412 별 누름 겹침 수정.

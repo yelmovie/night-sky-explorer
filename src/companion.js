@@ -8,6 +8,7 @@ export function nextTask(state) {
   const scene = state.scene, drafts = state.drafts;
   if (!/^s[1-5][ab]$/.test(scene)) return '지도에서 빛나는 다음 시설로 함께 가요.';
   const number = +scene[1], part = scene.at(-1);
+  if (scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return '달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.';
   if (part === 'a' ? firstReady(state, number) : stageReady(state, number)) return part === 'a' ? '준비됐어요! 오른쪽 아래에서 다음 활동을 열어요.' : '완성됐어요! 오른쪽 아래에서 연구 기록을 받아요.';
   switch (scene) {
     case 's1a': return drafts.moon.photos.length ? '배율을 바꾸어 두 번째 사진을 담아요.' : '달을 가운데로 옮기고, 초점을 선명하게 맞춰요.';
@@ -38,6 +39,7 @@ export function hints(state) {
     s5a: ['별을 번호 순서대로 눈으로 따라가요. 꺾이는 곳과 길게 뻗은 곳을 찾아봐요.', '위쪽과 아래쪽 별 무리 탭을 바꿔 가며 모두 관찰해요.'],
     s5b: ['별을 차례로 누르면 마지막 별에서 계속 이어져요. 새 연결 시작으로 끊을 수 있어요.', '두 선 이상 만든 뒤 패턴을 저장해요. 기준과 다른 선도 좋아요. 기준선과 비교해 맞는 문장을 골라요.'],
   };
+  if (state.scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return [common, '표지판 날짜의 달과 밝은 쪽, 크기가 같은 문으로 가요.', '3D 길이 어려우면 달 카드로 문을 골라도 돼요.'];
   if (state.scene === 's5a' && polarisPhase(state)) return [common, '국자 끝 두 별을 고른 뒤, 노란 손잡이를 끌어 늘여 봐요.', '두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.'];
   return [common, ...(details[state.scene] || ['빛나는 시설을 누르면 내가 뒤따라가요.', '시설마다 관찰과 비교를 마치면 불빛이 돌아와요.'])];
 }

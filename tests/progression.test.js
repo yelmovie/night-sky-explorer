@@ -31,6 +31,9 @@ test('두 번째 활동부터 해도 미완료 첫 활동으로 안내한다', (
   // 비교 두 개만으로 앞 단계의 여섯 관찰 기록을 생략할 수 없다.
   assert.equal(getStageAction(state, 1).disabled, true);
   state.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
+  // 3차(12-22): 예상·비교를 마치면 달빛 길을 먼저 달리고, 다 지나면 기록 완성이 열린다.
+  assert.equal(getStageAction(state, 1).action, 'bonus-path');
+  state.bonus.path = 'done';
   assert.equal(getStageAction(state, 1).action, 'complete');
   assert.equal(getStageAction(state, 1).disabled, false);
 });
@@ -100,4 +103,13 @@ test('교사 해금은 미완료 활동의 완료 버튼을 열지 않는다', (
   }
   state.scene = 'map';
   assert.equal(getStageAction(state), null);
+});
+
+test('이미 2장 기록을 받은 옛 저장은 달빛 길 없이 그대로 완료된다', () => {
+  const state = freshState();
+  state.scene = 's2b';
+  state.drafts.phases.predictions[14] = prediction(); state.drafts.phases.predictions[24] = prediction();
+  state.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
+  state.evidence[2] = { data: {}, date: '', schemaVersion: 2, challengeAnswer: '' };
+  assert.equal(getStageAction(state, 1).action, 'complete');
 });

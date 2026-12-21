@@ -704,6 +704,24 @@ export const voiceLines = [
     "text": "두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.",
     "src": "/assets/audio/voices/el-hint-s5a-polaris-2.mp3"
   },
+  {
+    "id": "task-s2b-path",
+    "speaker": "달토끼 기록원 루미",
+    "text": "달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.",
+    "src": "/assets/audio/voices/el-task-s2b-path.mp3"
+  },
+  {
+    "id": "hint-s2b-path",
+    "speaker": "달토끼 기록원 루미",
+    "text": "표지판 날짜의 달과 밝은 쪽, 크기가 같은 문으로 가요.",
+    "src": "/assets/audio/voices/el-hint-s2b-path.mp3"
+  },
+  {
+    "id": "hint-s2b-path-2",
+    "speaker": "달토끼 기록원 루미",
+    "text": "3D 길이 어려우면 달 카드로 문을 골라도 돼요.",
+    "src": "/assets/audio/voices/el-hint-s2b-path-2.mp3"
+  },
   lunarModelVoice
 ];
 export const voiceForText = text => voiceLines.find(line => String(text).replace(/\s+/g, " ").includes(line.text.replace(/\s+/g, " ")));

@@ -4,6 +4,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { freshState, SAVE_KEY } from '../src/state.js';
 import { planets, bodies, solarOrder, patternRegions } from '../src/data.js';
+import { phase } from '../src/drawing.js';
+import { pathDays } from '../src/moon-path.js';
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 console.log('Starting browser playthrough');
 const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: process.env.WEBGL_DISABLED==='1'?['--disable-webgl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
@@ -165,6 +167,20 @@ try {
     if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.equal(await page.locator('[data-learning="pick-size-similar"]').getAttribute('aria-pressed'),'true'); await nextActivity(); await roundOpens(1); }
   }
   pass('One tap records each day once; checked sentence choices; comparison preserves the initial prediction');
+  // 3차(12-22): 2장 기록 완성 전에 달빛 길을 지난다(여기서는 달 카드 길, 3D 길은 verify-moon-path.mjs).
+  assert.equal(await page.locator('#stage-next').textContent(), '달빛 길 달리기');
+  await page.locator('#stage-next').click();
+  await page.locator('[data-run-start="cards"]').click();
+  for (const day of pathDays) {
+    const answer = phase(day), want = `밝은 부분 ${Math.round(answer.amount)}%, ${answer.side === 'right' ? '오른쪽' : '왼쪽'}`;
+    const labels = await page.locator('.moon-run-door svg.moon-art').evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
+    await page.locator('.moon-run-door').nth(labels.findIndex(text => text.includes(want))).click();
+    await page.waitForTimeout(250);
+  }
+  await page.locator('.moon-run-done [data-action="close-modal"]').click();
+  assert.equal((await stored()).bonus.path, 'done');
+  await page.waitForFunction(() => document.querySelector('#stage-next')?.textContent === '연구 기록 완성', null, { timeout: 3000 });
+  pass('Stage 2 runs the moonlit path: six moon doors in date order before the record');
   await complete(2);
   // 2026-11-30부터 입체 모형이 기본 화면이다. 구름 닦기 흐름은 그림 보기로 바꿔서 확인하고, 입체 관찰 지점 찾기는 아래에서 따로 확인한다.
   assert.equal((await stored()).drafts.planets.selected, 'mercury', 'the survey starts from Mercury');
@@ -335,10 +351,11 @@ try {
   pass('Keyboard star observation and continuous star lines without reselecting the shared endpoint');
   await complete(5);
   assert.equal((await stored()).core.reportSeen, true);
-  await click('record-1'); await click('socket-2');
-  assert.equal((await stored()).core.connections[2], undefined);
-  pass('Final report opens once and a record in the wrong channel is refused with a hint');
-  for (let number = 1; number <= 5; number++) { await click('record-' + number); await click('socket-' + number); }
+  // 3차(12-22): 기록 채널 짝 맞추기는 없어졌다. 보고서를 닫으면 다섯 채널이 이어진 채 바로 북극성 맞추기다.
+  if (await page.locator('dialog[open]').count()) await page.locator('dialog[open] .dialog-footer [data-action="close-modal"]').click();
+  await page.locator('#calibration').waitFor();
+  assert.deepEqual((await stored()).core.connections, { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 });
+  pass('Final report opens once, then the five records join the core by themselves');
   const dial = await page.locator('#calibration').boundingBox(), centre = { x: dial.x + dial.width / 2, y: dial.y + dial.height / 2 }, radius = dial.width * .35;
   await page.mouse.move(centre.x, centre.y - radius); await page.mouse.down();
   for (let degree = 0; degree <= 165; degree += 15) await page.mouse.move(centre.x + Math.sin(degree * Math.PI / 180) * radius, centre.y - Math.cos(degree * Math.PI / 180) * radius, { steps: 3 });

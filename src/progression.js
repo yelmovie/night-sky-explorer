@@ -76,6 +76,8 @@ export function getStageAction(state, round = 0) {
   // 「다음」 대신 갈 곳의 이름(T3): 달 표면 비교로, 태양계 구성으로 …
   const nextStep = chapters[number - 1].steps[1], toward = !hasFinal(nextStep) || (nextStep.charCodeAt(nextStep.length - 1) - 0xac00) % 28 === 8 ? '로' : '으로'; // ㄹ 받침도 「로」
   const result = { label: first ? nextStep + toward : '연구 기록 완성', action: first ? 'next' : 'complete', disabled: !ready };
+  // 12-22 3차: 2장은 예상·비교를 마친 뒤 달빛 길(날짜 순서대로 맞는 달 문 지나기)을 달려야 기록이 완성된다. 이미 기록을 받은 옛 저장은 그대로.
+  if (ready && state.scene === 's2b' && state.bonus?.path !== 'done' && !state.evidence[2]) return { label: '달빛 길 달리기', action: 'bonus-path', disabled: false };
   if (ready) return result;
   // 잠긴 버튼 옆 이유 한 줄(B15, docs/reviews/COPY-DRAFT-20261121.md 제안 1). s5a는 조건이 북극성 찾기로 바뀌어 넣지 않았다.
   if (ask) result.reason = { s2a: '여섯 날의 달이 어떻게 달라졌는지 고르면 열려요.', s4a: '두 무리의 빛이 어디서 오는지 고르면 열려요.', s5a: '별 무리가 놓인 모양을 고르면 열려요.' }[state.scene] || '두 사진을 비교한 문장을 고르면 열려요.';
@@ -129,6 +131,7 @@ export function getLearningGuide(state, ui) {
   }
   if (state.scene === 's3b' && round === 1 && !['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].every(id => d.planets.groups[id]))
     return ui.piece ? { target: '.group-targets', text: '겉모습이 닮은 무리를 골라요. (선택 탐구)' } : { target: '.piece-tray', text: '선택 탐구예요. 행성을 골라 닮은 무리에 넣어 봐요.' };
+  if (next?.action === 'bonus-path') return { target: '#stage-next', text: '달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.' };
   if (next && !next.disabled) return { target: '#stage-next', text: next.round === undefined ? recaps[state.scene] || '관측을 마쳤어요.' : '기록했어요. 다음으로 넘어가요.' };
   switch (state.scene) {
     case 's1a': {
