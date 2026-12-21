@@ -345,3 +345,6 @@ body.reduce-motion #app .learning-v2[data-scene='s3b'] :is(.orbit-rings ellipse,
 #app .learning-v2[data-scene='s3b'] .orbit-board::before { content: ''; position: absolute; inset: -6% -3%; z-index: 0; border-radius: 50%; background: radial-gradient(ellipse at center, #0b1230f2 0%, #0b1230e0 55%, #0b123000 74%); pointer-events: none; }
 #app .learning-v2[data-scene='s3b'] .orbit-board > * { z-index: 1; }
 #app .learning-v2[data-scene='s3b'] .orbit-board > .orbit-sun { z-index: 50; }
+/* 3차(12-22): 칸 근거를 맞히면 그 칸의 빛 표식(스스로 빛남 / 태양빛 반사)이 나타난다. 고르기 전엔 숨겨 답을 미리 알리지 않는다. */
+.learning-v2[data-scene='s4b'] .bin-emblem { width: 44px; height: 44px; align-self: center; margin: -6px 0; animation: sort-bounce .5s ease; }
+@media (prefers-reduced-motion: reduce) { .learning-v2[data-scene='s4b'] .bin-emblem { animation: none; } }

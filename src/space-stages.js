@@ -157,7 +157,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       const bin = kind => {
         const inside = bodies.filter(body => sorted[body.id] === kind), reasoned = binReasoned(answers, kind);
         return `<div class="sort-bin bin-${kind} answer-target ${reasoned ? 'is-reasoned' : ''}" data-sort-bin="${kind}" data-learning="sortbin-${kind}" role="button" tabindex="0" aria-label="${kind === 'star' ? '별' : '행성'} 칸에 놓기">
-          <p class="bin-title"><strong>${kind === 'star' ? '별' : '행성'}</strong><span>${reasoned ? kind === 'star' ? '스스로 빛나요' : '태양빛을 반사해요' : '가림판 실험으로 확인'}</span></p>
+          <p class="bin-title">${reasoned ? `<img class="bin-emblem" src="/assets/generated/sort-bin-${kind}.webp" alt="" width="44" height="44" draggable="false">` : ''}<strong>${kind === 'star' ? '별' : '행성'}</strong><span>${reasoned ? kind === 'star' ? '스스로 빛나요' : '태양빛을 반사해요' : '가림판 실험으로 확인'}</span></p>
           <div class="bin-items">${inside.map(body => `<span class="sort-placed ${test?.id === body.id && test.ok ? 'just-tested' : ''} ${kind === 'planet' ? 'is-planet' : ''}" data-testing="${test?.id === body.id && test.ok ? body.id : ''}">${bodyPicture(body)}<small>${body.name}</small></span>`).join('') || '<span class="slot-plus" aria-hidden="true">+</span>'}</div>
         </div>`;
       };

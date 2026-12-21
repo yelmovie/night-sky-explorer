@@ -1,5 +1,9 @@
 # 별빛 관측 연구소 MVP 인계
 
+## 2026-12-22 4차 루프(4b 빛 표식) — 완료
+
+- 칸 근거를 맞히면 별·행성 표식(`generated/sort-bin-*.webp`, GPT 이미지 새 그림 1장)이 나타남. 점수 94→95. 근거 `docs/ROUND2-150-20261222.md` 6절.
+
 ## 2026-12-22 3차 루프(달빛 길 필수·코어 짝 맞추기 삭제·3b 겹침) — 완료
 
 - 2b 예상·비교를 마치면 다음 단추가 「달빛 길 달리기」(`src/progression.js` `getStageAction`, 기존 `bonus.path` 사용, 2장 기록이 있는 옛 저장은 제외). 코어는 보고서 뒤 채널 자동 연결(`src/application.js` `coreView`). 3b 궤도판 뒤 밤하늘 막(`src/space-stages.css`). 새 음성 3줄. 점수 90→94. 근거 `docs/ROUND2-150-20261222.md` 5절.
