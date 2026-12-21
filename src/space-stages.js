@@ -3,7 +3,7 @@ import { planets, requiredPlanets, solarOrder, bodies, reasonsFor, patternRegion
 import { starChart } from './drawing.js';
 import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
 import { conceptArt } from './concept-assets.js';
-import { classificationFeedback, solarFeedback } from './learning-flow.js';
+import { classificationFeedback, solarFeedback, sortedKinds, binReasoned } from './learning-flow.js';
 import './space-stages.css';
 import { patternChoices, shapeChoices, lightChoices, choiceMarkup } from './reflection-chips.js';
 import { shapePending, lightConclusionPending } from './progression.js';
@@ -149,16 +149,27 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       break;
     }
     case 's4b': {
-      const subset = bodies.slice(i * 4, i * 4 + 4), body = subset[ui.body % 4], answer = d.classification.answers[body.id] || {};
-      instruction = `${body.name}의 이름표와 근거를 골라요.`;
-      main = `<div class="body-tabs">${bodies.map((item, index) => b(`${item.name}${classificationFeedback(item, d.classification.answers[item.id]).correct ? ' ✓' : ''}`, 'bodytab-' + index, index === i * 4 + ui.body % 4 ? 'chip selected' : 'chip')).join('')}</div>
-        <div class="classification-exhibit">${bodyPicture(body)}<h2 class="sr-only">${body.name}</h2>
-          <div class="claim-target answer-target" data-claim-target aria-label="이름표를 놓는 곳">${answer.kind ? answer.kind === 'star' ? '별' : '행성' : '<span aria-hidden="true">+</span>'}</div>
-          <div class="claim-tray" role="group" aria-label="이름표">${b('별', 'kind-star', answer.kind === 'star' ? 'choice-card selected' : 'choice-card', `draggable="true" data-claim="star" aria-pressed="${answer.kind==='star'}"`)}${b('행성', 'kind-planet', answer.kind === 'planet' ? 'choice-card selected' : 'choice-card', `draggable="true" data-claim="planet" aria-pressed="${answer.kind==='planet'}"`)}</div>
-        </div><p class="model-note">천체의 빛을 확대한 학습 모형</p>`;
-      tools = `${answer.kind ? `<div class="reason-choices" role="group" aria-label="그렇게 생각한 근거">${reasonsFor(body).map(([id, label]) => b(label, 'reason-' + id, answer.reason === id ? 'choice-card selected' : 'choice-card', `aria-pressed="${answer.reason===id}"`)).join('')}</div>` : ''}
-        ${answer.kind && answer.reason ? feedback('classification-feedback', classificationFeedback(body, answer, ui.misses?.['body-' + body.id] || 0)) : ''}
-        <div class="body-note-row">${b(`${icon('book')} 관측 기록`, 'body-note', 'secondary')}<span class="flow-progress">${bodies.filter(item => classificationFeedback(item, d.classification.answers[item.id]).correct).length}/8</span></div>`;
+      // 2차 개편(12-22): 여덟 천체마다 이름표·근거를 따로 고르던 16번 고르기를 한 판의 분류로 줄였다.
+      // 천체를 「별」·「행성」 칸으로 끌어 놓으면 그 자리에서 가림판 실험이 다시 일어나고(가리면 어두워지는지),
+      // 다 나눈 뒤 칸마다 한 번만 「왜 빛날까?」를 고른다. 저장은 예전처럼 answers[id] = { kind, reason }.
+      const answers = d.classification.answers, sorted = sortedKinds(answers), test = ui.sortTest;
+      const token = (body, cls = '') => `<button class="sort-token ${cls} ${ui.sortPick === body.id ? 'selected' : ''}" data-learning="sortpick-${body.id}" data-sort-body="${body.id}" draggable="true" aria-pressed="${ui.sortPick === body.id}" aria-label="${body.name}">${bodyPicture(body)}<strong>${body.name}</strong></button>`;
+      const bin = kind => {
+        const inside = bodies.filter(body => sorted[body.id] === kind), reasoned = binReasoned(answers, kind);
+        return `<div class="sort-bin bin-${kind} answer-target ${reasoned ? 'is-reasoned' : ''}" data-sort-bin="${kind}" data-learning="sortbin-${kind}" role="button" tabindex="0" aria-label="${kind === 'star' ? '별' : '행성'} 칸에 놓기">
+          <p class="bin-title"><strong>${kind === 'star' ? '별' : '행성'}</strong><span>${reasoned ? kind === 'star' ? '스스로 빛나요' : '태양빛을 반사해요' : '가림판 실험으로 확인'}</span></p>
+          <div class="bin-items">${inside.map(body => `<span class="sort-placed ${test?.id === body.id && test.ok ? 'just-tested' : ''} ${kind === 'planet' ? 'is-planet' : ''}" data-testing="${test?.id === body.id && test.ok ? body.id : ''}">${bodyPicture(body)}<small>${body.name}</small></span>`).join('') || '<span class="slot-plus" aria-hidden="true">+</span>'}</div>
+        </div>`;
+      };
+      const left = bodies.filter(body => !sorted[body.id]);
+      instruction = '천체를 별·행성 칸에 끌어 놓아요.';
+      main = `<div class="sort-board"><div class="sort-bins">${bin('star')}${bin('planet')}</div>
+        ${left.length ? `<div class="sort-tray" role="group" aria-label="나눌 천체">${left.map(body => token(body, test?.id === body.id && !test.ok ? 'bounced' : '')).join('')}</div>` : ''}
+        </div><p class="model-note">칸에 놓으면 그 자리에서 태양빛을 가려 봐요 · 학습 모형</p>`;
+      const ask = left.length ? null : ['star', 'planet'].find(kind => !binReasoned(answers, kind));
+      tools = `${ask ? `<div class="reason-choices bin-reason" role="group" aria-label="${ask === 'star' ? '별' : '행성'} 칸 천체들이 빛나는 까닭"><p>${ask === 'star' ? '별' : '행성'} 칸의 천체들은 왜 밝게 보일까요?</p>${reasonsFor(ask === 'star' ? bodies[0] : bodies[2]).map(([id, label]) => b(label, `binreason-${ask}-${id}`, 'choice-card', '')).join('')}</div>` : ''}
+        ${feedback('classification-feedback', ui.sortFeedback || { tone: 'hint', text: '' })}${ui.sortStreak >= 2 && left.length ? `<p class="sort-streak-row" aria-live="polite"><span class="sort-streak">연속 ${ui.sortStreak}번 맞힘!</span></p>` : ''}
+        <div class="body-note-row">${b(`${icon('book')} 관측 기록`, 'body-note', 'secondary')}<span class="flow-progress">${bodies.filter(item => classificationFeedback(item, answers[item.id]).correct).length}/8</span></div>`;
       break;
     }
     case 's5a': {

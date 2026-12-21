@@ -23,7 +23,7 @@ const lockedReasons = {
   s3a: '여섯 행성의 특징을 모두 찾아 기록하면 열려요.',
   s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
   s4a: '태양빛을 가린 채 여덟 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
-  s4b: '천체마다 종류와 근거를 골라 모두 맞히면 열려요.',
+  s4b: '여덟 천체를 칸에 나누고 칸마다 까닭을 고르면 열려요.',
   s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준선과 비교해요.',
 };
 // 두 배율 사진을 담은 뒤 「달 자체가 커졌을까」 문장을 아직 고르지 않았는지.
@@ -125,7 +125,7 @@ export function getLearningGuide(state, ui) {
     if (p.found) return { target: next.disabled ? '#star-view' : '#stage-next', text: '두 별 간격의 약 5배! 북극성은 북쪽을 알려 줘요.' };
     if (ui.polarisHint) return { target: '#star-view', text: ui.polarisHint };
     if (p.pointers.length < 2) return { target: '#star-view', text: ui.polarisFirst || p.pointers.length ? '국자 끝의 나머지 별 하나도 눌러요.' : '국자 모양에서 손잡이 반대쪽 끝의 두 별을 눌러요.' };
-    return { target: '#star-view', text: '두 별을 이은 쪽으로 약 5배 더 간 별을 눌러요.' };
+    return { target: '#star-view', text: '노란 손잡이를 끌어 두 별 간격의 약 5배로 늘여요.' };
   }
   if (state.scene === 's3b' && round === 1 && !['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].every(id => d.planets.groups[id]))
     return ui.piece ? { target: '.group-targets', text: '겉모습이 닮은 무리를 골라요. (선택 탐구)' } : { target: '.piece-tray', text: '선택 탐구예요. 행성을 골라 닮은 무리에 넣어 봐요.' };
@@ -176,10 +176,11 @@ export function getLearningGuide(state, ui) {
       return { target: '[data-shield]', text: blocked ? '이제 가림판을 치워요. 행성은 어떻게 될까요?' : '가림판으로 한 번 가렸다가 치워 봐요.' };
     }
     case 's4b': {
-      const body = bodies[round * 4 + (ui.body || 0) % 4];
-      return d.classification.answers[body.id]?.kind
-        ? { target: '.reason-choices', text: '그렇게 생각한 근거를 골라요. 가림판 실험을 떠올려요.' }
-        : { target: '.claim-tray', text: `${body.name}${hasFinal(body.name) ? '은' : '는'} 별일까요, 행성일까요? 이름표를 골라요.` };
+      const answers = d.classification.answers, left = bodies.filter(body => answers[body.id]?.kind !== body.kind);
+      if (left.length) return ui.sortPick
+        ? { target: '.sort-bins', text: '별일까요, 행성일까요? 칸을 골라요.' }
+        : { target: '.sort-tray', text: '천체를 별·행성 칸에 끌어 놓아요.' };
+      return { target: '.bin-reason', text: '그 칸의 천체들은 왜 밝게 보일까요?' };
     }
     case 's5a':
       return shapePending(state, regions[round])

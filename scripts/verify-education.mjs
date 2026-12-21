@@ -66,15 +66,17 @@ try {
   assert.ok((await stored()).evidence[3]);
   checks.push('Planet placement has unsorted distance evidence, completes without optional sorting, and survives reload');
   await seed('s4b', state => { state.drafts.classification.answers = {}; });
-  assert.equal(await page.locator('.claim-tray.is-next').count(), 1);
+  // 2차(12-22) 분류판: 처음엔 나눌 천체 줄이 다음 할 일이고, 근거 고르기는 모두 나눈 뒤에만 나온다.
+  assert.equal(await page.locator('.sort-tray.is-next').count(), 1);
   assert.equal(await page.locator('.reason-choices button').count(), 0);
-  await learn('kind-star');
-  assert.equal(await page.locator('.reason-choices.is-next').count(), 1);
-  assert.equal(await page.locator('.reason-choices button.is-next').count(), 0);
+  await learn('sortpick-venus');
+  assert.equal(await page.locator('.sort-bins.is-next').count(), 1);
+  await learn('sortbin-star');
+  assert.equal((await stored()).drafts.classification.answers.venus?.kind || '', '');
   await learn('body-note');
   assert.doesNotMatch(await page.locator('dialog .dialog-body').innerText(), /스스로 빛을 내는|태양빛을 반사/);
   await page.keyboard.press('Escape');
-  checks.push('Classification highlights each set of choices and offers observation evidence without revealing the selection');
+  checks.push('Sorting board guides tray then bins, a wrong bin keeps nothing, and the observation record does not name the answer');
   assert.deepEqual(errors, []);
   const output = process.env.QA_OUTPUT;
   if (!output) throw Error('QA_OUTPUT must point to the verified external SSD');

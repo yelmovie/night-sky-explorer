@@ -18,7 +18,7 @@ import { planetSpots, spotsLeft } from './planet-spots.js';
 import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, phaseChangeChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
 import { discoveryDays, discoveryStopLabel, discoveryProgress } from './discovery-route.js';
-import { recordPhase, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars } from './learning-flow.js';
+import { recordPhase, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars ,sortBody,reasonBin,sortFeedback,binReasoned} from './learning-flow.js';
 import './activity-design.css';
 
 const round=()=>learningUI.round;
@@ -71,6 +71,8 @@ const title=t=>`<h2 class="tool-title">${t}</h2>`;
 const feedback=(id,status)=>`<p id="${id}" class="inline-feedback" role="status" data-tone="${status.tone}">${status.text}</p>`;
 function content(s,scene){const i=round(),helpers={tabs,title,feedback,token};return renderMoonStage(s,scene,i,learningUI,helpers)||renderSpaceStage(s,scene,i,learningUI,helpers);}
 export function learningView(s,chrome=''){
+  // 12-21 실플레이: 새로고침 뒤 1a가 「전체 모습」 칸으로 열려 첫 사진을 덮어썼다. 첫 사진만 있으면 「다른 배율」 칸으로 연다.
+  if(s.scene==='s1a'&&!learningUI.enteredS1a){learningUI.enteredS1a=true;if(s.drafts.moon.photos[0]&&!s.drafts.moon.photos[1])learningUI.round=1;}
   const n=+s.scene[1],part=s.scene.at(-1),c=chapters[n-1],v=content(s,s.scene),next=getStageAction(s,round());
   const concept=pageConcepts[s.scene],guide=getLearningGuide(s,learningUI);
   const stepName=c.steps[part==='a'?0:1],finished=next.disabled?'is-pending':'is-ready';
@@ -125,11 +127,13 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   function showFeedback(id,status){const element=$('#'+id);if(element){element.textContent=status.text;element.dataset.tone=status.tone;ctx.onFeedback?.(element);}}
   function queueNext(kind,id){learningUI.pendingAdvance={scene,kind,id};redraw();}
   function judgeClassification(){const body=selectedBody(),status=classificationFeedback(body,answer());if(!status.correct&&answer().kind&&answer().reason){track(s,'retries');miss('body-'+body.id);}if(status.correct){sound?.play('success');if(nextBody(d.classification.answers,body.id)!==-1)return queueNext('body',body.id);}else if(answer().kind&&answer().reason)sound?.play('retry');redraw();}
+  // 4b 분류판: 칸에 놓으면 그 천체로 가림판 실험을 한 번 더 보여 주고, 맞는 칸이면 남고 아니면 돌아온다.
+  function dropSort(id,kind){if(advancing)return;const result=sortBody(d.classification.answers,id,kind);if(!result)return;const n=result.ok?0:miss('body-'+id);if(!result.ok)track(s,'retries');learningUI.sortPick=null;learningUI.sortTest={id,ok:result.ok};learningUI.sortStreak=result.ok?(learningUI.sortStreak||0)+1:0;learningUI.sortFeedback=sortFeedback(result.body,kind,result.ok,n);sound?.play(result.ok?'place':'retry');redraw();}
   function choosePlanet(id){d.planets.selected=id;d.planets.feature=d.planets.records[id]?.feature||'';d.planets.candidate=id;learningUI.zoom=1;learningUI.rotation=0;}
   function chooseFeature(value){
     if(advancing)return;
     const correct=recordPlanet(d.planets,value,{rotation:learningUI.rotation,zoom:learningUI.zoom},learningUI.three?'3d':'illustration');
-    if(!correct){track(s,'retries');sound?.play('retry');const n=miss('planet-'+d.planets.selected);redraw();showFeedback('planet-feedback',{tone:'hint',text:n>=3?'보기를 절반으로 줄였어. 남은 것 가운데에서 골라 봐.':n===2?(learningUI.three?'행성을 돌려 찾은 곳의 이름표를 다시 읽어 봐.':'행성의 색과 겉모습을 보기와 하나씩 견주어 봐.'):'무늬·표면·고리를 그림과 다시 비교해 봐.'});return;}
+    if(!correct){track(s,'retries');sound?.play('retry');const n=miss('planet-'+d.planets.selected);redraw();showFeedback('planet-feedback',{tone:'hint',text:n>=3?'보기를 절반으로 줄였어. 남은 것 가운데에서 골라 봐.':n===2?(learningUI.three?'행성을 돌려 찾은 곳을 다시 자세히 봐.':'행성의 색과 겉모습을 보기와 하나씩 견주어 봐.'):'무늬·표면·고리를 그림과 다시 비교해 봐.'});return;}
     sound?.play('discover');
     if(nextPlanet(d.planets))queueNext('planet',d.planets.selected);else redraw();
   }
@@ -245,8 +249,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a==='phase-note'){const p=prediction();dialog(scene==='s2b'?'앞선 달 관측 기록':'모은 달 관측 기록',`<p>북반구에서 본 학습용 모형이에요. 학습용 날짜는 실제 달력과 달라요.</p>${phaseRecordStrip(d.phases.captures)}${scene==='s2b'&&p.original?`<p>내 예상: 밝은 부분이 ${litWord(p.original.amount)} · ${p.original.side==='right'?'오른쪽':'왼쪽'}이 밝아요</p>`:''}${compareLine()}`);return;}
     if(a==='phase-compare'){openPhaseCompare();return;}
     if(a==='body-note'){
-      const body=selectedBody();
-      dialog(body.name+' · 관측 기록',`<p>밤하늘에서 · ${body.look}</p>${d.classification.viewed.includes(body.id)?`<p>가림판 실험 · 태양빛을 가렸을 때 ${body.id==='sun'?'태양은 그대로 빛났어요.':body.kind==='star'?'가려도 그대로 빛났어요.':'어두워졌어요.'}</p>`:''}<p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
+      // 4a 가림판 실험에서 내가 본 것을 한 번에 보여 준다(분류판의 근거).
+      dialog('가림판 실험 · 관측 기록',`<ul class="light-record">${bodies.map(body=>`<li><b>${body.name}</b> · ${d.classification.viewed.includes(body.id)?(body.id==='sun'?'그대로 빛났어요':body.kind==='star'?'가려도 그대로 빛났어요':'가리니 어두워졌어요'):'아직 안 가려 봤어요'}</li>`).join('')}</ul><p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
       return;
     }
     if(a==='solar-note'){track(s,'reviews');commit();dialog('태양계 조사 자료',solarReference(d.planets.records),element=>mountPlanetInfo(element,d.planets.records));return;}
@@ -255,6 +259,9 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a==='lift-shield'){setShield(false);return;}
     if(a.startsWith('predict-light-')){d.classification.lightTrial ||= freshLightTrial();predictLight(d.classification.lightTrial,a.slice(14));redraw();return;}
     if(a.startsWith('body-')){const id=a.slice(5);learningUI.inspectedBody=id;if(id!=='sun')learningUI.lightTarget=id;observeBody();redraw();return;}
+    if(a.startsWith('sortpick-')){const id=a.slice(9);learningUI.sortPick=learningUI.sortPick===id?null:id;learningUI.sortTest=null;redraw();return;}
+    if(a.startsWith('sortbin-')){if(!learningUI.sortPick)return notify('아래에서 천체를 먼저 골라 줘.');dropSort(learningUI.sortPick,a.slice(8));return;}
+    if(a.startsWith('binreason-')){const [,kind,reason]=a.split('-');if(reasonBin(d.classification.answers,kind,reason)){sound?.play('success');learningUI.sortFeedback={tone:'success',text:kind==='star'?'맞아요! 별은 가림판과 상관없이 스스로 빛을 내요.':'맞아요! 행성은 태양빛을 받아 반사해서 밝게 보여요.'};}else{track(s,'retries');sound?.play('retry');const n=miss('bin-'+kind);learningUI.sortFeedback={tone:'hint',text:reason==='bright'||reason==='color'?'밝기나 색만으로는 알 수 없어. 가림판 실험에서 어떻게 됐는지 떠올려 봐.':n>=2?(kind==='star'?'가림판으로 태양빛을 막아도 계속 빛났어요. 빛이 어디서 올까요?':'태양빛을 막으니 어두워졌어요. 빛이 어디서 올까요?'):'칸에 놓을 때 본 가림판 실험을 떠올려 봐요.'};}redraw();ctx.onFeedback?.($('#classification-feedback'));return;}
     if(a.startsWith('bodytab-')){const index=+a.slice(8);learningUI.round=Math.floor(index/4);learningUI.body=index%4;render();return;}
     if(a.startsWith('kind-')){answer().kind=a.slice(5);judgeClassification();return;}
     if(a.startsWith('reason-')){answer().reason=a.slice(7);judgeClassification();return;}
@@ -314,7 +321,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   }
   if(scene==='s3a'){
     const fallback=()=>{if(disposed)return;learningUI.three=false;learningUI.threeUnavailable=true;learningUI.revealed[d.planets.selected]=true;redraw();notify('같은 행성의 그림으로 바꿨어요. 관찰과 기록을 계속할 수 있어요.');};
-    if(learningUI.three)import('./planet.js').then(({mountPlanet})=>{if(disposed)return;{const id=d.planets.selected,all=planetSpots[id],found=d.planets.records[id]?all.map((_,index)=>index):(learningUI.spots[id]||=[]);viewer=mountPlanet($('#planet-viewer'),planets.find(v=>v.id===id),{spots:all,found,onUnavailable:fallback,onFind(index){if(disposed)return;found.push(index);sound?.mapCue?.('spotFound');track(s,'observations');$$('.spot-progress i').forEach((dot,order)=>dot.classList.toggle('is-on',order<found.length));if(!spotsLeft(id,found)){$('.spot-progress')?.setAttribute('hidden','');$('#planet-feature')?.removeAttribute('hidden');guide();}}});}if(!viewer.available)return fallback();viewer.setView(learningUI.rotation,learningUI.zoom);}).catch(fallback);
+    if(learningUI.three)import('./planet.js').then(({mountPlanet})=>{if(disposed)return;{const id=d.planets.selected,all=planetSpots[id],found=d.planets.records[id]?all.map((_,index)=>index):(learningUI.spots[id]||=[]);viewer=mountPlanet($('#planet-viewer'),planets.find(v=>v.id===id),{spots:all,found,reveal:!!d.planets.records[id],onUnavailable:fallback,onFind(index){if(disposed)return;found.push(index);sound?.mapCue?.('spotFound');track(s,'observations');$$('.spot-progress i').forEach((dot,order)=>dot.classList.toggle('is-on',order<found.length));if(!spotsLeft(id,found)){$('.spot-progress')?.setAttribute('hidden','');$('#planet-feature')?.removeAttribute('hidden');guide();}}});}if(!viewer.available)return fallback();viewer.setView(learningUI.rotation,learningUI.zoom);}).catch(fallback);
     on($('#planet-zoom'),'input',event=>{learningUI.zoom=+event.target.value;$('#planet-zoom-value').textContent=event.target.value+'×';if(viewer)viewer.setView(learningUI.rotation,learningUI.zoom,true);else if($('.planet-portrait'))$('.planet-portrait').style.transform=`scale(${learningUI.zoom}) rotate(${learningUI.rotation}deg)`;});
     on($('#planet-rotation'),'input',event=>{learningUI.rotation=+event.target.value;$('#planet-rotation-value').textContent=event.target.value+'°';if(viewer)viewer.setView(learningUI.rotation,learningUI.zoom,true);else if($('.planet-portrait'))$('.planet-portrait').style.transform=`scale(${learningUI.zoom}) rotate(${learningUI.rotation}deg)`;});
   }
@@ -347,7 +354,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     $$('[data-slot],[data-group]').forEach(element=>on(element,'click',()=>place(element.hasAttribute('data-slot')?+element.dataset.slot:undefined,element.dataset.group)));
     touchCleanup=mountTouchDrag(root,{sources:'[data-piece]',targets:'[data-slot],[data-group]',on,onDrop(source,target){learningUI.piece=source.dataset.piece;place(target.hasAttribute('data-slot')?+target.dataset.slot:undefined,target.dataset.group);}});
   }
-  if(scene==='s4b')touchCleanup=mountTouchDrag(root,{sources:'[data-claim]',targets:'[data-claim-target]',on,onDrop(source){if(advancing)return;answer().kind=source.dataset.claim;judgeClassification();}});
+  if(scene==='s4b')$$('[data-sort-bin]').forEach(element=>on(element,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();action(element.dataset.learning);}}));
+  if(scene==='s4b')touchCleanup=mountTouchDrag(root,{sources:'[data-sort-body]',targets:'[data-sort-bin]',on,onDrop(source,target){dropSort(source.dataset.sortBody,target.dataset.sortBin);}});
   if(scene==='s5a'||scene==='s5b'){
     // 북극성 찾기: 국자 끝 두 별(메라크 → 두베)을 차례로 누른 뒤, 그 선을 다섯 배쯤 늘인 곳의 북극성을 누른다. 틀리면 방법을 다시 알려 준다.
     const polarisPick=id=>{
@@ -372,17 +380,41 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       const stars=$$('[data-star]'),id=nearestStar(stars.map(star=>{const r=star.querySelector('circle').getBoundingClientRect();return {id:star.dataset.star,x:r.x+r.width/2,y:r.y+r.height/2,radius:r.width/2};}),event.clientX,event.clientY);
       return stars.find(star=>star.dataset.star===id);
     };
+    function pickId(id){
+      if(!id)return;
+      if(scene==='s5a'&&round()===2){polarisPick(id);learningUI.selectedStar=id;}
+      else if(scene==='s5a'){if(!d.pattern.observed.includes(id)){d.pattern.observed.push(id);sound?.play('discover');track(s,'observations');}learningUI.selectedStar=id;}
+      else{if(connectStars(pattern(),learningUI.selectedStar,id))sound?.play('place');learningUI.selectedStar=learningUI.selectedStar===id?null:id;}
+      redraw();
+    }
     $$('[data-star]').forEach(element=>{
-      function pick(event){
-        const id=(event?.detail ? pointerStar(event) : element)?.dataset.star;
-        if(!id)return;
-        if(scene==='s5a'&&round()===2){polarisPick(id);learningUI.selectedStar=id;}
-        else if(scene==='s5a'){if(!d.pattern.observed.includes(id)){d.pattern.observed.push(id);sound?.play('discover');track(s,'observations');}learningUI.selectedStar=id;}
-        else{if(connectStars(pattern(),learningUI.selectedStar,id))sound?.play('place');learningUI.selectedStar=learningUI.selectedStar===id?null:id;}
-        redraw();
-      }
-      on(element,'click',pick);on(element,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pick();}});
+      const pick=event=>pickId((event?.detail ? pointerStar(event) : element)?.dataset.star);
+      on(element,'click',event=>{event.stopPropagation();pick(event);});on(element,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pick();}});
     });
+    // 12-22: 작은 화면(915×412)에서 별 누름 원이 서로 겹치지 않게 줄였으므로, 원 밖 빈 하늘을 눌러도 손가락 반경(24px) 안의 가장 가까운 별을 고른다.
+    on($('#star-view'),'click',event=>{if(!event.detail||event.target.closest?.('[data-star],.polaris-stretch'))return;const id=nearestStar($$('[data-star]').map(star=>{const r=star.querySelector('circle').getBoundingClientRect();return {id:star.dataset.star,x:r.x+r.width/2,y:r.y+r.height/2,radius:24};}),event.clientX,event.clientY);if(id)pickId(id);});
+    // 2차(12-22): 국자 끝 두 별을 고른 뒤에는 점선 끝 손잡이를 끌어 두 별 간격만큼씩 늘인다. 놓은 곳에서 가장 가까운 별을 고른 것으로 본다.
+    const stretch=$('.polaris-stretch');
+    if(scene==='s5a'&&round()===2&&stretch){
+      const svg=stretch.ownerSVGElement;svg.append(stretch);
+      const handle=$('#polaris-handle'),line=$('#polaris-stretch-line'),ticks=$('#polaris-stretch-ticks'),count=$('#polaris-stretch-count');
+      const x1=+line.getAttribute('x1'),y1=+line.getAttribute('y1'),unit=+stretch.dataset.unit,ux=(+line.getAttribute('x2')-x1),uy=(+line.getAttribute('y2')-y1),len=Math.hypot(ux,uy)||1,dirx=ux/len,diry=uy/len;
+      const toSvg=event=>{const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;return point.matrixTransform(svg.getScreenCTM().inverse());};
+      let pulling=null,t=len;
+      const draw=()=>{const x=x1+dirx*t,y=y1+diry*t;line.setAttribute('x2',x.toFixed(1));line.setAttribute('y2',y.toFixed(1));handle.setAttribute('cx',x.toFixed(1));handle.setAttribute('cy',y.toFixed(1));const n=Math.floor(t/unit+.15);ticks.innerHTML=Array.from({length:n},(_,k)=>`<circle cx="${(x1+dirx*unit*(k+1)).toFixed(1)}" cy="${(y1+diry*unit*(k+1)).toFixed(1)}" r="3" class="pointer-step"/>`).join('');count.setAttribute('x',(x+16).toFixed(1));count.setAttribute('y',(y+5).toFixed(1));count.textContent=n?`${n}칸`:'';};
+      on(handle,'pointerdown',event=>{event.preventDefault();event.stopPropagation();pulling=event.pointerId;handle.setPointerCapture?.(event.pointerId);});
+      on(handle,'pointermove',event=>{if(pulling!==event.pointerId)return;const p=toSvg(event);t=Math.max(unit*.5,Math.min(unit*7.5,(p.x-x1)*dirx+(p.y-y1)*diry));const n=Math.floor(t/unit+.15);if(n!==learningUI.stretchSteps){learningUI.stretchSteps=n;sound?.play('place');}draw();});
+      const release=event=>{if(pulling!==event.pointerId)return;pulling=null;
+        // 손을 뗀 끝에서 가장 가까운 별(두 별 간격의 0.6배 안). 없으면 늘이기만 남기고 안내한다.
+        const x=x1+dirx*t,y=y1+diry*t;let best=null,gap=unit*.6;
+        for(const star of $$('[data-star]')){const c=star.querySelector('circle'),dd=Math.hypot(+c.getAttribute('cx')-x,+c.getAttribute('cy')-y);if(dd<gap){gap=dd;best=star.dataset.star;}}
+        const click=e=>{e.preventDefault();e.stopImmediatePropagation();document.removeEventListener('click',click,true);};document.addEventListener('click',click,true);setTimeout(()=>document.removeEventListener('click',click,true),120);
+        if(best){polarisPick(best);learningUI.selectedStar=best;redraw();}
+        else{learningUI.polarisHint=`${Math.floor(t/unit+.15)}칸 늘였어요. 선 끝을 별 위에 맞춰 놓아요.`;guide();}
+      };
+      on(handle,'pointerup',release);on(handle,'pointercancel',event=>{if(pulling===event.pointerId)pulling=null;});
+      draw();
+    }
     if(scene==='s5b'){
       on($('#star-view'),'pointerdown',event=>{const source=pointerStar(event);if(source&&event.button===0)starDrag={id:source.dataset.star,x:event.clientX,y:event.clientY};});
       on($('#star-view'),'pointerup',event=>{
@@ -411,7 +443,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     advanceTimer=setTimeout(advance,900);
   }
   let starResize;
-  if($('#star-view')){starResize=new ResizeObserver(()=>{const svg=$('#star-view svg'),scale=svg?.getScreenCTM()?.a;if(scale)$$('[data-star]').forEach(star=>star.querySelector('circle').setAttribute('r',Math.max(10,24/Math.abs(scale))));});starResize.observe($('#star-view'));}
+  if($('#star-view')){starResize=new ResizeObserver(()=>{const svg=$('#star-view svg'),scale=svg?.getScreenCTM()?.a;if(!scale)return;const stars=$$('[data-star]').map(star=>{const c=star.querySelector('circle');return {c,x:+c.getAttribute('cx'),y:+c.getAttribute('cy')};});for(const star of stars){const gap=Math.min(...stars.filter(o=>o!==star).map(o=>Math.hypot(o.x-star.x,o.y-star.y)));star.c.setAttribute('r',Math.min(Math.max(10,24/Math.abs(scale)),gap/2));}});starResize.observe($('#star-view'));}
   const autoRound=getStageAction(s,round());
   if(autoRound&&autoRound.round!==undefined&&scene!=='s3b'&&scene!=='s2b'&&!advancing){
     roundTimer=setTimeout(()=>{if(disposed||s.scene!==scene||document.querySelector('dialog[open]'))return;action('round-'+autoRound.round);},1300);

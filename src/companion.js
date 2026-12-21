@@ -2,6 +2,8 @@ import { firstReady, stageReady, completedCount } from './state.js';
 import { icon } from './drawing.js';
 import { planets, solarOrder, bodies } from './data.js';
 
+// 5a 마지막 묶음(북극성 찾기): 두 별 무리의 모양을 다 고른 뒤.
+const polarisPhase = state => Object.values(state.drafts.pattern.shapes || {}).filter(value => String(value).trim().length >= 3).length >= 2 && !state.drafts.pattern.polaris?.found;
 export function nextTask(state) {
   const scene = state.scene, drafts = state.drafts;
   if (!/^s[1-5][ab]$/.test(scene)) return '지도에서 빛나는 다음 시설로 함께 가요.';
@@ -15,8 +17,8 @@ export function nextTask(state) {
     case 's3a': return `${planets.find(planet => planet.id === drafts.planets.selected)?.name || '행성'}의 특징을 골라요. 근거가 맞으면 다음 행성이 이어져요.`;
     case 's3b': return solarOrder.every((id, index) => drafts.planets.order[index] === id) ? '행성을 특징별로 묶어요. 놓을 때마다 근거를 확인해 줘요.' : '행성을 끌거나, 고른 뒤 자리를 눌러요. 배치는 바로 확인돼요.';
     case 's4a': return `가려 본 천체 ${drafts.classification.viewed.length}/8 · 가림판으로 태양빛을 막고, 천체를 하나씩 눌러 봐요.`;
-    case 's4b': return `${bodies.filter(body => drafts.classification.answers[body.id]?.kind === body.kind && drafts.classification.answers[body.id]?.reason === body.evidence).length}/8 판별 · 가림판 실험에서 본 것을 근거로 이름표를 골라요.`;
-    case 's5a': return '두 구역의 별을 하나씩 눌러 살펴보고, 별들이 놓인 모양을 골라요.';
+    case 's4b': return `${bodies.filter(body => drafts.classification.answers[body.id]?.kind === body.kind && drafts.classification.answers[body.id]?.reason === body.evidence).length}/8 판별 · 가림판 실험으로 별과 행성을 나눠요.`;
+    case 's5a': return polarisPhase(state) ? '국자 끝 두 별에서 노란 손잡이를 끌어 북극성을 찾아요.' : '두 구역의 별을 하나씩 눌러 살펴보고, 별들이 놓인 모양을 골라요.';
     case 's5b': return '별을 차례로 누르면 선이 이어져요. 두 패턴을 만들고 기준과 비교해요.';
     default: return '';
   }
@@ -36,6 +38,7 @@ export function hints(state) {
     s5a: ['별을 번호 순서대로 눈으로 따라가요. 꺾이는 곳과 길게 뻗은 곳을 찾아봐요.', '위쪽과 아래쪽 별 무리 탭을 바꿔 가며 모두 관찰해요.'],
     s5b: ['별을 차례로 누르면 마지막 별에서 계속 이어져요. 새 연결 시작으로 끊을 수 있어요.', '두 선 이상 만든 뒤 패턴을 저장해요. 기준과 다른 선도 좋아요. 기준선과 비교해 맞는 문장을 골라요.'],
   };
+  if (state.scene === 's5a' && polarisPhase(state)) return [common, '국자 끝 두 별을 고른 뒤, 노란 손잡이를 끌어 늘여 봐요.', '두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.'];
   return [common, ...(details[state.scene] || ['빛나는 시설을 누르면 내가 뒤따라가요.', '시설마다 관찰과 비교를 마치면 불빛이 돌아와요.'])];
 }
 

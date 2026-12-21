@@ -64,7 +64,7 @@ test('잠긴 버튼에는 열리는 조건 한 줄이 붙고, 열린 버튼과 s
     s1b: '비교 카드 두 장에 서로 다른 곳 두 군데를 누르고 문장을 고르면 열려요.',
     s2b: '14일째와 24일째 모두 예상하고, 관측과 비교한 문장을 고르면 열려요.',
     s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
-    s4b: '천체마다 종류와 근거를 골라 모두 맞히면 열려요.',
+    s4b: '여덟 천체를 칸에 나누고 칸마다 까닭을 고르면 열려요.',
     s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준선과 비교해요.',
   };
   for (const [scene, text] of Object.entries(expect)) { s.scene = scene; const a = getStageAction(s, 0); assert.equal(a.disabled, true, scene); assert.equal(a.reason, text, scene); }

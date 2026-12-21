@@ -93,11 +93,21 @@ export function dayMoon(day, cls = "", options = {}) {
   const p = phase(day);
   return moonSVG(p.amount, p.side, cls, "", options);
 }
-export const projectedStars = stars.map((s) => {
+const project = (s) => {
   const r = (90 - s.dec) * 4.45,
     a = (s.ra / 24) * Math.PI * 2;
   return { ...s, x: 300 + Math.sin(a) * r, y: 220 - Math.cos(a) * r };
-});
+};
+export const projectedStars = stars.map(project);
+// 북극성 찾기에서만 보이는 실제 주변 별(작은곰자리). 북극성만 혼자 있으면 방법 없이도 찾혀서(12-21 실플레이)
+// 코카브처럼 북극성만큼 밝은 별도 함께 둔다. 위치·밝기: Hipparcos(J2000) 값, 별 이름은 화면에 보이지 않는다.
+// 북극성 바로 옆의 어두운 일둔(4.4등급)은 국자 끝 선에서 북극성과 같은 거리라 늘이기 판정이 갈리지 않아 넣지 않았다.
+export const polarisNeighbors = [
+  { id: "Kochab", hip: 72607, ra: 14.8451, dec: 74.1555, mag: 2.08 },
+  { id: "Pherkad", hip: 75097, ra: 15.3455, dec: 71.834, mag: 3.05 },
+  { id: "EpsilonUMi", hip: 82080, ra: 16.7662, dec: 82.0373, mag: 4.21 },
+  { id: "ZetaUMi", hip: 77055, ra: 15.7343, dec: 77.7945, mag: 4.32 },
+].map(project);
 // 구역 확대 지도에는 북극성이 화면 밖에 있으므로, 테두리 안쪽에 북극성 방향 표시만 둔다.
 function polarisPointer(group) {
   const pole = projectedStars.find((s) => s.id === "Polaris");
@@ -122,6 +132,8 @@ function polarisGuide(pointers, found, nudge = false, steps = 1) {
     out += `<line x1="${merak.x}" y1="${merak.y}" x2="${dubhe.x}" y2="${dubhe.y}" class="pointer-line"/>`;
     out += `<line x1="${dubhe.x}" y1="${dubhe.y}" x2="${(dubhe.x + dx * steps).toFixed(1)}" y2="${(dubhe.y + dy * steps).toFixed(1)}" class="pointer-extend"/>`;
     for (let step = 1; step <= steps; step++) out += `<circle cx="${(dubhe.x + dx * step).toFixed(1)}" cy="${(dubhe.y + dy * step).toFixed(1)}" r="2.4" class="pointer-step"/>`;
+    // 2차(12-22): 점선 끝 손잡이를 끌어 두 별 간격만큼씩 늘인다. 놓은 곳의 별이 답이 된다(learning.js).
+    if (!found) out += `<g class="polaris-stretch" data-unit="${Math.hypot(dx, dy).toFixed(2)}"><line id="polaris-stretch-line" x1="${dubhe.x}" y1="${dubhe.y}" x2="${(dubhe.x + dx * steps).toFixed(1)}" y2="${(dubhe.y + dy * steps).toFixed(1)}" class="pointer-extend is-live"/><g id="polaris-stretch-ticks"></g><text id="polaris-stretch-count" x="${(dubhe.x + dx * steps + 14).toFixed(1)}" y="${(dubhe.y + dy * steps).toFixed(1)}" class="stretch-count"></text><circle id="polaris-handle" cx="${(dubhe.x + dx * steps).toFixed(1)}" cy="${(dubhe.y + dy * steps).toFixed(1)}" r="13" class="stretch-handle"/></g>`;
   }
   if (found) out += `<circle cx="${pole.x}" cy="${pole.y}" r="16" class="polaris-found"/>`;
   return `<g class="polaris-guide" aria-hidden="true">${out}</g>`;
@@ -160,10 +172,10 @@ export function starChart({
       ? `<line x1="${x.x}" y1="${x.y}" x2="${y.x}" y2="${y.y}" class="${cls}"/>`
       : "";
   };
-  return `<svg viewBox="${bounds}" class="star-chart" style="overflow:hidden" aria-label="북극성 주변 별 관측 지도"><defs><symbol id="${imageId}" viewBox="0 0 ${conceptArt.star.width} ${conceptArt.star.height}"><image href="${esc(starHref)}" width="${conceptArt.star.width}" height="${conceptArt.star.height}"/></symbol></defs><circle cx="300" cy="220" r="190" fill="none" stroke="#33445e" stroke-dasharray="3 8"/><circle cx="300" cy="220" r="100" fill="none" stroke="#26334c"/>${reference ? referenceLines.map((l) => line(l, "reference-line")).join("") : ""}${lines.map((l) => line(l, "my-line")).join("")}${pointers ? polarisGuide(pointers, polarisFound, nudge, steps) : ""}${projectedStars
-    .filter((s) => region === "all" || group.includes(s))
-    .map((s) => {
-      const number = projectedStars.indexOf(s) + 1;
+  return `<svg viewBox="${bounds}" class="star-chart" style="overflow:hidden" aria-label="북극성 주변 별 관측 지도"><defs><symbol id="${imageId}" viewBox="0 0 ${conceptArt.star.width} ${conceptArt.star.height}"><image href="${esc(starHref)}" width="${conceptArt.star.width}" height="${conceptArt.star.height}"/></symbol></defs><circle cx="300" cy="220" r="190" fill="none" stroke="#33445e" stroke-dasharray="3 8"/><circle cx="300" cy="220" r="100" fill="none" stroke="#26334c"/>${reference ? referenceLines.map((l) => line(l, "reference-line")).join("") : ""}${lines.map((l) => line(l, "my-line")).join("")}${pointers ? polarisGuide(pointers, polarisFound, nudge, steps) : ""}${[...projectedStars, ...(pointers ? polarisNeighbors : [])]
+    .filter((s) => region === "all" || group.includes(s) || (pointers && polarisNeighbors.includes(s)))
+    .map((s, _i, all) => {
+      const number = projectedStars.includes(s) ? projectedStars.indexOf(s) + 1 : projectedStars.length + polarisNeighbors.indexOf(s) + 1;
       // 북극성 찾기에서는 눌러야 할 별에 이름표를 붙이지 않는다(답이 보이지 않게). 찾은 뒤에도 북극성만 이름을 보인다.
       const undiscovered = pointers && !(polarisFound && s.id === "Polaris");
       const label = undiscovered ? `${number}번 별` : starNames[s.id];

@@ -66,3 +66,35 @@ export function connectStars(pattern, from, to) {
   pattern.lines.push([from, to]);
   return true;
 }
+
+// 4b 분류판(12-22): 이름표가 맞게 붙은 천체만 칸에 들어간다. 예전 저장에서 틀린 이름표는 다시 나눌 천체로 돌아온다.
+export function sortedKinds(answers = {}) {
+  return Object.fromEntries(bodies.filter(body => answers[body.id]?.kind === body.kind).map(body => [body.id, body.kind]));
+}
+// 그 칸 천체 모두에 근거가 바르게 붙었는지.
+export function binReasoned(answers = {}, kind) {
+  return bodies.filter(body => body.kind === kind).every(body => answers[body.id]?.kind === kind && answers[body.id]?.reason === body.evidence);
+}
+// 천체를 칸에 놓는다. 맞으면 이름표를 남기고, 틀리면 아무것도 바꾸지 않는다(바로 다시 하기, 벌점 없음).
+export function sortBody(answers, id, kind) {
+  const body = bodies.find(item => item.id === id);
+  if (!body) return null;
+  const ok = body.kind === kind;
+  if (ok) answers[id] = { kind, reason: answers[id]?.kind === kind ? answers[id].reason || '' : '' };
+  return { ok, body };
+}
+// 칸 근거 고르기. 맞으면 그 칸 천체 모두에 같은 근거를 붙인다.
+export function reasonBin(answers, kind, reason) {
+  const ok = reason === (kind === 'star' ? 'own' : 'reflect');
+  if (ok) for (const body of bodies.filter(item => item.kind === kind)) if (answers[body.id]?.kind === kind) answers[body.id].reason = reason;
+  return ok;
+}
+// 칸에 놓을 때 다시 해 보는 가림판 실험 한 줄. 틀린 칸이면 「어?」가 생기게 실제로 본 것을 말한다.
+const topic = word => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0 ? '은' : '는');
+export function sortFeedback(body, kind, ok, misses = 0) {
+  const seen = body.id === 'sun' ? '태양은 그대로 빛나요' : body.kind === 'star' ? `${topic(body.name)} 가려도 그대로 빛나요` : `${topic(body.name)} 태양빛을 가리니 어두워졌어요`;
+  if (ok) return { tone: 'success', text: `${seen}. ${kind === 'star' ? '별' : '행성'} 칸이 맞아요!` };
+  return { tone: 'hint', text: misses >= 2
+    ? `어? ${seen}. 가려도 빛나면 별, 가리면 어두워지면 행성이에요.`
+    : `어? ${seen}. 그렇다면 어느 칸일까요?` };
+}

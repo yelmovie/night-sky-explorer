@@ -686,6 +686,24 @@ export const voiceLines = [
     "text": "쳇, 북쪽은 그대로 둘게. 난 반대편으로 퇴장!",
     "src": "/assets/audio/voices/el-villain-5-5.mp3"
   },
+  {
+    "id": "task-s5a-polaris",
+    "speaker": "달토끼 기록원 루미",
+    "text": "국자 끝 두 별에서 노란 손잡이를 끌어 북극성을 찾아요.",
+    "src": "/assets/audio/voices/el-task-s5a-polaris.mp3"
+  },
+  {
+    "id": "hint-s5a-polaris",
+    "speaker": "달토끼 기록원 루미",
+    "text": "국자 끝 두 별을 고른 뒤, 노란 손잡이를 끌어 늘여 봐요.",
+    "src": "/assets/audio/voices/el-hint-s5a-polaris.mp3"
+  },
+  {
+    "id": "hint-s5a-polaris-2",
+    "speaker": "달토끼 기록원 루미",
+    "text": "두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.",
+    "src": "/assets/audio/voices/el-hint-s5a-polaris-2.mp3"
+  },
   lunarModelVoice
 ];
 export const voiceForText = text => voiceLines.find(line => String(text).replace(/\s+/g, " ").includes(line.text.replace(/\s+/g, " ")));

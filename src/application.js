@@ -9,9 +9,9 @@ import './polish.css';
 import './classroom.css';
 import './flow.css';
 import './concept-art.css';
-import { chapters, planets, solarOrder, bodies, patternRegions } from './data.js';
+import { chapters, planets, solarOrder, bodies, patternRegions, referenceLines } from './data.js';
 import { freshState, clone, load, save, canAccess, firstReady, stageOpen, completedCount, completeStage, coreReady, track } from './state.js';
-import { esc, icon, moonSVG, observedMoonSVG, starChart } from './drawing.js';
+import { esc, icon, moonSVG, observedMoonSVG, starChart, projectedStars, polarisNeighbors } from './drawing.js';
 import { button, range, celestialImage, planetImage, token, recordBadge } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { learningUI } from './learning-ui.js';
@@ -117,8 +117,25 @@ const CORE_TARGET = 180;
 const activeCore = () => completedCount(state) < 5 ? previewCore : state.core;
 const coreConnected = core => chapters.filter(chapter => core.connections[chapter.id] === chapter.id).length;
 const coreAligned = core => Math.abs(core.angle - CORE_TARGET) <= 10;
+// 2차(12-22): 보정 링 안쪽은 북쪽 하늘이다. 금빛 눈금 대신 5장에서 찾은 북극성에 바늘을 맞춘다.
+// 국자 끝 두 별(메라크→두베)이 위에서 아래로 북극성을 가리키도록 돌려 두어 북극성이 CORE_TARGET(180°, 아래)에 온다.
+// 저장(core.angle)과 완료 기준(180° ± 10°)은 그대로다.
+const coreSkyStars = (() => {
+  const all = [...projectedStars.filter(star => !['Caph', 'Schedar', 'Cih', 'Ruchbah', 'Segin'].includes(star.id)), ...polarisNeighbors];
+  const at = id => all.find(star => star.id === id), merak = at('Merak'), pole = at('Polaris');
+  const turn = Math.PI / 2 - Math.atan2(pole.y - merak.y, pole.x - merak.x), scale = 46 / Math.hypot(pole.x - merak.x, pole.y - merak.y);
+  return all.map(star => {
+    const dx = star.x - pole.x, dy = star.y - pole.y;
+    const x = (dx * Math.cos(turn) - dy * Math.sin(turn)) * scale, y = 27 + (dx * Math.sin(turn) + dy * Math.cos(turn)) * scale;
+    return { id: star.id, x, y, r: Math.max(.8, (5.2 - star.mag) * .75), angle: ((Math.atan2(x, -y) * 180 / Math.PI) + 360) % 360 };
+  }).filter(star => Math.hypot(star.x, star.y) < 31);
+})();
+const coreSkySvg = `<svg class="core-sky" viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="core-sky-clip"><circle r="30"/></clipPath></defs><g clip-path="url(#core-sky-clip)">${referenceLines.map(([a, b]) => [coreSkyStars.find(star => star.id === a), coreSkyStars.find(star => star.id === b)]).filter(([a, b]) => a && b).map(([a, b]) => `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" class="core-dipper"/>`).join('')}${coreSkyStars.map(star => `<circle cx="${star.x.toFixed(2)}" cy="${star.y.toFixed(2)}" r="${star.r.toFixed(2)}" class="core-star"/>`).join('')}</g></svg>`;
+// 바늘이 북극성이 아닌 별 쪽에 멈췄는지(별 방향 ±6°).
+const coreStarAt = angle => coreSkyStars.filter(star => star.id !== 'Polaris' && Math.hypot(star.x, star.y) > 12).find(star => Math.abs(((angle - star.angle + 540) % 360) - 180) <= 6);
 function calibrationStatus(core) {
-  return coreAligned(core) ? '정렬 완료' : '바늘을 금빛 눈금에 맞춰요.';
+  if (coreAligned(core)) return '북극성을 찾았어요! 바늘이 북쪽을 가리켜요.';
+  return coreStarAt(core.angle) ? '그 별은 북극성이 아니에요. 국자 끝 두 별을 이어 늘여 봐요.' : '국자 끝 두 별로 북극성을 찾아 바늘을 맞춰요.';
 }
 function replayMarkup() {
   const chapter = chapters[lastReplay - 1], data = state.evidence[lastReplay]?.data;
@@ -141,7 +158,7 @@ function coreConnectionBoard(core, preview) {
 }
 function coreCalibration(core, preview) {
   return `<section class="toolbox calibration-panel" aria-label="보정 링">
-    <div class="calibration ${coreAligned(core) ? 'is-aligned' : ''}" id="calibration" role="slider" tabindex="0" aria-label="보정 링" aria-describedby="calibration-status" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${core.angle}"><img class="calibration-art" src="${conceptArt.coreDial.src}" alt=""/><div id="calibration-pointer" style="transform:rotate(${core.angle}deg)"></div><span class="calibration-target"></span></div>
+    <div class="calibration ${coreAligned(core) ? 'is-aligned' : ''}" id="calibration" role="slider" tabindex="0" aria-label="보정 링" aria-describedby="calibration-status" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${core.angle}"><img class="calibration-art" src="${conceptArt.coreDial.src}" alt=""/>${coreSkySvg}<div id="calibration-pointer" style="transform:rotate(${core.angle}deg)"></div></div>
     <div class="calibration-step-controls" role="group" aria-label="보정 링 돌리기"><button type="button" class="btn secondary" data-core-step="-5">왼쪽 5°</button><button type="button" class="btn secondary" data-core-step="5">오른쪽 5°</button></div>
     <div class="sr-only sr-only-focusable">${range('보정 링', 'core-angle', 0, 360, core.angle, 5, '°')}</div>
     <p id="calibration-status" role="status">${calibrationStatus(core)}</p>
@@ -150,7 +167,7 @@ function coreCalibration(core, preview) {
 }
 function coreView() {
   const preview = completedCount(state) < 5, core = activeCore(), connected = coreConnected(core);
-  const title = core.restored ? '중앙 코어가 깨어났어요' : connected === 5 ? '보정 링을 돌려요' : selectedRecord ? '이 기록을 연결할 채널을 골라요' : '관측 기록을 하나 골라요';
+  const title = core.restored ? '중앙 코어가 깨어났어요' : connected === 5 ? '바늘을 북극성에 맞춰요' : selectedRecord ? '이 기록을 연결할 채널을 골라요' : '관측 기록을 하나 골라요';
   const content = core.restored ? `<div class="core-finished">${button('내 인증서 보기', 'results', 'primary')}${button('엔딩 영상 다시 보기', 'movie', 'ghost')}</div>` : connected === 5 ? coreCalibration(core, preview) : coreConnectionBoard(core, preview);
   return `<main class="experience core-v3 core-final"><div class="room-bg"></div><div class="activity-heading"><p>중앙 관측 코어 · ${connected}/5 연결</p><h1 id="screen-title" tabindex="-1">${title}</h1></div>${content}</main>`;
 }
@@ -344,7 +361,7 @@ function go(scene, { fromHistory = false } = {}) {
   if (!canAccess(state, scene)) return notify('앞선 관측을 먼저 마쳐 주세요.');
   // 브라우저 뒤로 가기가 앱 안 앞 화면으로 가도록 화면을 옮길 때마다 기록에 쌓는다(뒤로 가기로 온 이동은 쌓지 않는다).
   if (!fromHistory && scene !== state.scene) history.pushState({ ...history.state, starlightScene: scene }, '');
-  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
+  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.enteredS1a = false; learningUI.sortPick = null; learningUI.sortTest = null; learningUI.sortFeedback = null; learningUI.sortStreak = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
   state.scene = scene;
   if (/^s[1-5][ab]$/.test(scene)) {
     startActivity(state, scene);
@@ -444,9 +461,9 @@ function action(name) {
   }
   if (name === 'restore') {
     const core = activeCore();
-    if (coreConnected(core) < 5 || !coreAligned(core)) return notify('채널 연결과 보정 링의 아래쪽 기준을 확인해 주세요.');
+    if (coreConnected(core) < 5 || !coreAligned(core)) return notify('채널을 모두 잇고 바늘을 북극성에 맞춰 주세요.');
     if (completedCount(state) < 5) return showMovie();
-    if (!coreReady(state)) return notify('채널 연결과 보정 링의 아래쪽 기준을 확인해 주세요.');
+    if (!coreReady(state)) return notify('채널을 모두 잇고 바늘을 북극성에 맞춰 주세요.');
     if(!state.core.restored&&!studentSnapshot){pendingRestoration.push(0);lastSite=0;} state.core.restored = true; lastReplay = null; persist(); render();
     return showMovie();
   }

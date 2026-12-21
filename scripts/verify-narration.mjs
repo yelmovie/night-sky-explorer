@@ -63,9 +63,8 @@ try{
   await seed(scene);await click('hint');await click('more-hint');await listen('hint-'+scene);await click('close-modal');
  }
  await seed('s3a',2);await page.locator(`#planet-feature [data-learning="feature-${planets.findIndex(x=>x.id!=='mercury')}"]`).click();await listen('retry-planet');
- await seed('s4b',3,s=>{s.drafts.classification.answers={};});await page.locator(`[data-learning="kind-${bodies[0].kind==='star'?'planet':'star'}"]`).click();await page.locator('[data-learning="reason-bright"]').click();await listen('retry-light');
- // 2026-12-01: 같은 천체에서 두 번째로 틀리면 도움말이 다음 단계(음성 없는 「관측 기록」 안내)로 바뀐다. 이름표만 맞고 근거가 겉모습인 첫 오답은 새로 열어 확인한다.
- await seed('s4b',3,s=>{s.drafts.classification.answers={};});await page.locator(`[data-learning="kind-${bodies[0].kind}"]`).click();await page.locator('[data-learning="reason-bright"]').click();await listen('retry-half');
+ // 2차(12-22) 분류판: 모두 나눈 뒤 칸 근거를 밝기로 고르면 retry-light 음성이 나온다.
+ await seed('s4b',3,s=>{for(const b of bodies)s.drafts.classification.answers[b.id]={kind:b.kind,reason:''};});await page.locator('[data-learning="binreason-star-bright"]').click();await listen('retry-light');
  for(let n=1;n<=5;n++){await seed(`s${n}b`,n,s=>{delete s.evidence[n];});await click('complete');await listen('reward-'+n);await click('close-modal');}
  // 연구 키트 버튼은 지도 화면 오른쪽 위에만 있다(2026-11-22 첫 화면 정리 뒤).
  for(const [id,count,restored] of [['kit-progress',0,false],['kit-ready',5,false],['kit-restored',5,true]]){await seed('map',count,s=>{s.core.restored=restored;});await click('kit');await listen(id);await click('close-modal');}

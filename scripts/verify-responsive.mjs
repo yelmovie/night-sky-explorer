@@ -266,7 +266,6 @@ try {
             if (await tab.getAttribute('aria-pressed') !== 'true') throw Error('Requested activity round did not become active.');
           } else if (item.round) {
             // s4a shows all eight bodies on one board; s4b reaches the second group through its body tabs.
-            if (item.scene === 's4b') await page.locator('[data-learning="bodytab-4"]').click();
             else if (item.scene !== 's4a') throw Error('Requested round has no matching activity tab.');
           }
           if (item.scene === 's4a' && item.draft === 'filled') await page.locator('.lab-body').first().click();

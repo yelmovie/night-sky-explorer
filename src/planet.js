@@ -23,7 +23,7 @@ function surfacePoint(model, spot) {
   return point;
 }
 
-export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUnavailable } = {}) {
+export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUnavailable, reveal = true } = {}) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -72,8 +72,9 @@ export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUn
     frame = 0;
   function describe(spot) {
     caption.innerHTML = "<strong></strong><span></span>";
-    caption.firstChild.textContent = spot.title;
-    caption.lastChild.textContent = spot.text;
+    // 2차(12-22): 기록 전에는 지점 이름·설명이 특징 카드의 답을 미리 말하지 않게, 볼 곳만 알려 준다. 기록 뒤에 설명을 다 보여 준다.
+    caption.firstChild.textContent = reveal ? spot.title : "여기를 자세히 봐요";
+    caption.lastChild.textContent = reveal ? spot.text : "색, 무늬, 모양 가운데 무엇이 눈에 띄나요?";
     caption.classList.remove("is-shown");
     void caption.offsetWidth; // 같은 설명을 다시 띄워도 등장 효과가 처음부터 돈다
     caption.classList.add("is-shown");
@@ -83,7 +84,7 @@ export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUn
     const mark = document.createElement("div");
     mark.className = "planet-spot";
     mark.innerHTML = "<i></i><span></span>";
-    mark.lastChild.textContent = spot.title;
+    mark.lastChild.textContent = reveal ? spot.title : `관찰 ${index + 1}`;
     layer.append(mark);
     return { spot, mark, point: null };
   });

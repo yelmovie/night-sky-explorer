@@ -265,24 +265,24 @@ try {
   assert.equal(await page.locator('#stage-next').textContent(), '근거 판별로');
   await nextActivity();
   await scene('s4b');
+  // 2차(12-22) 분류판: 틀린 칸에 놓으면 돌아오고, 맞는 칸이면 남는다. 다 나눈 뒤 칸마다 근거를 한 번 고른다.
   const firstBody = bodies[0];
-  await learn('kind-' + (firstBody.kind === 'star' ? 'planet' : 'star')); await learn('reason-color');
-  assert.notEqual((await stored()).drafts.classification.answers[firstBody.id].kind, firstBody.kind);
-  await learn('kind-' + firstBody.kind); await learn('reason-' + firstBody.evidence);
+  await drag(page.locator(`[data-sort-body="${firstBody.id}"]`), page.locator(`[data-sort-bin="${firstBody.kind === 'star' ? 'planet' : 'star'}"]`), true);
+  assert.ok(!(await stored()).drafts.classification.answers[firstBody.id]?.kind, 'a wrong bin keeps nothing');
+  assert.match(await page.locator('#classification-feedback').innerText(), /어\?/);
   await click('settings'); await page.waitForTimeout(1200);
   assert.equal(await page.locator('dialog[open]').count(), 1);
-  assert.equal(await page.locator('.classification-exhibit h2').textContent(), firstBody.name);
   await page.keyboard.press('Escape');
-  await learn('bodytab-1');
-  for (const [index, body] of bodies.slice(1).entries()) {
-    await page.waitForFunction(name => document.querySelector('.classification-exhibit h2')?.textContent === name, body.name);
-    await drag(page.locator(`[data-claim="${body.kind}"]`), page.locator('[data-claim-target]'));
-    if (!index) await page.locator(`[data-learning="reason-${body.evidence}"]`).dblclick();
-    else await learn('reason-' + body.evidence);
-    await page.waitForTimeout(1200);
-    assert.deepEqual((await stored()).drafts.classification.answers[body.id], { kind: body.kind, reason: body.evidence });
+  for (const [index, body] of bodies.entries()) {
+    if (index % 2) await drag(page.locator(`[data-sort-body="${body.id}"]`), page.locator(`[data-sort-bin="${body.kind}"]`), true);
+    else { await learn('sortpick-' + body.id); await learn('sortbin-' + body.kind); }
+    await page.waitForTimeout(150);
+    assert.equal((await stored()).drafts.classification.answers[body.id].kind, body.kind);
   }
-  assert.equal(Object.values((await stored()).drafts.classification.answers).filter(answer => answer.kind && answer.reason).length, 8);
+  await learn('binreason-star-color');
+  assert.ok(!(await stored()).drafts.classification.answers.sun.reason);
+  await learn('binreason-star-own'); await learn('binreason-planet-reflect');
+  for (const body of bodies) assert.deepEqual((await stored()).drafts.classification.answers[body.id], { kind: body.kind, reason: body.evidence });
   pass('Dragging the screen into the sunbeam blocks reflected light');
   pass('Inline science cards, correction after a wrong claim, no advance behind settings, rapid reason input, all eight automatic checks');
   await complete(4);
@@ -313,7 +313,9 @@ try {
   await page.locator('[data-star="Caph"]').click();
   assert.match(await page.locator('#star-observation').textContent(), /점선이 가리키는 쪽/);
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
-  await page.locator('[data-star="Polaris"]').click();
+  // 2차(12-22): 점선 끝 손잡이를 끌어 늘이고, 손을 뗀 곳의 별로 판정한다.
+  await drag(page.locator('#polaris-handle'), page.locator('[data-star="Polaris"] circle').first(), true);
+  await page.waitForTimeout(200); // 손을 뗀 뒤 따라오는 클릭 한 번은 120ms 동안 무시한다
   assert.deepEqual((await stored()).drafts.pattern.polaris, { pointers: ['Merak', 'Dubhe'], found: true });
   pass('Polaris found by extending the two pointer stars of the Big Dipper about five times');
   await nextActivity();
