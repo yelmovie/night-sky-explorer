@@ -122,10 +122,10 @@ export function getLearningGuide(state, ui) {
   const next = getStageAction(state, round);
   if (state.scene === 's5a' && round === 2) {
     const p = d.pattern.polaris;
-    if (p.found) return { target: next.disabled ? '#star-view' : '#stage-next', text: '북극성은 거의 움직이지 않아 북쪽을 알려 줘요.' };
+    if (p.found) return { target: next.disabled ? '#star-view' : '#stage-next', text: '두 별 간격의 약 5배! 북극성은 북쪽을 알려 줘요.' };
     if (ui.polarisHint) return { target: '#star-view', text: ui.polarisHint };
     if (p.pointers.length < 2) return { target: '#star-view', text: ui.polarisFirst || p.pointers.length ? '국자 끝의 나머지 별 하나도 눌러요.' : '국자 모양에서 손잡이 반대쪽 끝의 두 별을 눌러요.' };
-    return { target: '#star-view', text: '두 별을 이은 쪽으로, 두 별 사이의 약 5배만큼 더 간 곳의 별을 눌러요.' };
+    return { target: '#star-view', text: '두 별을 이은 쪽으로 약 5배 더 간 별을 눌러요.' };
   }
   if (state.scene === 's3b' && round === 1 && !['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].every(id => d.planets.groups[id]))
     return ui.piece ? { target: '.group-targets', text: '겉모습이 닮은 무리를 골라요. (선택 탐구)' } : { target: '.piece-tray', text: '선택 탐구예요. 행성을 골라 닮은 무리에 넣어 봐요.' };
@@ -157,7 +157,7 @@ export function getLearningGuide(state, ui) {
         : { target: ui.predictionAdjusted?.[round] ? '[data-learning="reveal-phase"]' : '.prediction-adjust', text: ui.predictionAdjusted?.[round] ? '예상을 저장하고 관측 자료와 비교해요.' : `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };
-      if (ui.three && !d.planets.records[d.planets.selected] && spotsLeft(d.planets.selected, ui.spots?.[d.planets.selected]) > 0) return { target: '#planet-viewer', text: '반짝이는 곳 세 군데를 찾아요.' };
+      if (ui.three && !d.planets.records[d.planets.selected] && spotsLeft(d.planets.selected, ui.spots?.[d.planets.selected]) > 0) return { target: '#planet-viewer', text: '옆으로, 위아래로 돌려 반짝이는 곳 세 군데를 찾아요.' };
       return { target: '#planet-feature', text: '행성 그림에서 보이는 특징을 골라요.' };
     case 's3b':
       if (round === 0 && d.planets.order.every(Boolean) && !ui.piece)

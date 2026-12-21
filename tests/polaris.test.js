@@ -72,3 +72,11 @@ test('잠긴 버튼에는 열리는 조건 한 줄이 붙고, 열린 버튼과 s
   s.scene = 's5a'; s.drafts.pattern.observed = sixStars(); s.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
   assert.equal(getStageAction(s, 2).reason, undefined);
 });
+
+// 2026-12-21 태블릿 실플레이: 북극성이 가운데 홀로 있어 방법 없이도 누를 수 있다. 찾은 뒤에는 다섯 칸 눈금을 다 그려 「약 5배」를 눈으로 확인시킨다.
+test('북극성을 찾으면 국자 끝 두 별에서 다섯 칸 눈금이 모두 보인다', async () => {
+  const { starChart } = await import('../src/drawing.js');
+  const steps = markup => (markup.match(/class="pointer-step"/g) || []).length;
+  assert.equal(steps(starChart({ pointers: ['Merak', 'Dubhe'] })), 1, '찾기 전에는 한 칸만 보여 준다');
+  assert.equal(steps(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true })), 5);
+});

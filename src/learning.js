@@ -361,6 +361,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
           else{learningUI.polarisFirst=id;p.pointers=id==='Merak'?['Merak']:[];}
           sound?.play('place');track(s,'observations');learningUI.polarisHint='';return;
         }
+        if(id==='Polaris'){sound?.play('retry');learningUI.polarisHint='먼저 국자 끝 두 별을 찾아요. 그 두 별이 북극성으로 가는 길을 알려 줘요.';return;}
         track(s,'retries');sound?.play('retry');const n=miss('pointers');
         learningUI.polarisHint=n>=3?'빛나는 두 별이에요. 차례로 눌러요.':n===2?'국자에서 물을 담는 네모난 쪽을 봐요. 손잡이에서 가장 먼 두 별이에요.':'국자의 손잡이가 아니라 반대쪽 끝을 살펴봐요.';return;
       }

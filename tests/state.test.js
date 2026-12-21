@@ -68,6 +68,8 @@ test("처음에는 1A만 열리고 모든 B·코어·결과는 잠긴다", () =>
 });
 test("초점·중심·배율을 함께 맞춰야 촬영할 수 있다", () => {
   assert.equal(photoReady({ x: 0, y: 0, zoom: 1.6, focus: 72 }), true);
+  // 2026-12-21: 배율 막대 끝(3×)까지 끌어도 찍을 수 있다(전에는 2.7×를 넘으면 이유 없이 막혔다).
+  assert.equal(photoReady({ x: 0, y: 0, zoom: 3, focus: 72 }), true);
   for (const m of [
     { x: 50, y: 0, zoom: 1.6, focus: 72 },
     { x: 0, y: 0, zoom: 1, focus: 72 },

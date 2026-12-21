@@ -106,7 +106,7 @@ export function phaseChoices(day, original) {
   const actual = phase(day), diff = actual.amount - (original?.amount ?? 0);
   return [{
     key: 'size',
-    title: '밝은 부분의 크기는?',
+    title: '관측 자료의 밝은 부분은 내 예상보다?',
     options: [
       { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 6, hint: '두 그림을 나란히 봐. 관측 자료의 밝은 부분이 정말 더 클까?' },
       { id: 'similar', label: '비슷해요', text: '밝은 부분의 크기가 예상과 비슷했어요.', ok: Math.abs(diff) <= 10, hint: '두 그림의 밝은 부분 넓이를 다시 비교해 봐.' },
@@ -114,7 +114,7 @@ export function phaseChoices(day, original) {
     ],
   }, {
     key: 'side',
-    title: '밝은 쪽 방향은?',
+    title: '밝은 쪽 방향은 내 예상과?',
     options: [
       { id: 'same-side', label: '같아요', text: '밝은 쪽 방향이 예상과 같았어요.', ok: original?.side === actual.side, hint: '관측 자료에서 오른쪽과 왼쪽 중 어디가 밝은지 다시 봐.' },
       { id: 'other-side', label: '반대예요', text: '밝은 쪽 방향이 예상과 반대였어요.', ok: original?.side !== actual.side, hint: '관측 자료에서 오른쪽과 왼쪽 중 어디가 밝은지 다시 봐.' },

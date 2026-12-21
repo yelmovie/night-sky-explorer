@@ -114,6 +114,7 @@ function polarisPointer(group) {
 function polarisGuide(pointers, found, nudge = false, steps = 1) {
   const at = (id) => projectedStars.find((s) => s.id === id);
   const merak = at("Merak"), dubhe = at("Dubhe"), pole = at("Polaris");
+  if (found) steps = 5; // 찾은 뒤에는 다섯 칸 눈금을 다 보여 줘 「약 5배」를 눈으로 확인한다
   let out = pointers.map((id) => `<circle cx="${at(id).x}" cy="${at(id).y}" r="13" class="pointer-mark"/>`).join("");
   if (nudge && pointers.length < 2) out += [merak, dubhe].filter((s) => !pointers.includes(s.id)).map((s) => `<circle cx="${s.x}" cy="${s.y}" r="13" class="pointer-mark pointer-nudge"/>`).join("");
   if (pointers.length === 2) {

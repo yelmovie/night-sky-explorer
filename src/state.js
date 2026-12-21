@@ -98,7 +98,7 @@ export function stageOpen(s, n) {
 export function photoReady(m) {
   return !!m && ["x", "y", "zoom", "focus"].every((k) => Number.isFinite(m[k])) &&
     Math.abs(m.x) <= 12 && Math.abs(m.y) <= 12 &&
-    m.zoom >= 1.3 && m.zoom <= 2.7 && Math.abs(m.focus - 72) <= 12;
+    m.zoom >= 1.3 && m.zoom <= 3 && Math.abs(m.focus - 72) <= 12;
 }
 const textReady = (v) => typeof v === "string" && v.trim().length >= 3;
 const validCaptureDays = (values) => [...new Set(

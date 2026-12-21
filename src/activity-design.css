@@ -394,3 +394,5 @@ body.reduce-motion .polaris-guide .pointer-nudge { animation: none; }
   #app .learning-v2[data-scene='s5a'] .experiment-zone:has(.shape-question) > .shape-question { grid-column: 2; grid-row: 2; align-self: center; width: auto; }
   #app .learning-v2[data-scene='s5a'] .shape-question .choice-row { grid-template-columns: 1fr; }
 }
+/* 2026-12-21 태블릿 실플레이: 2a 여섯 날 문장 세 개가 한 줄에 끼어 네다섯 줄로 꺾였다. 문장을 한 줄씩 쌓는다(높이는 비슷). */
+#app .learning-v2[data-scene='s2a'] .compact-choices .choice-row .btn { flex-basis: 100%; }

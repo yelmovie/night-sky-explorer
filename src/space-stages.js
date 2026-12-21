@@ -144,7 +144,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
           ${done && lightConclusionPending(s) ? choiceMarkup(lightChoices(), ui.picks?.['s4a-' + i], trial.conclusion || '', { compact: true }) : ''}
           ${done && !lightConclusionPending(s) ? `<div class="light-conclusion">
             <dl>${[['star', '별', '스스로 빛을 내는 천체예요.'], ['planet', '행성', '태양 둘레를 돌며, 태양빛을 <b>반사</b>해 밝게 보여요.']].map(([kind, name, meaning]) =>
-              `<div class="is-${kind}"><dt>${name}</dt><dd>${meaning}</dd></div>`).join('')}</dl></div>` : ''}
+              `<div class="is-${kind}"><dt>${name}</dt><dd>${meaning}</dd></div>`).join('')}</dl>${trial?.prediction ? `<p class="light-result">${trial.prediction === 'darker' ? '내 예상대로' : '내 예상과 달리'} 행성은 가리면 어두워졌어요.</p>` : ''}</div>` : ''}
         </div>`;
       break;
     }
