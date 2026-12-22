@@ -89,6 +89,7 @@ test('1b는 더 밝은 쪽을 「더 어두웠어요」로 고르면 기록하�
 
 test('2a는 여섯 날을 다 담은 뒤 달라진 모습을 고르면 열리고, 2b를 시작한 옛 저장은 다시 묻지 않는다', () => {
   const s = freshState(); s.scene = 's2a'; s.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
+  s.drafts.phases.cloudy = [13]; // 12-22: 날짜 길의 흐린 날(13일째)을 관측 못함으로 적은 뒤에 달라진 모습을 묻는다
   assert.equal(changeNotePending(s), true);
   assert.equal(getStageAction(s, 0).disabled, true);
   assert.equal(compose(phaseChangeChoices(), { change: 'grow' }), '');

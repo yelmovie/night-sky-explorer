@@ -1,10 +1,18 @@
 import { bodies, planets, requiredPlanets, solarOrder } from './data.js';
+import { isCloudy } from './discovery-route.js';
 
 export function recordPhase(phases, day) {
   if (!Number.isInteger(day) || day < 0 || day > 29) return false;
   phases.day = day;
-  if (phases.captures.includes(day)) return false;
+  if (phases.captures.includes(day) || isCloudy(phases, day)) return false; // 흐린 날은 보지 못한 달을 그림으로 남기지 않는다
   phases.captures.push(day);
+  return true;
+}
+// 12-22: 구름에 가린 날은 「관측 못함」으로 적는다. 달 그림(captures)과 처음 완성한 기록(evidence)은 건드리지 않는다.
+export function recordCloudy(phases, day) {
+  if (!isCloudy(phases, day) || phases.cloudy.includes(day)) return false;
+  phases.day = day;
+  phases.cloudy.push(day);
   return true;
 }
 

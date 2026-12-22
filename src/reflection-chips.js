@@ -53,6 +53,19 @@ export function phaseChangeChoices() {
   }];
 }
 
+// 2a: 구름이 달을 가린 날, 관측일지에 어떻게 적을지 고른다(2026-12-22). 보지 못한 것은 지어 그리지 않고 「관측 못함」으로 적는다.
+export function cloudChoices() {
+  return [{
+    key: 'cloud',
+    title: '구름이 달을 가렸어요.',
+    options: [
+      { id: 'guess', text: '어제 본 달과 같게 그려요.', ok: false, hint: '보지 못한 달을 그리면 관측 기록이 아니야. 본 것만 적어야 해.' },
+      { id: 'none', text: '관측 못함으로 적어요.', ok: true },
+      { id: 'gone', text: '달이 없어졌다고 적어요.', ok: false, hint: '달은 구름 뒤에 그대로 있어. 구름에 가려 보지 못했을 뿐이야.' },
+    ],
+  }];
+}
+
 // 1장 첫 활동: 배율을 바꾼 두 사진을 비교한다(달 자체의 크기와 커 보이는 모습 구분). 맞는 문장이 늘 첫 줄이면 읽지 않고 누르므로 순서를 섞어 둔다.
 export function zoomChoices() {
   return [{

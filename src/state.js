@@ -2,6 +2,7 @@ import { freshLightTrial, normalizeLightTrial, lightTrialReady } from './light-t
 import { normalizeMapHits } from "./map-encounter-progress.js";
 import { solarOrder, requiredPlanets, planets, bodies, patternRegions, starNames } from "./data.js";
 import { noteTry, normalizeAchievement } from "./achievement.js";
+import { cloudyDays } from "./discovery-route.js";
 
 // Keep the existing key so an upgrade never starts a second, empty research log.
 export const SAVE_KEY = "starlight-lab:v1";
@@ -52,7 +53,8 @@ export function freshState() {
         comparisons: [{ spots: [], observation: "" }, { spots: [], observation: "" }],
       },
       // compare: 선택 활동 「두 날의 달 비교」(2026-11-30). 완료 조건에는 넣지 않는다.
-      phases: { day: 3, captures: [], predictions: { 14: prediction(), 24: prediction("left", 60) }, compare: { days: [], note: "" }, changeNote: "" },
+      // cloudy: 구름에 가려 「관측 못함」으로 적은 날(2026-12-22). 없는 옛 저장은 빈 값으로 열리고 완료 조건에는 넣지 않는다.
+      phases: { day: 3, captures: [], cloudy: [], predictions: { 14: prediction(), 24: prediction("left", 60) }, compare: { days: [], note: "" }, changeNote: "" },
       planets: {
         selected: "mercury", records: {}, feature: "", candidate: "",
         order: ['sun', ...Array(8).fill(null)], groups: {}, // the Sun is fixed in the middle of the orbit board
@@ -246,6 +248,8 @@ function normalizeDrafts(s, legacyShapes = false) {
   });
   d.phases.day = Math.round(bounded(d.phases.day, 0, 29, 3));
   d.phases.captures = validCaptureDays(d.phases.captures);
+  // 흐린 날만 받는다. 그날을 달 그림으로 담아 둔 옛 기록이 있으면 달 그림을 남긴다.
+  d.phases.cloudy = validCaptureDays(d.phases.cloudy).filter((day) => cloudyDays.includes(day) && !d.phases.captures.includes(day));
   {
     const raw = d.phases.compare, days = validCaptureDays(raw?.days).filter((day) => d.phases.captures.includes(day)).slice(0, 2);
     d.phases.compare = { days, note: days.length === 2 && typeof raw?.note === "string" ? raw.note.slice(0, 600) : "" };

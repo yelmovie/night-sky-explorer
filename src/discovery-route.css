@@ -20,3 +20,6 @@
   #app .learning-v2[data-scene='s2a'] .toolbox { gap: 3px; padding: 6px; }
   #app .learning-v2[data-scene='s2a'] .toolbox .field-label { margin: 3px 0; }
 }
+/* 12-22: 흐린 날 정류장이 끼어 일곱 개가 되었다. 4+3 두 줄(보름 전 넷, 보름 뒤 셋)로 놓고, 좁아진 칸에는 표시와 날짜를 위아래로 쌓는다. */
+.learning-v2[data-scene='s2a'] .toolbox .discovery-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.learning-v2[data-scene='s2a'] .toolbox .discovery-stops button { flex-direction: column; gap: 0; padding: 2px 0; line-height: 1.2; }

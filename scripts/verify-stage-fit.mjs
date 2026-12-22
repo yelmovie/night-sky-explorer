@@ -24,9 +24,11 @@ for (const scene of Array.from({ length: 5 }, (_, i) => [`s${i + 1}a`, `s${i + 1
 for (const round of [0, 1]) scenarios.push({ scene: 's2b', draft: 'filled', round, variant: 'overlay' });
 scenarios.push({ scene: 's4a', draft: 'filled', round: 0, variant: 'blocked' });
 for (const variant of ['zoom2x', 'three']) scenarios.push({ scene: 's3a', draft: 'filled', round: 0, variant });
+// 12-22 흐린 날: 처음 만나 어떻게 적을지 묻는 화면, 기록 단추로 바로 적는 화면, 구름 칸 둘이 띠에 낀 화면.
+for (const variant of ['cloud-ask', 'cloud-next', 'cloud-all']) scenarios.push({ scene: 's2a', draft: 'filled', round: 0, variant });
 const cases = scenarios.filter(item => !allowed || allowed.includes(item.scene));
 
-function fixture({ scene, draft }) {
+function fixture({ scene, draft, variant }) {
   const state = completedState(Number(scene[1]) - 1);
   if (draft === 'empty') {
     const observed = state.drafts; state.drafts = freshState().drafts;
@@ -37,6 +39,9 @@ function fixture({ scene, draft }) {
       if (scene === 's5b') state.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
     }
   }
+  if (variant === 'cloud-ask') Object.assign(state.drafts.phases, { captures: [3, 7, 10], cloudy: [], day: 13 });
+  if (variant === 'cloud-next') Object.assign(state.drafts.phases, { cloudy: [13], day: 27 });
+  if (variant === 'cloud-all') Object.assign(state.drafts.phases, { cloudy: [13, 27], day: 13 });
   Object.assign(state, { scene, resume: scene, started: true, intro: true });
   Object.assign(state.settings, { muted: true, bgm: false, reducedMotion: true, adminUnlock: false });
   return state;
@@ -136,7 +141,7 @@ function inspectStage() {
 
 const summary = report => ({ scenarios: report.results.length, scenariosWithIssues: report.results.filter(r => r.issues.length).length, issues: report.results.reduce((sum, r) => sum + r.issues.length, 0), pageErrors: report.pageErrors.length });
 const report = { base, sizes, limitations: ['Chromium viewport emulation, not physical tablet or Safari.', 'SVG internal glyph collisions and the quality of scientific artwork need visual review.', 'Intentional artwork clipping during zoom is allowed; no scrolling or clipped controls/text is allowed.'], results: [], pageErrors: [] };
-const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', `--disk-cache-dir=${join(output, 'browser-cache')}`] });
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', `--disk-cache-dir=${join(output, 'browser-cache')}`] });
 try {
   const context = await browser.newContext({ reducedMotion: 'reduce', hasTouch: true });
   const page = await context.newPage(); page.setDefaultTimeout(12000); let current = '';

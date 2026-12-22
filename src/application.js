@@ -15,12 +15,13 @@ import { esc, icon, moonSVG, observedMoonSVG, starChart, projectedStars, polaris
 import { button, range, celestialImage, planetImage, token, recordBadge } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { learningUI } from './learning-ui.js';
+import { moonRecordStrip } from './observation-records.js';
 import { loadMapScreen, loadObservationScreen, waitForScreen } from './screen-loaders.js';
 import './screen-loading.css';
 import { createSound } from './sound.js';
 import { concepts, mountConcept } from './concepts.js';
 import { nextTask, hints } from './companion.js';
-import { getStageAction, stageGuesses } from './progression.js';
+import { getStageAction, stageNext, stageGuesses } from './progression.js';
 import { startActivity, noteHelp, achievementMarkup, printSheet, replaySandbox, replaySolo } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
 import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, evidenceVisual, introPanel, movieMarkup, mountMovie } from './quest.js';
@@ -107,7 +108,10 @@ function recordMarkup(number, data) {
   if (number === 1) return `<div class="record-strip">${(data.photos || [data.photo]).filter(Boolean).map(photo => `<div>${moonSVG()}<small>${photo.zoom}배 관측</small></div>`).join('')}</div>${data.zoomNote ? `<p><b>배율 비교</b> · ${esc(data.zoomNote)}</p>` : ''}${(data.comparisons || [data]).map((card, index) => `<p><b>비교 ${index + 1}</b> · ${esc(card.observation)}</p>`).join('')}`;
   // 「두 날 비교」는 2장을 마친 뒤에도 하거나 고칠 수 있어 지금 기록을 먼저 읽고, 없으면 완료 기록에서 읽는다. 완료 기록(evidence) 자체는 바꾸지 않는다.
   const compare = number === 2 && [state.drafts.phases.compare, data.compare].find(item => item?.note && item.days?.length === 2);
-  if (number === 2) return `${compare ? `<p><b>+1 두 날 비교 · 학습 모형</b> · ${[...compare.days].sort((first, second) => first - second).join('일째와 ')}일째 · ${esc(compare.note)}</p>` : ''}<div class="record-strip">${[...data.captures].sort((first, second) => first - second).map(day => `<div>${observedMoonSVG(day)}<small>${day}일째</small></div>`).join('')}</div>${data.predictions ? [14, 24].map(day => `<p><b>${day}일째 예상 비교</b> · ${esc(data.predictions[day].reflection)}</p>`).join('') : `<p>${esc(data.reflection)}</p>`}`;
+  // 인증서 뒤 「달 다시 관측」으로 더 살펴본 날: 처음 완성한 기록(위 띠)은 그대로 두고 아래에 따로 보여 준다.
+  const extra = number === 2 ? ['captures', 'cloudy'].map(key => state.drafts.phases[key].filter(day => !(data[key] || []).includes(day))) : [[], []];
+  const again = extra.flat().length ? `<p><b>다시 관측한 날</b></p>${moonRecordStrip(...extra)}` : '';
+  if (number === 2) return `${compare ? `<p><b>+1 두 날 비교 · 학습 모형</b> · ${[...compare.days].sort((first, second) => first - second).join('일째와 ')}일째 · ${esc(compare.note)}</p>` : ''}${moonRecordStrip(data.captures, data.cloudy)}${again}${data.predictions ? [14, 24].map(day => `<p><b>${day}일째 예상 비교</b> · ${esc(data.predictions[day].reflection)}</p>`).join('') : `<p>${esc(data.reflection)}</p>`}`;
   if (number === 3) return `<p>${Object.keys(data.records).map(id => planets.find(planet => planet.id === id)?.name).join(' · ')} 조사</p><div class="record-planet-strip" aria-label="태양에서 가까운 순서">${solarOrder.map(id => `<span>${token(id)}</span>`).join('')}</div><p>그림의 크기와 간격은 실제 비율과 달라요.</p>`;
   if (number === 4) return `<p>${bodies.filter(body => data.answers[body.id]?.kind === body.kind && data.answers[body.id]?.reason === body.evidence).length}개 천체의 이름표와 근거(빛이 어디서 오는지)를 연결했어요.</p><div class="record-light-pair"><figure>${celestialImage('sun','태양 모형')}<figcaption>태양 · 별</figcaption></figure><figure>${planetImage('venus','금성 모형')}<figcaption>금성 · 행성</figcaption></figure></div><p>별은 스스로 빛나요. 달과 행성은 태양빛을 반사해요.</p>${data.lightTrial?.prediction ? `<p><b>가림판 실험</b> · 내 예상: ${data.lightTrial.prediction==='darker'?'어두워짐':'그대로 밝음'}<br>가림: ${data.lightTrial.observations.includes('covered')?'반사광이 사라짐':'미관측'} · 치움: ${data.lightTrial.observations.includes('uncovered')?'반사광이 돌아옴':'미관측'}</p>` : ''}`;
   if (!data.cases) return `<p>${esc(data.reflection)}</p>`;
@@ -186,10 +190,10 @@ function resultsView() {
   if (!actual) return `<main class="report-page"><h1 id="screen-title" tabindex="-1">쌓여 가는 나의 연구 기록</h1>${kitMeter(state)}<div class="report-grid">${recordCards()}</div><div class="report-actions">${button('기록 파일 저장', 'export')}${button('탐구 지도로', 'map', 'primary')}</div></main>`;
   const style = inquiryStyle(state.stats), date = new Date(state.evidence[5].date).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
   const blank=(field,label)=>`<span class="cert-field"><span class="cert-blank" data-cert-blank="${field}" aria-label="${label} 적는 빈칸"></span><span>${label}</span></span>`;
-  return `<main class="report-page results-v2"><header class="results-head"><h1 id="screen-title" tabindex="-1">너의 관측이 연구소를 밝혔어요</h1></header><div class="results-layout"><section class="certificate cert-v2 has-art cert-paper" id="starlight-certificate" aria-label="별빛 관측 연구원 인증서"><img class="cert-background" src="/assets/ui/cert-frame.webp" alt=""><div class="cert-frame cert-content"><p class="cert-kicker">과학 세상</p><h2 class="cert-title">별빛 관측 연구원 인증서</h2><div class="cert-fields"><div class="cert-school-row">${blank('school','학교')}${blank('grade','학년')}${blank('class','반')}${blank('number','번')}</div><div class="cert-name-row"><span>이름</span><span class="cert-blank" data-cert-blank="name" aria-label="이름 적는 빈칸"></span></div></div><p class="cert-text">위 연구원은 달·행성·별을 직접 관찰하고 검증했으므로<br>이 인증서를 수여함.</p><dl class="cert-stats"><div><dt>탐구 스타일</dt><dd>${style.name}</dd></div></dl><p class="cert-style">${style.text}</p><footer><span class="cert-date">${date}</span><span class="cert-stamp"></span><span class="cert-giver">별빛 관측 연구소</span><small class="cert-credit">${appInfo.credit}</small></footer></div></section><aside class="results-side" aria-label="인증서 저장과 추가 탐구"><div class="certificate-actions">${button(`${icon('download')} 인증서 이미지 저장`, 'certificate-png', 'primary')}${button('인쇄 / PDF 저장', 'print', 'secondary')}</div><p class="privacy-note">인쇄한 뒤 빈칸을 채워요.</p><div class="results-actions">${button(`${icon('book')} 내 관측 기록`, 'records')}${button(`${icon('map')} 탐구 지도`, 'map')}${button('엔딩 다시 보기', 'movie')}</div><section class="bonus-list"><h2>추가 탐구</h2>${Object.entries(bonusQuests).map(([id, quest]) => `<button type="button" class="bonus-card ${state.bonus[id] === 'done' ? 'is-done' : ''}" data-action="bonus-${id}">${icon(quest.icon)}<b>${quest.title}</b>${state.bonus[id] === 'done' ? `<span class="sr-only">${quest.reward} 획득</span>${icon('check')}` : icon('arrow')}</button>`).join('')}</section></aside></div><section id="my-records" class="records-section" tabindex="-1"><h2>내 관측 기록</h2><div class="report-grid">${recordCards()}</div></section><div class="report-actions">${button('기록 파일 저장', 'export')}</div></main>`;
+  return `<main class="report-page results-v2"><header class="results-head"><h1 id="screen-title" tabindex="-1">너의 관측이 연구소를 밝혔어요</h1></header><div class="results-layout"><section class="certificate cert-v2 has-art cert-paper" id="starlight-certificate" aria-label="별빛 관측 연구원 인증서"><img class="cert-background" src="/assets/ui/cert-frame.webp" alt=""><div class="cert-frame cert-content"><p class="cert-kicker">과학 세상</p><h2 class="cert-title">별빛 관측 연구원 인증서</h2><div class="cert-fields"><div class="cert-school-row">${blank('school','학교')}${blank('grade','학년')}${blank('class','반')}${blank('number','번')}</div><div class="cert-name-row"><span>이름</span><span class="cert-blank" data-cert-blank="name" aria-label="이름 적는 빈칸"></span></div></div><p class="cert-text">위 연구원은 달·행성·별을 직접 관찰하고 검증했으므로<br>이 인증서를 수여함.</p><dl class="cert-stats"><div><dt>탐구 스타일</dt><dd>${style.name}</dd></div></dl><p class="cert-style">${style.text}</p><footer><span class="cert-date">${date}</span><span class="cert-stamp"></span><span class="cert-giver">별빛 관측 연구소</span><small class="cert-credit">${appInfo.credit}</small></footer></div></section><aside class="results-side" aria-label="인증서 저장과 추가 탐구"><div class="certificate-actions">${button(`${icon('download')} 인증서 이미지 저장`, 'certificate-png', 'primary')}${button('인쇄 / PDF 저장', 'print', 'secondary')}</div><p class="privacy-note">인쇄한 뒤 빈칸을 채워요.</p><div class="results-actions">${button(`${icon('book')} 내 관측 기록`, 'records')}${button(`${icon('moon')} 달 다시 관측`, 'moon-again')}${button(`${icon('map')} 탐구 지도`, 'map')}${button('엔딩 다시 보기', 'movie')}</div><section class="bonus-list"><h2>추가 탐구</h2>${Object.entries(bonusQuests).map(([id, quest]) => `<button type="button" class="bonus-card ${state.bonus[id] === 'done' ? 'is-done' : ''}" data-action="bonus-${id}">${icon(quest.icon)}<b>${quest.title}</b>${state.bonus[id] === 'done' ? `<span class="sr-only">${quest.reward} 획득</span>${icon('check')}` : icon('arrow')}</button>`).join('')}</section></aside></div><section id="my-records" class="records-section" tabindex="-1"><h2>내 관측 기록</h2><div class="report-grid">${recordCards()}</div></section><div class="report-actions">${button('기록 파일 저장', 'export')}</div></main>`;
 }
 function refresh() {
-  const next = getStageAction(state, learningUI.round), nextButton = $('#stage-next');
+  const next = stageNext(state, learningUI), nextButton = $('#stage-next');
   if (nextButton && next) {
     nextButton.textContent = next.label;
     nextButton.dataset.action = next.action;
@@ -365,6 +369,7 @@ function go(scene, { fromHistory = false } = {}) {
   if (!canAccess(state, scene)) return notify('앞선 관측을 먼저 마쳐 주세요.');
   // 브라우저 뒤로 가기가 앱 안 앞 화면으로 가도록 화면을 옮길 때마다 기록에 쌓는다(뒤로 가기로 온 이동은 쌓지 않는다).
   if (!fromHistory && scene !== state.scene) history.pushState({ ...history.state, starlightScene: scene }, '');
+  if (scene !== 's2a') learningUI.moonAgain = false;
   if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.enteredS1a = false; learningUI.sortPick = null; learningUI.sortTest = null; learningUI.sortFeedback = null; learningUI.sortStreak = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
   state.scene = scene;
   if (/^s[1-5][ab]$/.test(scene)) {
@@ -395,6 +400,8 @@ function action(name) {
   if (name === 'home') return go('home');
   if (name === 'back') return go(state.scene === 'home' ? 'home' : state.scene === 'map' ? 'home' : state.scene.endsWith('b') ? state.scene.slice(0, 2) + 'a' : 'map');
   if (name === 'map' || name === 'results') return go(name);
+  // 인증서 → 달 다시 관측: 처음 완성한 기록(evidence)은 그대로 두고, 더 살펴본 날만 지금 기록(drafts)에 더해진다.
+  if (name === 'moon-again') { learningUI.moonAgain = true; return go('s2a'); }
   if (name === 'sound') {
     // 켜기를 눌렀는데 세 갈래가 모두 꺼져 있으면 셋 다 켠다(헤더 버튼은 전체 켜기·끄기).
     if (anyAudible()) state.settings.muted = true;
@@ -645,7 +652,8 @@ if (!history.state?.starlightScene) {
 addEventListener('popstate', event => {
   const target = event.state?.starlightScene;
   if (!target) return;
-  if ($('#dialog')?.open) closeModal(false);
+  // 창이 열려 있을 때의 뒤로 가기는 닫기 단추처럼 창만 닫는다(12-22). 한 칸 지나간 기록을 다시 쌓아 화면은 그대로 둔다.
+  if ($('#dialog')?.open) { closeModal(); if (target !== state.scene) history.pushState({ ...history.state, starlightScene: state.scene }, ''); return; }
   if (target === state.scene) return;
   if (canAccess(state, target)) return go(target, { fromHistory: true });
   history.replaceState({ ...history.state, starlightScene: 'map' }, '');

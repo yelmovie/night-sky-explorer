@@ -334,6 +334,10 @@ dialog.movie-dialog { width: 100vw; height: 100dvh; max-width: none; max-height:
 .bonus-missing { border-style: dashed !important; border-color: var(--quest-gold) !important; }
 .bonus-cloud { position: absolute; top: 6px; right: 6px; width: 74px; height: 44px; border-radius: 40px; background: radial-gradient(circle at 30% 60%, #c9d3dbee 0 30%, transparent 31%), radial-gradient(circle at 60% 45%, #dfe6ebf2 0 34%, transparent 35%), radial-gradient(circle at 78% 64%, #c3ced7ee 0 26%, transparent 27%); opacity: .82; transition: opacity .6s ease; pointer-events: none; }
 .bonus-cloud.is-clear { opacity: 0; }
+/* 12-22: 구름에 가려 관측 못한 날 표시. 추가 탐구의 구름(.bonus-cloud)과 같은 색의 뭉게구름을 칸 안에 다 들어오게 그린다(가로 74 : 세로 44 기준). */
+.cloud-mark { display: block; background-image: radial-gradient(ellipse 23% 38.7% at 52% 41%, #dfe6eb 97%, transparent), radial-gradient(ellipse 20% 33.6% at 28% 62%, #c9d3db 97%, transparent), radial-gradient(ellipse 19% 32% at 75% 63%, #c3ced7 97%, transparent), radial-gradient(ellipse 30% 17% at 51% 79%, #c9d3db 97%, transparent); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; }
+.moon-art.cloud-mark { background-size: 100% 62%; }
+.record-strip .is-cloudy b { display: block; font-weight: 700; }
 .bonus-actual { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(120px, 100%); opacity: .5; mix-blend-mode: screen; pointer-events: none; }
 .bonus-controls { margin-top: 12px; }
 .bonus-planet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }

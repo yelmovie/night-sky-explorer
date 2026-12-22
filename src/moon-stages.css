@@ -52,7 +52,7 @@
 .learning-v2[data-scene='s1b'] .lunar-detail-2 .surface-crop { border-color: #78a99b; }
 .learning-v2[data-scene='s1b'] .surface-crop.is-empty { display: grid; place-items: center; border-style: dashed; color: #4c6869; background: #edf1e9; font-size: var(--classroom-small); line-height: 1.25; }
 .learning-v2[data-scene^='s2'] .lunar-records { flex: 0 0 auto; min-width: 0; }
-.learning-v2[data-scene^='s2'] .lunar-records .record-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 5px; padding: 0; margin: 0; }
+.learning-v2[data-scene^='s2'] .lunar-records .record-strip { display: grid; grid-template-columns: repeat(var(--tiles, 6), minmax(0, 1fr)); max-height: none; overflow: visible; gap: 5px; padding: 0; margin: 0; }
 .learning-v2[data-scene^='s2'] .lunar-records .record-strip > div { min-width: 0; padding: 2px; border: 1px solid #7999b13d; border-radius: 8px; background: #0b223f70; }
 .learning-v2[data-scene^='s2'] .lunar-records .record-strip .moon-art { width: 30px; height: 30px; margin: auto; }
 .learning-v2[data-scene^='s2'] .lunar-records .record-strip small { font-size: var(--classroom-small); line-height: 1.3; }
@@ -66,6 +66,10 @@
 .learning-v2[data-scene='s2a'] #phase-moon > :is(#phase-moon-image, .lunar-globe) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .learning-v2[data-scene='s2a'] .has-lunar-globe #phase-moon-image { opacity: 0; }
 .learning-v2[data-scene='s2a'] .lunar-globe { pointer-events: none; }
+/* 12-22 흐린 날: 달(그림·입체)을 감추고 구름만 보여 준다. */
+.learning-v2[data-scene='s2a'] #phase-cloud { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(70%, 300px); max-height: 86%; aspect-ratio: 74 / 44; }
+.learning-v2[data-scene='s2a'] #phase-moon.is-cloudy #phase-cloud { display: block; }
+.learning-v2[data-scene='s2a'] #phase-moon.is-cloudy > :is(#phase-moon-image, .lunar-globe) { visibility: hidden; }
 .learning-v2[data-scene='s2a'] .toolbox { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .learning-v2[data-scene='s2a'] .day-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .learning-v2[data-scene='s2a'] .day-shortcuts .btn { min-width: 0; min-height: 44px; margin: 0; padding: 5px; font-size: var(--classroom-button); }

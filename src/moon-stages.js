@@ -1,12 +1,12 @@
-import {discoveryRoute} from './discovery-route.js';
+import { discoveryRoute, isCloudy } from './discovery-route.js';
 import './discovery-route.css';
-import { representativeDays } from './observation-records.js';
+import { representativeDays, moonRecordStrip } from './observation-records.js';
 import { lunarModelVoice } from './lunar-model.js';
 import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
 import { learnButton as b, range, imageFor, icon } from './ui.js';
 import './moon-stages.css';
-import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, choiceMarkup } from './reflection-chips.js';
-import { zoomNotePending, changeNotePending } from './progression.js';
+import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, cloudChoices, choiceMarkup } from './reflection-chips.js';
+import { zoomNotePending, changeNotePending, cloudAsking } from './progression.js';
 
 const modelScope = () => `<aside class="phase-model-scope"><p>${lunarModelVoice.text}</p><span data-phase-model-voice></span></aside>`;
 
@@ -19,8 +19,10 @@ function surfaceDetail(point) {
   return moonSVG().replace('viewBox="0 0 100 100"', `viewBox="${point.x - 17} ${point.y - 17} 34 34"`);
 }
 
-export const phaseRecordStrip = days => `<div class="record-strip">${[...days].sort((a,b) => a-b).map(day => `<div>${observedMoonSVG(day)}<small>${day}일째</small></div>`).join('')}</div>`;
-export const phaseRecordCollection = days => `<section class="lunar-records" aria-label="날짜순 달 관측 기록">${phaseRecordStrip(representativeDays(days))}</section>`;
+export const phaseRecordStrip = moonRecordStrip;
+export const phaseRecordCollection = (days, cloudy = []) => `<section class="lunar-records" aria-label="날짜순 달 관측 기록">${moonRecordStrip(representativeDays(days), cloudy)}</section>`;
+export const cloudReadout = '구름에 가려 안 보여요';
+export const captureLabel = cloudy => cloudy ? '관측 못함 기록' : '이 모습 기록';
 export const phaseIllumination = day => `밝은 부분이 ${litWord(phase(day).amount)}`;
 
 export function renderMoonStage(s, scene, i, ui, helpers) {
@@ -36,7 +38,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
       const asking = zoomNotePending(s);
       const album = asking ? `<div class="zoom-compare" role="group" aria-label="배율이 다른 두 사진">${m.photos.map(photo => `<figure><div class="zoom-photo"><div style="transform:scale(${photo.zoom * .65})">${moonSVG()}</div></div><figcaption>${photo.zoom}× 사진</figcaption></figure>`).join('')}</div>` : '';
       main = `${tabs(['전체 모습', '다른 배율'], m.photos.map(Boolean))}${album}
-        <div class="scope-stage" ${asking ? 'hidden' : ''}><div class="scope-v2" id="scope-drag" tabindex="0" aria-label="망원경 시야: 드래그나 방향키로 달 이동">
+        <div class="scope-stage" ${asking ? 'hidden' : ''}><div class="scope-v2" id="scope-drag" tabindex="0" aria-label="망원경 시야: 드래그나 방향키로 달 이동, 누르면 누른 곳이 가운데로">
           <div class="scope-lens"><div id="scope-moon">${moonSVG()}</div><div class="crosshair"></div></div>
           <img class="scope-housing" src="${imageFor('telescope-frame')}" alt="" draggable="false"/>
         </div></div>
@@ -75,16 +77,19 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
     case 's2a': {
       const p = d.phases;
       instruction = '여러 날의 달 모습을 모아요.';
+      // 12-22: 흐린 날은 달 대신 구름을 보여 준다. 처음 만난 흐린 날에는 도구 자리에 「어떻게 적을까요?」가 나오고, 그다음부터는 기록 단추로 바로 적는다.
+      const cloudy = isCloudy(p, p.day);
       main = `<div class="phase-display">
-        <header class="lunar-readout"><span class="date-tag" id="day-label">${p.day}일째</span><span id="phase-count">${phaseIllumination(p.day)}</span></header>
-        <div id="phase-moon"><div id="phase-moon-image">${observedMoonSVG(p.day)}</div></div>
+        <header class="lunar-readout"><span class="date-tag" id="day-label">${p.day}일째</span><span id="phase-count">${cloudy ? cloudReadout : phaseIllumination(p.day)}</span></header>
+        <div id="phase-moon" class="${cloudy ? 'is-cloudy' : ''}"><div id="phase-moon-image">${observedMoonSVG(p.day)}</div><span id="phase-cloud" class="cloud-mark" aria-hidden="true"></span></div>
         </div>
-        <div id="capture-strip">${phaseRecordCollection(p.captures)}</div>
+        <div id="capture-strip">${phaseRecordCollection(p.captures, p.cloudy)}</div>
         ${modelScope()}`;
       // 「두 날 비교」는 선택 활동이라 완료 조건과 무관하다. 기록 버튼과 한 줄에 두어 칸 높이를 늘리지 않는다.
       // 여섯 날을 다 담으면 담는 도구 대신 달라진 모습을 고르는 문장이 나온다(담은 그림 띠가 근거).
-      tools = changeNotePending(s) ? choiceMarkup(phaseChangeChoices(), ui.picks?.['s2a-' + i], p.changeNote, { compact: true }) : `${discoveryRoute(p.captures, p.day)}${range('관찰 시점', 'phase-day', 0, 29, p.day, 1, '일째')}
-        <div class="phase-comparison-actions">${b(`${icon('camera')} <span>이 모습 기록</span>`, 'capture-phase', 'secondary', `id="capture-phase" ${p.captures.includes(p.day) ? 'disabled' : ''}`)}
+      tools = cloudAsking(p) ? choiceMarkup(cloudChoices(), ui.picks?.['s2a-' + i], '', { compact: true })
+        : changeNotePending(s) ? choiceMarkup(phaseChangeChoices(), ui.picks?.['s2a-' + i], p.changeNote, { compact: true }) : `${discoveryRoute(p.captures, p.day, p.cloudy)}${range('관찰 시점', 'phase-day', 0, 29, p.day, 1, '일째')}
+        <div class="phase-comparison-actions">${b(`${icon('camera')} <span>${captureLabel(cloudy)}</span>`, 'capture-phase', 'secondary', `id="capture-phase" ${p.captures.includes(p.day) || p.cloudy.includes(p.day) ? 'disabled' : ''}`)}
         ${b(`+1 두 날 비교${p.compare.note ? ' ✓' : ''}`, 'phase-compare', 'secondary', `id="phase-compare" ${p.captures.length < 2 ? 'disabled' : ''}`)}</div>`;
       break;
     }

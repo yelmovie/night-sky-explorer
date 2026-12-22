@@ -8,7 +8,7 @@ import { phase } from '../src/drawing.js';
 import { pathDays } from '../src/moon-path.js';
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 console.log('Starting browser playthrough');
-const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: process.env.WEBGL_DISABLED==='1'?['--disable-webgl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--mute-audio', ...(process.env.WEBGL_DISABLED==='1'?['--disable-webgl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'])] });
 const [width,height]=(process.env.TEST_SIZE||'1280x800').split('x').map(Number);
 const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
 const page = await context.newPage();
@@ -134,6 +134,15 @@ try {
   assert.equal(await page.locator('[data-learning="seek-day-3"]').isDisabled(), true);
   await page.locator('[data-learning="seek-day-3"]:not([disabled])').waitFor();
   for (const day of [3, 7, 10, 17, 21, 25]) {
+    if (day === 17) {
+      // 2026-12-22: 10일째 다음은 흐린 날이다. 달 그림 대신 「관측 못함」으로 적어야 17일째로 간다.
+      await learn('seek-day-13');
+      assert.equal(await page.locator('#phase-moon.is-cloudy').count(), 1, 'Clouds hide the moon on day 13');
+      await learn('pick-cloud-none');
+      const phases = (await stored()).drafts.phases;
+      assert.deepEqual(phases.cloudy, [13]);
+      assert.equal(phases.captures.includes(13), false, 'A cloudy day leaves no moon picture');
+    }
     const before = (await stored()).drafts.phases.captures;
     await learn('seek-day-' + day);
     assert.deepEqual((await stored()).drafts.phases.captures, [...before, day], 'One tap on a day records that moon once');

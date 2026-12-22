@@ -1,6 +1,11 @@
 import { firstReady, stageReady, completedCount } from './state.js';
 import { icon } from './drawing.js';
 import { planets, solarOrder, bodies } from './data.js';
+import { isCloudy } from './discovery-route.js';
+import { learningUI } from './learning-ui.js';
+
+// 2a(12-22): 처음 만난 흐린 날. 달 그림 대신 「관측 못함」으로 적는 방법을 안내한다.
+const cloudStep = state => state.scene === 's2a' && isCloudy(state.drafts.phases, state.drafts.phases.day) && !state.drafts.phases.cloudy.length;
 
 // 5a 마지막 묶음(북극성 찾기): 두 별 무리의 모양을 다 고른 뒤.
 const polarisPhase = state => Object.values(state.drafts.pattern.shapes || {}).filter(value => String(value).trim().length >= 3).length >= 2 && !state.drafts.pattern.polaris?.found;
@@ -9,6 +14,9 @@ export function nextTask(state) {
   if (!/^s[1-5][ab]$/.test(scene)) return '지도에서 빛나는 다음 시설로 함께 가요.';
   const number = +scene[1], part = scene.at(-1);
   if (scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return '달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.';
+  if (cloudStep(state)) return '구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.';
+  // 인증서의 「달 다시 관측」: 오른쪽 아래 단추가 인증서로 돌아가는 단추라 「다음 활동」이라고 하지 않는다.
+  if (scene === 's2a' && learningUI.moonAgain) return '날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.';
   if (part === 'a' ? firstReady(state, number) : stageReady(state, number)) return part === 'a' ? '준비됐어요! 오른쪽 아래에서 다음 활동을 열어요.' : '완성됐어요! 오른쪽 아래에서 연구 기록을 받아요.';
   switch (scene) {
     case 's1a': return drafts.moon.photos.length ? '배율을 바꾸어 두 번째 사진을 담아요.' : '달을 가운데로 옮기고, 초점을 선명하게 맞춰요.';
@@ -40,6 +48,7 @@ export function hints(state) {
     s5b: ['별을 차례로 누르면 마지막 별에서 계속 이어져요. 새 연결 시작으로 끊을 수 있어요.', '두 선 이상 만든 뒤 패턴을 저장해요. 기준과 다른 선도 좋아요. 기준선과 비교해 맞는 문장을 골라요.'],
   };
   if (state.scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return [common, '표지판 날짜의 달과 밝은 쪽, 크기가 같은 문으로 가요.', '3D 길이 어려우면 달 카드로 문을 골라도 돼요.'];
+  if (cloudStep(state)) return [common, '달을 보지 못했는데 달 그림을 그려도 될까요?', '달이 없어진 걸까요, 구름에 가려 안 보이는 걸까요?'];
   if (state.scene === 's5a' && polarisPhase(state)) return [common, '국자 끝 두 별을 고른 뒤, 노란 손잡이를 끌어 늘여 봐요.', '두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.'];
   return [common, ...(details[state.scene] || ['빛나는 시설을 누르면 내가 뒤따라가요.', '시설마다 관찰과 비교를 마치면 불빛이 돌아와요.'])];
 }
