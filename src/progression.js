@@ -2,6 +2,7 @@ import { bodies, chapters, patternRegions, solarOrder } from './data.js';
 import { firstReady, stageReady, photoReady } from './state.js';
 import { spotsLeft } from './planet-spots.js';
 import { cloudyDays, isCloudy, discoveryProgress } from './discovery-route.js';
+import { binReasoned } from './learning-flow.js';
 
 const regions = ['cassiopeia', 'dipper'];
 const hasFinal = word => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
@@ -210,7 +211,8 @@ export function getLearningGuide(state, ui) {
       if (left.length) return ui.sortPick
         ? { target: '.sort-bins', text: '별일까요, 행성일까요? 칸을 골라요.' }
         : { target: '.sort-tray', text: '천체를 별·행성 칸에 끌어 놓아요.' };
-      return { target: '.bin-reason', text: '그 칸의 천체들은 왜 밝게 보일까요?' };
+      // 12-22: 어느 칸을 묻는지 제목에 적고, 고르기 상자 안의 같은 질문은 지웠다(같은 뜻 안내 두 번).
+      return { target: '.bin-reason', text: `${['star', 'planet'].find(kind => !binReasoned(answers, kind)) === 'planet' ? '행성' : '별'} 칸의 천체들은 왜 밝게 보일까요?` };
     }
     case 's5a':
       return shapePending(state, regions[round])

@@ -314,7 +314,7 @@ function finalReport() {
   track(state, 'reviews');
   const first = !state.core.reportSeen;
   state.core.reportSeen = true; persist();
-  dialog('최종 관측 보고서', `${npcLine('fox', npc.report, 'map')}<div class="final-report">${chapters.map(chapter => `<details><summary>${recordBadge(chapter.id)}<span class="report-name">${chapter.record}<small>${evidenceFact(chapter.id, state.evidence[chapter.id]?.data)}</small></span><em class="verified">${icon('check', 16)} 확인</em></summary><div class="report-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}</div></details>`).join('')}</div>`, null, button(first ? '중앙 코어로' : '코어로 돌아가기', 'close-modal', 'primary'));
+  dialog('최종 관측 보고서', `${npcLine('fox', npc.report, 'map')}<div class="final-report">${chapters.map(chapter => `<details><summary>${recordBadge(chapter.id)}<span class="report-name">${chapter.record}</span><em class="verified" role="img" aria-label="확인">${icon('check', 16)}</em></summary><div class="report-record"><small class="report-fact">${evidenceFact(chapter.id, state.evidence[chapter.id]?.data)}</small>${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}</div></details>`).join('')}</div>`, null, button(first ? '중앙 코어로' : '코어로 돌아가기', 'close-modal', 'primary'));
 }
 let movie = null, mapFinaleOpen = false;
 // 메인 테마는 시작부터 계속, 파이널은 엔딩·인증서·지도 피날레 창에서 나온다.
@@ -446,7 +446,7 @@ function action(name) {
     return dialog(solo ? '다시 도전 별을 얻었어요!' : '다시 도전 완료!', `<p>${solo ? `${chapters[number - 1].place}에서 도움 없이 해냈어요. 연구 키트의 「나의 성취 기록」에 별이 생겼어요.` : '이번에는 도움을 받았어요. 다음에는 도움 없이 도전해 봐요.'}</p><p>처음 남긴 관측 기록과 보상은 그대로예요.</p>`, null, button('탐구 지도로', 'close-modal', 'primary'));
   }
   if (name === 'complete') { const number = +state.scene[1], fresh = !state.evidence[number]; if (!completeStage(state, number)) return notify('루미의 안내를 보고 남은 기록을 완성해 주세요.'); if(fresh&&!studentSnapshot)pendingRestoration.push(number); persist(); return reward(number); }
-  if (name.startsWith('reward-video-')) { const number = +name.split('-').at(-1); return showConcept(number, () => reward(number), '완료 화면으로'); }
+  if (name.startsWith('reward-video-')) { const number = +name.split('-').at(-1); return showConcept(number, () => { reward(number); narration.stop(); }, '완료 화면으로'); } // 영상에서 돌아오면 이미 들은 보상 대사를 또 틀지 않는다(「다시 듣기」는 남는다)
   if (name.startsWith('library-')) return showConcept(+name.split('-')[1], () => settings(true), '영상 목록으로');
   if (name.startsWith('concept-')) return showConcept(+name.split('-')[1], state.scene === 'results' ? null : kit, state.scene === 'results' ? '내 연구 결과로' : '연구 키트로');
   if (name === 'unlock') { if (studentSnapshot) { state = studentSnapshot; studentSnapshot = null; } else { studentSnapshot = clone(state); state = clone(state); state.settings.adminUnlock = true; previewCore = { connections: {}, angle: 15, restored: false }; } if (!canAccess(state, state.scene)) state.scene = 'map'; if (!canAccess(state, state.resume)) state.resume = 'map'; persist(); render(); return settings(); }

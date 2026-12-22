@@ -228,6 +228,7 @@ dialog.story-dialog .dialog-body { padding-top: 0; }
 .report-name small { display: block; color: #a9c6c9; font-size: var(--classroom-small); }
 .verified { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-style: normal; font-weight: 800; font-size: var(--classroom-small); color: #0d2236; background: var(--quest-mint); }
 .report-record { padding: 4px 16px 16px; }
+.report-record .report-fact { display: block; margin-bottom: 8px; color: #a9c6c9; font-size: var(--classroom-small); } /* 12-22: 기록 요약은 펼친 칸 안에(닫힌 목록은 이름과 ✓만) */
 
 /* Evidence thumbnails */
 .ev-visual { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 84px; }

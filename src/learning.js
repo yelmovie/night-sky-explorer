@@ -157,7 +157,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     target.obj[target.key]=sentence;
     if(sentence){sound?.play('success');track(s,'reviews');learningUI.tapGuard=Date.now()+400;}
     // 흐린 날: 「관측 못함」을 고르면 그날을 관측 못함으로 적고 담는 도구로 돌아간다.
-    if(sentence&&target.cloud){delete picks.cloud;writeCloudy(d.phases.day);}
+    if(sentence&&target.cloud){delete picks.cloud;writeCloudy(d.phases.day,true);}
     redraw();
   }
   function captureDay(day){
@@ -188,7 +188,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if (changeNotePending(s)) return redraw();
     if (restoreFocus && captureButton.disabled) $('#screen-title').focus({ preventScroll: true });
   }
-  function writeCloudy(day){if(!recordCloudy(d.phases,day))return;sound?.play('capture');track(s,'observations');notify(`${day}일째는 관측 못함으로 적었어요.`);}
+  // chimed: 맞는 문장을 골라 적는 때는 정답 차임이 이미 울렸다. 같은 순간 담기 소리를 또 내면 차임이 끊긴다(12-22 소리 겹침 점검).
+  function writeCloudy(day,chimed=false){if(!recordCloudy(d.phases,day))return;if(!chimed)sound?.play('capture');track(s,'observations');notify(`${day}일째는 관측 못함으로 적었어요.`);}
   // 선택 활동(+1): 담아 둔 달 그림(학습 모형) 두 장을 골라 같은 점·달라진 점을 하나씩 고르면 관측일지에 남는다. 완료 조건은 바꾸지 않는다.
   function openPhaseCompare(){
     const c=d.phases.compare;let picks={};

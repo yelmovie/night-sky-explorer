@@ -3,12 +3,13 @@ import './discovery-route.css';
 import { representativeDays, moonRecordStrip } from './observation-records.js';
 import { lunarModelVoice } from './lunar-model.js';
 import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
-import { learnButton as b, range, imageFor, icon } from './ui.js';
+import { learnButton as b, range, imageFor, icon, foldNote } from './ui.js';
 import './moon-stages.css';
 import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, cloudChoices, choiceMarkup } from './reflection-chips.js';
 import { zoomNotePending, changeNotePending, cloudAsking } from './progression.js';
 
-const modelScope = () => `<aside class="phase-model-scope"><p>${lunarModelVoice.text}</p><span data-phase-model-voice></span></aside>`;
+// 12-22 글자 양: 모형 안내는 처음(아직 아무 날도 적지 않았을 때)만 펼쳐 두고, 그 뒤에는 접는다(ui.js foldNote).
+const modelScope = (seen = true) => `<aside class="phase-model-scope">${seen ? foldNote(lunarModelVoice.text) : `<p>${lunarModelVoice.text}</p>`}<span data-phase-model-voice></span></aside>`;
 
 const comparisonReady = card => card.spots.length >= 2 && card.observation.trim().length >= 3;
 const spotChoices = [[26, 27, '왼쪽 위'], [67, 29, '오른쪽 위'], [32, 68, '왼쪽 아래'], [69, 65, '오른쪽 아래']];
@@ -84,7 +85,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         <div id="phase-moon" class="${cloudy ? 'is-cloudy' : ''}"><div id="phase-moon-image">${observedMoonSVG(p.day)}</div><span id="phase-cloud" class="cloud-mark" aria-hidden="true"></span></div>
         </div>
         <div id="capture-strip">${phaseRecordCollection(p.captures, p.cloudy)}</div>
-        ${modelScope()}`;
+        ${modelScope(p.captures.length + p.cloudy.length > 0)}`;
       // 「두 날 비교」는 선택 활동이라 완료 조건과 무관하다. 기록 버튼과 한 줄에 두어 칸 높이를 늘리지 않는다.
       // 여섯 날을 다 담으면 담는 도구 대신 달라진 모습을 고르는 문장이 나온다(담은 그림 띠가 근거).
       tools = cloudAsking(p) ? choiceMarkup(cloudChoices(), ui.picks?.['s2a-' + i], '', { compact: true })

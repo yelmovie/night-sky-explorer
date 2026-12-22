@@ -57,7 +57,7 @@ export function phaseChangeChoices() {
 export function cloudChoices() {
   return [{
     key: 'cloud',
-    title: '구름이 달을 가렸어요.',
+    title: '구름이 달을 가렸어요.', quiet: true, // 위 읽기 줄 「구름에 가려 안 보여요」와 같은 뜻이라 화면에는 쓰지 않는다(12-22 중복 안내)
     options: [
       { id: 'guess', text: '어제 본 달과 같게 그려요.', ok: false, hint: '보지 못한 달을 그리면 관측 기록이 아니야. 본 것만 적어야 해.' },
       { id: 'none', text: '관측 못함으로 적어요.', ok: true },
@@ -177,7 +177,7 @@ export function choiceMarkup(groups, picks = {}, saved = '', { compact = false }
   const hasPicks = Object.keys(picks).length > 0;
   const incorrect = groups.some(group => group.options.some(option => option.id === picks[group.key] && !option.ok));
   const message = incorrect ? choiceFeedback(groups, picks).text : '';
-  return `<div class="reflection-choices${compact ? ' compact-choices' : ''}" role="group" aria-label="관찰 문장 고르기">${groups.map(group => `<fieldset class="choice-row"><legend>${group.title}</legend>${group.options.map(option => {
+  return `<div class="reflection-choices${compact ? ' compact-choices' : ''}" role="group" aria-label="관찰 문장 고르기">${groups.map(group => `<fieldset class="choice-row"${group.quiet ? ` aria-label="${group.title}"` : ''}>${group.quiet ? '' : `<legend>${group.title}</legend>`}${group.options.map(option => {
     const picked = hasPicks ? picks[group.key] === option.id : option.ok && saved.includes(option.text);
     return `<button type="button" class="btn sentence-chip ${picked ? option.ok ? 'is-right' : 'is-wrong' : ''}" data-learning="pick-${group.key}-${option.id}" aria-pressed="${picked}">${option.label || option.text}</button>`;
   }).join('')}</fieldset>`).join('')}<p id="reflection-feedback" class="inline-feedback" role="status" data-tone="hint" ${message?'':'hidden'}>${message}</p></div>`;

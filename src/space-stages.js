@@ -1,7 +1,7 @@
 import { lightPredictions, lightTrialReady, lightObservation } from './light-trial.js';
 import { planets, requiredPlanets, solarOrder, bodies, reasonsFor, patternRegions, planetGroups } from './data.js';
 import { starChart } from './drawing.js';
-import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
+import { learnButton as b, range, planetImage, celestialImage, imageFor, icon, foldNote } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { classificationFeedback, solarFeedback, sortedKinds, binReasoned } from './learning-flow.js';
 import './space-stages.css';
@@ -125,7 +125,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       const target = bodies.find(body => body.id === (ui.lightTarget || 'venus'));
       const blocked = trial?.blocked ?? ui.lightBlocked;
       const tested = trial ? trial.observations.includes('covered') : viewed.length > 0;
-      const prediction = `<div class="light-predictions" role="group" aria-label="태양빛을 가렸을 때의 밝기"><p>가림판으로 태양빛을 막으면 금성은?</p>${Object.entries(lightPredictions).map(([id, text]) =>
+      const prediction = `<div class="light-predictions" role="group" aria-label="가림판으로 태양빛을 막으면 금성은?">${Object.entries(lightPredictions).map(([id, text]) =>
         b(text, 'predict-light-' + id, 'choice-card' + (trial?.prediction === id ? ' selected' : ''), `aria-pressed="${trial?.prediction===id}"`)
       ).join('')}</div>`;
       const allViewed = bodies.every(body => viewed.includes(body.id)), done = allViewed && lightTrialReady(trial);
@@ -135,8 +135,8 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
         <div class="light-picker" role="group" aria-label="빛의 길에 놓아 볼 천체">${bodies.map(body => {
         const observed = viewed.includes(body.id), picked = (inspected || target) === body;
         return `<button class="lab-body ${observed ? 'viewed' : ''} ${picked ? 'selected' : ''}" data-learning="body-${body.id}" aria-label="${body.name}${observed ? body.id === 'sun' ? ' · 그대로 빛남' : body.kind === 'star' ? ' · 가려도 빛남' : ' · 가리면 어두움' : ''}" aria-pressed="${picked}">${bodyPicture(body)}<strong>${body.name}</strong><small>${observed ? body.id === 'sun' ? '그대로 빛남' : body.kind === 'star' ? '가려도 빛남' : '가리면 어두움' : '&nbsp;'}</small></button>`;
-      }).join('')}</div><p class="model-note">학습 모형 · 실제 별은 태양계 밖 아주 멀리 있어요 · 태양을 직접 보지 않아요</p>`;
-      tools = `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>
+      }).join('')}</div>${tested ? foldNote('실제 별은 태양계 밖 아주 멀리 있어요 · 태양을 직접 보지 않아요', 'model-note') : '<p class="model-note">학습 모형 · 실제 별은 태양계 밖 아주 멀리 있어요 · 태양을 직접 보지 않아요</p>'}`;
+      tools = `${done && !lightConclusionPending(s) ? '' : `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>`}
         <div class="light-lab">
           ${trial && !trial.observations.length ? prediction : ''}
           ${trial?.prediction && tested && !done ? `<p class="light-result">내 예상 · ${lightPredictions[trial.prediction]}</p>` : ''}
@@ -167,7 +167,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
         ${left.length ? `<div class="sort-tray" role="group" aria-label="나눌 천체">${left.map(body => token(body, test?.id === body.id && !test.ok ? 'bounced' : '')).join('')}</div>` : ''}
         </div><p class="model-note">칸에 놓으면 그 자리에서 태양빛을 가려 봐요 · 학습 모형</p>`;
       const ask = left.length ? null : ['star', 'planet'].find(kind => !binReasoned(answers, kind));
-      tools = `${ask ? `<div class="reason-choices bin-reason" role="group" aria-label="${ask === 'star' ? '별' : '행성'} 칸 천체들이 빛나는 까닭"><p>${ask === 'star' ? '별' : '행성'} 칸의 천체들은 왜 밝게 보일까요?</p>${reasonsFor(ask === 'star' ? bodies[0] : bodies[2]).map(([id, label]) => b(label, `binreason-${ask}-${id}`, 'choice-card', '')).join('')}</div>` : ''}
+      tools = `${ask ? `<div class="reason-choices bin-reason" role="group" aria-label="${ask === 'star' ? '별' : '행성'} 칸 천체들이 빛나는 까닭">${reasonsFor(ask === 'star' ? bodies[0] : bodies[2]).map(([id, label]) => b(label, `binreason-${ask}-${id}`, 'choice-card', '')).join('')}</div>` : ''}
         ${feedback('classification-feedback', ui.sortFeedback || { tone: 'hint', text: '' })}${ui.sortStreak >= 2 && left.length ? `<p class="sort-streak-row" aria-live="polite"><span class="sort-streak">연속 ${ui.sortStreak}번 맞힘!</span></p>` : ''}
         <div class="body-note-row">${b(`${icon('book')} 관측 기록`, 'body-note', 'secondary')}<span class="flow-progress">${bodies.filter(item => classificationFeedback(item, answers[item.id]).correct).length}/8</span></div>`;
       break;

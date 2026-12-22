@@ -41,6 +41,7 @@ try{
     results.push({width,test:'44px unobscured surface buttons, emulated touch, keyboard, duplicate rejection',boxes});
 
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;Object.assign(s.settings,{muted:false,voice:true});});
+    await page.locator('.phase-model-scope summary').click(); // 12-22: 2b에서는 모형 안내가 접혀 있다. 펼쳐야 글과 「듣기」가 보인다.
     assert.equal(await page.locator('.phase-model-scope p').innerText(),lunarModelVoice.text);
     await page.locator('[data-phase-model-voice] button').click();
     await page.locator(`[data-voice-id="${lunarModelVoice.id}"][data-state="playing"]`).waitFor();

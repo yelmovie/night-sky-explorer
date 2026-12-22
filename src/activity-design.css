@@ -143,6 +143,19 @@
 #app .learning-v2 .discovery-stops button { padding-inline: 4px; font-size: var(--classroom-button); }
 #app .learning-v2 .phase-model-scope { color: var(--ui-text); text-shadow: 0 2px 4px #020817, 0 0 6px #020817; }
 #app .learning-v2 .phase-model-scope p { text-wrap: pretty; }
+/* 12-22 글자 양: 한 번 본 모형 안내는 「학습 모형」으로 접는다. 누르면 원래 글이 그 자리에 펼쳐지고(높이는 예전과 같다),
+   펼친 글을 다시 누르거나 화면이 다시 그려지면 접힌다. 접힌 동안에는 그 글을 읽어 주는 「듣기」도 함께 숨긴다. */
+#app .learning-v2 .note-fold { position: relative; min-width: 0; }
+#app .learning-v2 .note-fold > summary { position: relative; display: list-item; width: fit-content; font-size: var(--classroom-small); cursor: pointer; }
+#app .learning-v2 .note-fold > summary::after { content: ''; position: absolute; inset: -10px -14px; }
+#app .learning-v2 .note-fold[open] > summary { position: absolute; inset: 0; width: auto; opacity: 0; }
+#app .learning-v2 .note-fold[open] > summary::after { display: none; } /* 펼친 뒤에는 글 전체가 누를 자리라 확장하지 않는다(4a 가로 넘침 12px 방지) */
+#app .learning-v2 .note-fold > p { margin: 0; line-height: inherit; }
+#app .learning-v2 .model-note.note-fold > summary { margin-inline: auto; }
+#app .learning-v2 .model-note.note-fold > summary::after { inset: -8px -16px 0; } /* 4a: 바로 아래가 실험 칸 끝이라 아래로는 늘리지 않는다(넘침 6px 방지) */
+#app .learning-v2 .phase-model-scope { min-height: 44px; }
+#app .learning-v2 .phase-model-scope .note-fold { flex: 1; }
+#app .learning-v2 .phase-model-scope .note-fold:not([open]) + [data-phase-model-voice] { display: none; }
 
 #app .learning-v2[data-scene='s2b'] :is(.prediction-board, .prediction-card) { border: 0; background: none; min-height: 0; }
 #app .learning-v2[data-scene='s2b'] .prediction-board.is-predicting { grid-template-columns: minmax(0, 1fr); }
