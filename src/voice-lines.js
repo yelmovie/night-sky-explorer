@@ -722,6 +722,30 @@ export const voiceLines = [
     "text": "3D 길이 어려우면 달 카드로 문을 골라도 돼요.",
     "src": "/assets/audio/voices/el-hint-s2b-path-2.mp3"
   },
+  {
+    "id": "task-s2a-cloud",
+    "speaker": "달토끼 기록원 루미",
+    "text": "구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.",
+    "src": "/assets/audio/voices/el-task-s2a-cloud.mp3"
+  },
+  {
+    "id": "hint-s2a-cloud",
+    "speaker": "달토끼 기록원 루미",
+    "text": "달을 보지 못했는데 달 그림을 그려도 될까요?",
+    "src": "/assets/audio/voices/el-hint-s2a-cloud.mp3"
+  },
+  {
+    "id": "hint-s2a-cloud-2",
+    "speaker": "달토끼 기록원 루미",
+    "text": "달이 없어진 걸까요, 구름에 가려 안 보이는 걸까요?",
+    "src": "/assets/audio/voices/el-hint-s2a-cloud-2.mp3"
+  },
+  {
+    "id": "task-s2a-again",
+    "speaker": "달토끼 기록원 루미",
+    "text": "날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.",
+    "src": "/assets/audio/voices/el-task-s2a-again.mp3"
+  },
   lunarModelVoice
 ];
 export const voiceForText = text => voiceLines.find(line => String(text).replace(/\s+/g, " ").includes(line.text.replace(/\s+/g, " ")));

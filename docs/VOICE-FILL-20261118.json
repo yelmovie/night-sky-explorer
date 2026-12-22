@@ -45,13 +45,25 @@
    "key": "villain-4-3",
    "requestId": "f9oeQMy8gNl1AiddT2Wk",
    "reason": "API 첫 테이크 받아쓰기 미달(아잇)"
+  },
+  {
+   "key": "task-s2a-cloud",
+   "generationId": "mFtCqdXeS4q7lgNZh4wm",
+   "reason": "첫 테이크 받아쓰기 0.963(「적을지」가 「접을지」로 들림) → 2026-12-22 한 번 다시 만들어 1.0 통과",
+   "file": ".tmp/voice-r4/rejected/task-s2a-cloud.take1.mp3"
+  },
+  {
+   "key": "hint-s2a-cloud-2",
+   "generationId": "ARQitYwSh7us2aWsG2ow",
+   "reason": "2026-12-22 첫 테이크가 기존 루미 8줄보다 조금 어두워(earshot compare z -1.4) 한 번 다시 만들었으나 둘째 테이크가 더 달라(z -6.3) 버리고 첫 테이크를 씀",
+   "file": ".tmp/voice-r4/rejected/hint-s2a-cloud-2.take2.mp3"
   }
  ],
  "notWired": [],
  "createdAt": "2026-11-18",
  "charactersUsed": {
   "mcpCredits": 4266,
-  "apiPromptChars": 316
+  "apiPromptChars": 582
  },
  "asrModel": "openai/whisper-large-v3-turbo (vf.py, match>=0.9 & end>=0.8)",
  "normalization": "vf.py norm: -16 LUFS, peak -1.5 dBTP, mono 44.1kHz 96kbps",
@@ -2364,6 +2376,78 @@
    "sha256": "0bd07bd3857d146599d88b0876f9b2374f7bfa7df0a0361cc068a8cc6101ffb9",
    "file": "public/assets/audio/voices/el-hint-s2b-path-2.mp3",
    "note": "3차 150점(12-22): 2장 필수 달빛 길 안내",
+   "createdAt": "2026-12-22"
+  },
+  {
+   "key": "task-s2a-cloud",
+   "speaker": "달토끼 기록원 루미",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs API",
+   "requestId": "GCqbnepVuny1jXCYa5NC",
+   "text": "구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.",
+   "prompt": "[friendly] 구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.",
+   "asr": "구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.",
+   "match": 1.0,
+   "lufs": -16.5,
+   "sha256": "f8818758d04b4ee6d874cd9c3fd9392a561eb75721a6b7ad9c46949982061585",
+   "file": "public/assets/audio/voices/el-task-s2a-cloud.mp3",
+   "note": "12-22 달 다시 관측·흐린 날 「관측 못함」 안내",
+   "createdAt": "2026-12-22"
+  },
+  {
+   "key": "hint-s2a-cloud",
+   "speaker": "달토끼 기록원 루미",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs API",
+   "requestId": "iJO57TOvSQLG29hv4e1p",
+   "text": "달을 보지 못했는데 달 그림을 그려도 될까요?",
+   "prompt": "[friendly] 달을 보지 못했는데 달 그림을 그려도 될까요?",
+   "asr": "달을 보지 못했는데 달 그림을 그려도 될까요?",
+   "match": 1.0,
+   "lufs": -16.41,
+   "sha256": "c435fe099cc547ce48591ed0c1dd0cd0d26877097161fc5aa100bbb661c0f417",
+   "file": "public/assets/audio/voices/el-hint-s2a-cloud.mp3",
+   "note": "12-22 달 다시 관측·흐린 날 「관측 못함」 안내",
+   "createdAt": "2026-12-22"
+  },
+  {
+   "key": "hint-s2a-cloud-2",
+   "speaker": "달토끼 기록원 루미",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs API",
+   "requestId": "yY7som6S7XNpDXy3ZiFe",
+   "text": "달이 없어진 걸까요, 구름에 가려 안 보이는 걸까요?",
+   "prompt": "[friendly] 달이 없어진 걸까요, 구름에 가려 안 보이는 걸까요?",
+   "asr": "달이 없어진 걸까요? 구름에 가려 안 보이는 걸까요?",
+   "match": 1.0,
+   "lufs": -16.32,
+   "sha256": "5c69b5a87ad75ccbd6ed7a7cc6826823707343caec3c0b75df5c80c84b6228b3",
+   "file": "public/assets/audio/voices/el-hint-s2a-cloud-2.mp3",
+   "note": "12-22 달 다시 관측·흐린 날 「관측 못함」 안내. 묻는 말투라 기존 루미 줄보다 조금 어둡다(earshot compare z -1.4, 가장 가까운 줄 cos 0.92)",
+   "createdAt": "2026-12-22"
+  },
+  {
+   "key": "task-s2a-again",
+   "speaker": "달토끼 기록원 루미",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs API",
+   "requestId": "UwS5kURmshy5uQn2nT0O",
+   "text": "날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.",
+   "prompt": "[friendly] 날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.",
+   "asr": "날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.",
+   "match": 1.0,
+   "lufs": -16.46,
+   "sha256": "4a860f8b2ab6fea9c306e07991a5d8265ea789a053839eafb5356f67c93f2a0f",
+   "file": "public/assets/audio/voices/el-task-s2a-again.mp3",
+   "note": "12-22 달 다시 관측·흐린 날 「관측 못함」 안내",
    "createdAt": "2026-12-22"
   }
  ]

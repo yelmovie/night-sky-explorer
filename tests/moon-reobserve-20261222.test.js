@@ -9,6 +9,7 @@ import { moonRecordStrip } from '../src/observation-records.js';
 import { cloudChoices, phaseChangeChoices, phaseChoices, dayCompareChoices } from '../src/reflection-chips.js';
 import { hints } from '../src/companion.js';
 import { learningUI } from '../src/learning-ui.js';
+import { voiceForText } from '../src/voice-lines.js';
 import { readFileSync } from 'node:fs';
 
 const at = (scene, edit = () => {}) => { const s = freshState(); s.scene = scene; edit(s); return s; };
@@ -150,4 +151,11 @@ test('기록 띠: 관측 못한 날은 날짜 차례에 구름 칸으로 끼워 
   assert.match(strip, /13일째<b>관측 못함<\/b>/);
   assert.equal(strip.match(/cloud-mark/g).length, 1);
   assert.doesNotMatch(moonRecordStrip([3, 10]), /관측 못함/, '흐린 날 기록이 없는 옛 기록은 그대로 보인다');
+});
+
+test('흐린 날 힌트 세 단계와 달 다시 관측 안내에는 루미 음성이 붙는다', () => {
+  const cloudy = at('s2a', s => { s.drafts.phases.captures = [3, 7, 10]; s.drafts.phases.day = 13; });
+  assert.deepEqual(hints(cloudy).map(text => voiceForText(text)?.id), ['task-s2a-cloud', 'hint-s2a-cloud', 'hint-s2a-cloud-2']);
+  learningUI.moonAgain = true;
+  try { assert.equal(voiceForText(hints(at('s2a'))[0])?.id, 'task-s2a-again'); } finally { learningUI.moonAgain = false; }
 });
