@@ -272,7 +272,7 @@ body.reduce-motion .learning-v2[data-scene='s4a'] .light-flow { animation: none;
 #app .learning-v2[data-scene='s3b'] .orbit-slot.just-placed.needs-review { animation: chip-shake .35s ease; }
 /* Short screens: the Sun and the slots shrink with the board so the whole model stays on one screen. */
 @supports (width: 1cqh) {
-  #app .learning-v2[data-scene='s3b'] .orbit-slot { --slot: clamp(46px, 26cqh, 58px); width: var(--slot); height: var(--slot); margin: calc(var(--slot) / -2) 0 0 calc(var(--slot) / -2); }
+  #app .learning-v2[data-scene='s3b'] .orbit-slot { --slot: clamp(46px, min(26cqh, 13.5cqw), 58px); width: var(--slot); height: var(--slot); margin: calc(var(--slot) / -2) 0 0 calc(var(--slot) / -2); }
   #app .learning-v2[data-scene='s3b'] .orbit-slot .planet-image { width: calc(var(--slot) - 8px); height: calc(var(--slot) - 8px); }
   #app .learning-v2[data-scene='s3b'] .orbit-sun { --sun: clamp(36px, 28cqh, 64px); width: var(--sun); height: var(--sun); margin: calc(var(--sun) / -2) 0 0 calc(var(--sun) / -2); }
 }

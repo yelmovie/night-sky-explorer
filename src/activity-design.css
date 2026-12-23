@@ -95,9 +95,9 @@
 #app .learning-v2 .activity-action .btn svg { flex: none; pointer-events: none; }
 #app .learning-v2 .activity-action .btn[aria-disabled='true'] {
   color: var(--ui-text);
-  border: 2px solid var(--ui-line-strong);
+  border-color: var(--ui-line-strong);
   background: var(--ui-glass-strong);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1px var(--ui-line-strong); /* 2px 선처럼 보이되 테두리는 그대로: 두꺼운 테두리는 손가락 닿는 자리(::before)를 줄인다 */
 }
 /* 여는 방법이 뜨는 안내 띠: 교실에서 읽히는 크기로 키우고, 가로 화면에서는 맨 아래 단추 줄의 빈 가운데에 둔다(방금 적은 기록 띠를 가리지 않게).
    단추가 바닥을 채우는 세로 화면에서는 방금 누른 단추를 가리지 않게 위로 올린다. */
