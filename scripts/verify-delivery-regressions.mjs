@@ -8,14 +8,13 @@ import { freshState, SAVE_KEY } from '../src/state.js';
 import { completedState } from './shot-fixture.mjs';
 import { bodies, patternRegions } from '../src/data.js';
 import { patternChoices } from '../src/reflection-chips.js';
-import { lunarModelVoice } from '../src/lunar-model.js';
 const output=resolve(process.env.DELIVERY_QA_DIR||'.cache/review13-after/regressions');
 await mkdir(join(output,'browser-tmp'),{recursive:true});
 process.env.TMPDIR=join(output,'browser-tmp');
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 const base=process.env.TEST_URL||'http://127.0.0.1:5193';
 const results=[],errors=[],httpErrors=[];
-const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,args:['--disable-webgl']});
+const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,args:['--mute-audio','--disable-webgl']});
 async function seed(page,scene,count,edit=()=>{}){
   const s=completedState(count);Object.assign(s,{scene,resume:scene});
   Object.assign(s.settings,{muted:true,bgm:false,sfx:false,reducedMotion:true});s.core.reportSeen=true;edit(s);
@@ -40,12 +39,7 @@ try{
     await page.screenshot({path:join(output,`surface-buttons-${width}.png`)});
     results.push({width,test:'44px unobscured surface buttons, emulated touch, keyboard, duplicate rejection',boxes});
 
-    await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;Object.assign(s.settings,{muted:false,voice:true});});
-    await page.locator('.phase-model-scope summary').click(); // 12-22: 2b에서는 모형 안내가 접혀 있다. 펼쳐야 글과 「듣기」가 보인다.
-    assert.equal(await page.locator('.phase-model-scope p').innerText(),lunarModelVoice.text);
-    await page.locator('[data-phase-model-voice] button').click();
-    await page.locator(`[data-voice-id="${lunarModelVoice.id}"][data-state="playing"]`).waitFor();
-    await page.locator('[data-phase-model-voice] button').click();
+    await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;});
     await input(page,'prediction-amount',25);await learn(page,'side-left');await learn(page,'reveal-phase');
     await learn(page,'pick-size-smaller');assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
     await learn(page,'pick-size-bigger');await page.waitForTimeout(1700); // 14일째(거의 보름)는 밝은 쪽 방향을 묻지 않는다(2026-11-30)
@@ -54,7 +48,7 @@ try{
     assert.match(await page.locator('#prediction-amount-value').textContent(),/반보다 작아요/); // 2026-12-01: 백분율 대신 쉬운 말
     await page.screenshot({path:join(output,`phase-comparison-${width}.png`)});
     await page.locator('#stage-next').click();assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'),'true');
-    results.push({width,test:'same text/voice playback, incorrect answer correction, visible result, explicit next'});
+    results.push({width,test:'incorrect answer correction, visible result, explicit next'});
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions[14].original=null;s.drafts.phases.predictions[14].reflection='이전의 부분 기록';});
     assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,'partial legacy prediction has no fabricated comparison');
 
@@ -120,7 +114,7 @@ try{
   console.log(JSON.stringify({checks:results.length,errors,httpErrors,output}));
 }finally{await browser.close();}
 // Real WebGL context loss follows the same fallback, in a separately launched browser.
-const gpu=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const gpu=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,args:['--mute-audio','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
   const p=await gpu.newPage({viewport:{width:1280,height:800}});
   await seed(p,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='mars';});await p.locator('#planet-viewer canvas').waitFor();

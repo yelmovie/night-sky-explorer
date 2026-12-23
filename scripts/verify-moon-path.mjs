@@ -15,7 +15,7 @@ const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).h
 const base = process.env.TEST_URL || 'http://127.0.0.1:5183';
 const shots = process.env.SHOT_DIR || '';
 if (shots) await mkdir(shots, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true, args: ['--mute-audio', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -132,7 +132,6 @@ async function fingers(page) {
   await page.click('[data-action="bonus-path"]');
   assert.equal(await view(page), 'intro');
   assert.equal(await page.locator('.moon-run-intro .moon-run-record figure').count(), 6);
-  assert.match(await page.locator('.moon-run-intro').textContent(), /우리나라에서 본 모양을 단순하게 나타냈어요 · 학습용 날짜/);
   assert.deepEqual(await repeatedIds(page), []);
   await shot(page, 'intro-1280x800');
   await page.click('[data-run-start="run"]');

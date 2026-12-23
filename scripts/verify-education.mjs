@@ -8,7 +8,7 @@ import { pageConcepts } from '../src/curriculum.js';
 import { solarOrder } from '../src/data.js';
 
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
-const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true });
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE, headless: true, args: ['--mute-audio'] });
 const page = await browser.newPage({ viewport: { width: 768, height: 1024 }, hasTouch: true });
 page.setDefaultNavigationTimeout(60000);
 const errors = [], checks = [];
@@ -39,7 +39,7 @@ try {
   await learn('seek-day-3');
   assert.deepEqual((await stored()).drafts.phases.captures, [3]);
   assert.equal(await page.locator('[data-learning="seek-day-7"].is-next').count(), 1);
-  assert.match(await page.locator('#screen-title').textContent(), /날짜를 눌러/);
+  assert.match(await page.locator('#screen-title').textContent(), /7일째를 눌러/);
   assert.equal(await page.locator('#phase-moon image').getAttribute('href'), '/assets/generated/lunar-observation/near-side.webp');
   checks.push('Tapping a date records it, then next-date guidance and the Moon art agree');
   await seed('s4a', state => { state.drafts.classification.viewed = []; });

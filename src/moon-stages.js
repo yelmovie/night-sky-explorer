@@ -1,15 +1,11 @@
 import { discoveryRoute, isCloudy } from './discovery-route.js';
 import './discovery-route.css';
 import { representativeDays, moonRecordStrip } from './observation-records.js';
-import { lunarModelVoice } from './lunar-model.js';
 import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
-import { learnButton as b, range, imageFor, icon, foldNote } from './ui.js';
+import { learnButton as b, range, imageFor, icon } from './ui.js';
 import './moon-stages.css';
 import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, cloudChoices, choiceMarkup } from './reflection-chips.js';
 import { zoomNotePending, changeNotePending, cloudAsking } from './progression.js';
-
-// 12-22 글자 양: 모형 안내는 처음(아직 아무 날도 적지 않았을 때)만 펼쳐 두고, 그 뒤에는 접는다(ui.js foldNote).
-const modelScope = (seen = true) => `<aside class="phase-model-scope">${seen ? foldNote(lunarModelVoice.text) : `<p>${lunarModelVoice.text}</p>`}<span data-phase-model-voice></span></aside>`;
 
 const comparisonReady = card => card.spots.length >= 2 && card.observation.trim().length >= 3;
 const spotChoices = [[26, 27, '왼쪽 위'], [67, 29, '오른쪽 위'], [32, 68, '왼쪽 아래'], [69, 65, '오른쪽 아래']];
@@ -21,7 +17,7 @@ function surfaceDetail(point) {
 }
 
 export const phaseRecordStrip = moonRecordStrip;
-export const phaseRecordCollection = (days, cloudy = []) => `<section class="lunar-records" aria-label="날짜순 달 관측 기록">${moonRecordStrip(representativeDays(days), cloudy)}</section>`;
+export const phaseRecordCollection = (days, cloudy = []) => `<section class="lunar-records" aria-label="날짜순 달 관측 기록"><p class="flow-progress">담은 달 ${Math.min(days.length, 6)}/6</p>${moonRecordStrip(representativeDays(days), cloudy)}</section>`;
 export const cloudReadout = '구름에 가려 안 보여요';
 export const captureLabel = cloudy => cloudy ? '관측 못함 기록' : '이 모습 기록';
 export const phaseIllumination = day => `밝은 부분이 ${litWord(phase(day).amount)}`;
@@ -84,8 +80,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         <header class="lunar-readout"><span class="date-tag" id="day-label">${p.day}일째</span><span id="phase-count">${cloudy ? cloudReadout : phaseIllumination(p.day)}</span></header>
         <div id="phase-moon" class="${cloudy ? 'is-cloudy' : ''}"><div id="phase-moon-image">${observedMoonSVG(p.day)}</div><span id="phase-cloud" class="cloud-mark" aria-hidden="true"></span></div>
         </div>
-        <div id="capture-strip">${phaseRecordCollection(p.captures, p.cloudy)}</div>
-        ${modelScope(p.captures.length + p.cloudy.length > 0)}`;
+        <div id="capture-strip">${phaseRecordCollection(p.captures, p.cloudy)}</div>`;
       // 「두 날 비교」는 선택 활동이라 완료 조건과 무관하다. 기록 버튼과 한 줄에 두어 칸 높이를 늘리지 않는다.
       // 여섯 날을 다 담으면 담는 도구 대신 달라진 모습을 고르는 문장이 나온다(담은 그림 띠가 근거).
       tools = cloudAsking(p) ? choiceMarkup(cloudChoices(), ui.picks?.['s2a-' + i], '', { compact: true })
@@ -104,7 +99,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         <div class="prediction-board ${ui.overlayVisible ? 'is-overlay' : ''} ${p.revealed ? '' : 'is-predicting'}">
           <figure class="prediction-card prediction-mine"><h3><i aria-hidden="true"></i>내 예상</h3><div class="prediction-visual" id="prediction-moon">${lunarPhaseSVG(p.amount, p.side)}</div></figure>
           ${p.revealed ? `<figure class="prediction-card prediction-evidence"><h3><i aria-hidden="true"></i>관측 자료</h3><div class="prediction-visual">${observedMoonSVG(day)}</div></figure>` : ''}
-        </div>${modelScope()}
+        </div>
 `;
       const adjust = `<div class="prediction-adjust">${range('밝은 부분', 'prediction-amount', 0, 100, p.amount, 1).replace(/(<output[^>]*>)[^<]*/, '$1' + litWord(p.amount))}
         <div class="choice-grid two" role="group" aria-label="밝은 쪽 고르기">${['left','right'].map(side => {

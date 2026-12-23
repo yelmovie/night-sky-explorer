@@ -88,7 +88,7 @@ test('연구소 복구율은 실제 기록 다섯 개와 코어 재가동이 모
 test('기록 요약은 학생 기록에서 읽고, v1 기록이나 빈 기록에서도 깨지지 않는다', () => {
   assert.equal(evidenceFact(1, null), '');
   assert.match(evidenceFact(1, { photo: { zoom: 2 }, spots: [] }), /관측사진 1장/);
-  assert.match(evidenceFact(2, { captures: [3, 10, 21] }), /3개 시점 · 한 날짜/);
+  assert.match(evidenceFact(2, { captures: [3, 10, 21] }), /3일 · 한 날짜/);
   assert.match(evidenceFact(3, { records: { mars: {}, earth: {} } }), /행성 2개/);
   assert.match(evidenceFact(4, { viewed: ['sun', 'venus'], answers: {} }), /천체 2개/);
   assert.match(evidenceFact(5, { cases: { a: { lines: [[1, 2]] }, b: { lines: [[1, 2], [2, 3]] } } }), /선 3개/);

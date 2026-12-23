@@ -74,8 +74,8 @@ test('두 날 비교 기록은 담아 둔 서로 다른 두 날일 때만 복구
   assert.equal(firstReady(kept, 2), false);
 });
 
-test('지도는 금빛 선이 실제 별자리가 아님을 밝히고 메달을 별이라고 부르지 않는다', () => {
+test('지도는 금빛 선이 무엇인지 알리고 메달을 별이라고 부르지 않는다', () => {
   const markup = worldMarkup(freshState());
-  assert.ok(markup.includes('class="sky-note"') && markup.includes('실제 별자리가 아니에요'));
+  assert.ok(markup.includes('<p class="sky-note">금빛 선은 내가 관측한 순서예요</p>'));
   assert.ok(!markup.includes('별 모양 점'));
 });

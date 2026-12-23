@@ -1,9 +1,9 @@
 import { lightPredictions, lightTrialReady, lightObservation } from './light-trial.js';
 import { planets, requiredPlanets, solarOrder, bodies, reasonsFor, patternRegions, planetGroups } from './data.js';
 import { starChart } from './drawing.js';
-import { learnButton as b, range, planetImage, celestialImage, imageFor, icon, foldNote } from './ui.js';
+import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
 import { conceptArt } from './concept-assets.js';
-import { classificationFeedback, solarFeedback, sortedKinds, binReasoned } from './learning-flow.js';
+import { solarFeedback, sortedKinds, binReasoned } from './learning-flow.js';
 import './space-stages.css';
 import { patternChoices, shapeChoices, lightChoices, choiceMarkup } from './reflection-chips.js';
 import { shapePending, lightConclusionPending } from './progression.js';
@@ -113,9 +113,9 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       }).join('')}</div>`;
       const groups = `<div class="group-targets">${planetGroups.map(group => `<button class="answer-target group-target group-${group.id}" data-group="${group.id}"><strong>${group.name}</strong><span class="group-cue">${groupCues[group.id]}</span><div class="placed-planets">${planets.filter(planet => p.groups[planet.id] === group.id).map(planet => `<span>${planetImage(planet.id, '')}<span>${planet.name}</span></span>`).join('') || '<span class="slot-plus" aria-hidden="true">+</span>'}</div></button>`).join('')}</div>`;
       const available = planetsForTask(i).filter(id => i !== 0 || !p.order.includes(id));
-      const tray = available.length ? `<div class="piece-tray" role="group" aria-label="놓을 천체 고르기">${available.map(id => `<button class="planet-chip ${ui.piece === id ? 'selected' : ''} ${i === 1 && p.groups[id] ? 'is-placed' : ''}" aria-pressed="${ui.piece === id}" data-piece="${id}" draggable="true">${token(id)}</button>`).join('')}</div>` : '';
+      const tray = available.length ? `<div class="piece-tray" role="group" aria-label="놓을 행성 고르기">${available.map(id => `<button class="planet-chip ${ui.piece === id ? 'selected' : ''} ${i === 1 && p.groups[id] ? 'is-placed' : ''}" aria-pressed="${ui.piece === id}" data-piece="${id}" draggable="true">${token(id)}</button>`).join('')}</div>` : '';
       main = `${tabs(['순서 맞추기', '선택 · 특징 묶기'], [solarOrder.every((id, index) => p.order[index] === id), planets.every(planet => p.groups[planet.id] === planet.group)])}
-        ${i === 0 ? slots : groups}${tray}<p class="model-note">${i === 0 ? '크기·간격·도는 빠르기는 실제 비율과 달라요' : '크기·간격은 실제 비율과 달라요'}</p>`;
+        ${i === 0 ? slots : groups}${tray}`;
       tools = `${b(`${icon('book')} <span>조사 자료</span>`, 'solar-note', 'secondary')}${feedback('solar-feedback', solarFeedback(p, i))}`;
       break;
     }
@@ -135,7 +135,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
         <div class="light-picker" role="group" aria-label="빛의 길에 놓아 볼 천체">${bodies.map(body => {
         const observed = viewed.includes(body.id), picked = (inspected || target) === body;
         return `<button class="lab-body ${observed ? 'viewed' : ''} ${picked ? 'selected' : ''}" data-learning="body-${body.id}" aria-label="${body.name}${observed ? body.id === 'sun' ? ' · 그대로 빛남' : body.kind === 'star' ? ' · 가려도 빛남' : ' · 가리면 어두움' : ''}" aria-pressed="${picked}">${bodyPicture(body)}<strong>${body.name}</strong><small>${observed ? body.id === 'sun' ? '그대로 빛남' : body.kind === 'star' ? '가려도 빛남' : '가리면 어두움' : '&nbsp;'}</small></button>`;
-      }).join('')}</div>${tested ? foldNote('실제 별은 태양계 밖 아주 멀리 있어요 · 태양을 직접 보지 않아요', 'model-note') : '<p class="model-note">학습 모형 · 실제 별은 태양계 밖 아주 멀리 있어요 · 태양을 직접 보지 않아요</p>'}`;
+      }).join('')}</div>${done && !lightConclusionPending(s) ? '' : '<p class="model-note">태양을 직접 보지 않아요</p>'}`;
       tools = `${done && !lightConclusionPending(s) ? '' : `<p class="flow-progress">가려 본 천체 ${viewed.length}/8</p>`}
         <div class="light-lab">
           ${trial && !trial.observations.length ? prediction : ''}
@@ -165,11 +165,11 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       instruction = '천체를 별·행성 칸에 끌어 놓아요.';
       main = `<div class="sort-board"><div class="sort-bins">${bin('star')}${bin('planet')}</div>
         ${left.length ? `<div class="sort-tray" role="group" aria-label="나눌 천체">${left.map(body => token(body, test?.id === body.id && !test.ok ? 'bounced' : '')).join('')}</div>` : ''}
-        </div><p class="model-note">칸에 놓으면 그 자리에서 태양빛을 가려 봐요 · 학습 모형</p>`;
+        </div>${left.length ? '<p class="model-note">칸에 놓으면 그 자리에서 태양빛을 가려 봐요</p>' : ''}`;
       const ask = left.length ? null : ['star', 'planet'].find(kind => !binReasoned(answers, kind));
       tools = `${ask ? `<div class="reason-choices bin-reason" role="group" aria-label="${ask === 'star' ? '별' : '행성'} 칸 천체들이 빛나는 까닭">${reasonsFor(ask === 'star' ? bodies[0] : bodies[2]).map(([id, label]) => b(label, `binreason-${ask}-${id}`, 'choice-card', '')).join('')}</div>` : ''}
         ${feedback('classification-feedback', ui.sortFeedback || { tone: 'hint', text: '' })}${ui.sortStreak >= 2 && left.length ? `<p class="sort-streak-row" aria-live="polite"><span class="sort-streak">연속 ${ui.sortStreak}번 맞힘!</span></p>` : ''}
-        <div class="body-note-row">${b(`${icon('book')} 관측 기록`, 'body-note', 'secondary')}<span class="flow-progress">${bodies.filter(item => classificationFeedback(item, answers[item.id]).correct).length}/8</span></div>`;
+        <div class="body-note-row">${b(`${icon('book')} 관측 기록`, 'body-note', 'secondary')}<span class="flow-progress">나눈 천체 ${bodies.length - left.length}/8</span></div>`;
       break;
     }
     case 's5a': {

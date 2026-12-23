@@ -1,5 +1,4 @@
 // Generated from the verified 2026-11-10 narration manifest. Keep text aligned with the displayed dialogue.
-import { lunarModelVoice } from './lunar-model.js';
 
 export const voiceLines = [
   {
@@ -275,8 +274,8 @@ export const voiceLines = [
   {
     "id": "concept-3-4",
     "speaker": "달토끼 기록원 루미",
-    "text": "태양과 그 둘레를 도는 행성 등을 태양계라고 해요. 크기와 거리는 모형이에요.",
-    "src": "/assets/audio/voices/el-concept-3-4.mp3"
+    "text": "태양과 그 둘레를 도는 행성 등을 태양계라고 해요.",
+    "src": "/assets/audio/voices/el-concept-3-4-v2.mp3"
   },
   {
     "id": "concept-4-1",
@@ -745,7 +744,6 @@ export const voiceLines = [
     "speaker": "달토끼 기록원 루미",
     "text": "날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.",
     "src": "/assets/audio/voices/el-task-s2a-again.mp3"
-  },
-  lunarModelVoice
+  }
 ];
 export const voiceForText = text => voiceLines.find(line => String(text).replace(/\s+/g, " ").includes(line.text.replace(/\s+/g, " ")));

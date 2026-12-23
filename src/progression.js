@@ -1,5 +1,5 @@
 import { bodies, chapters, patternRegions, solarOrder } from './data.js';
-import { firstReady, stageReady, photoReady } from './state.js';
+import { firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
 import { spotsLeft } from './planet-spots.js';
 import { cloudyDays, isCloudy, discoveryProgress } from './discovery-route.js';
 import { binReasoned } from './learning-flow.js';
@@ -19,14 +19,18 @@ const lineCount = (lines, stars) => new Set((lines || []).filter(line => line.le
 // This only chooses the next useful UI action. State remains the authority for completion.
 const lockedReasons = {
   s1a: '배율을 바꿔 사진 2장을 담으면 열려요.',
-  s1b: '비교 카드 두 장에 서로 다른 곳 두 군데를 누르고 문장을 고르면 열려요.',
-  s2a: '보름 전과 보름 뒤 날을 섞어 달을 6번 담으면 열려요.',
-  s2b: '14일째와 24일째 모두 예상하고, 관측과 비교한 문장을 고르면 열려요.',
+  s1b: '서로 다른 두 곳을 눌러 비교하고, 맞는 문장을 고르면 열려요.',
+  s2b: '달 모양을 예상하고, 관측과 비교한 문장을 고르면 열려요.',
   s3a: '여섯 행성의 특징을 모두 찾아 기록하면 열려요.',
   s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
   s4a: '태양빛을 가린 채 여덟 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
   s4b: '여덟 천체를 칸에 나누고 칸마다 까닭을 고르면 열려요.',
-  s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준선과 비교해요.',
+  s5b: '선을 두 개 이상 이어 저장하고, 기준선과 비교하면 열려요.',
+};
+// 2a: 몇 번 더 담으면 되는지, 어느 쪽 날이 빠졌는지 지금 기록으로 말한다(state.js firstReady와 같은 조건).
+const moonReason = captures => {
+  const days = validCaptureDays(captures);
+  return days.length < 6 ? `달을 ${6 - days.length}번 더 담으면 열려요.` : `15일째 ${days.some(day => day < 15) ? '뒤' : '앞'}의 날도 담으면 열려요.`;
 };
 // 두 배율 사진을 담은 뒤 「달 자체가 커졌을까」 문장을 아직 고르지 않았는지.
 // 이미 표면 비교를 시작했거나 1장을 마친 옛 저장에는 다시 묻지 않는다(저장한 진행 유지).
@@ -85,16 +89,18 @@ export function getStageAction(state, round = 0) {
   const cloud = state.scene === 's2a' && cloudPending(state);
   const ask = cloud || state.scene === 's1a' && zoomNotePending(state) || state.scene === 's2a' && changeNotePending(state) || state.scene === 's4a' && lightConclusionPending(state) || state.scene === 's5a' && shapesPending(state);
   const ready = (first ? firstReady(state, number) : stageReady(state, number)) && !ask;
-  // 「다음」 대신 갈 곳의 이름(T3): 달 표면 비교로, 태양계 구성으로 …
+  // 「다음」 대신 갈 곳의 이름(T3): 달 표면 비교로, 태양계 만들기로 … 잠겨 있을 때도 같은 이름을 보여 준다.
   const nextStep = chapters[number - 1].steps[1], toward = !hasFinal(nextStep) || (nextStep.charCodeAt(nextStep.length - 1) - 0xac00) % 28 === 8 ? '로' : '으로'; // ㄹ 받침도 「로」
-  const result = { label: first ? nextStep + toward : '연구 기록 완성', action: first ? 'next' : 'complete', disabled: !ready };
   // 12-22 3차: 2장은 예상·비교를 마친 뒤 달빛 길(날짜 순서대로 맞는 달 문 지나기)을 달려야 기록이 완성된다. 이미 기록을 받은 옛 저장은 그대로.
-  if (ready && state.scene === 's2b' && state.bonus?.path !== 'done' && !state.evidence[2]) return { label: '달빛 길 달리기', action: 'bonus-path', disabled: false };
+  const run = state.scene === 's2b' && state.bonus?.path !== 'done' && !state.evidence[2];
+  const result = { label: first ? nextStep + toward : run ? '달빛 길 달리기' : '연구 기록 완성', action: first ? 'next' : run && ready ? 'bonus-path' : 'complete', disabled: !ready };
   if (ready) return result;
-  // 잠긴 버튼 옆 이유 한 줄(B15, docs/reviews/COPY-DRAFT-20261121.md 제안 1). s5a는 조건이 북극성 찾기로 바뀌어 넣지 않았다.
+  // 잠긴 단추를 누르면 알려 주는 여는 방법 한 줄(application.js tellLock).
   if (cloud && firstReady(state, 2)) result.reason = '흐린 날도 살펴보고 기록하면 열려요.';
   else if (ask && !cloud) result.reason = { s2a: '여섯 날의 달이 어떻게 달라졌는지 고르면 열려요.', s4a: '두 무리의 빛이 어디서 오는지 고르면 열려요.', s5a: '별 무리가 놓인 모양을 고르면 열려요.' }[state.scene] || '두 사진을 비교한 문장을 고르면 열려요.';
-  else if (lockedReasons[state.scene]) result.reason = lockedReasons[state.scene];
+  else if (state.scene === 's2a') result.reason = moonReason(drafts.phases.captures);
+  else if (state.scene === 's5a') result.reason = round === 2 ? '북극성을 찾으면 열려요.' : '별을 하나씩 눌러 살펴보면 열려요.';
+  else result.reason = lockedReasons[state.scene];
   let done, labels;
   switch (state.scene) {
     case 's1b':
@@ -128,7 +134,8 @@ export function getStageAction(state, round = 0) {
     default: return result;
   }
   const current = Math.max(0, Math.min(done.length - 1, round || 0)), other = done.findIndex((value, index) => !value && index !== current);
-  if (done[current] && other >= 0) { delete result.reason; return { label: labels[other], action: `activity-round-${other}`, disabled: false, round: other }; }
+  if (done[current] && other >= 0) return { label: labels[other], action: `activity-round-${other}`, disabled: false, round: other };
+  if (other >= 0) result.label = labels[other];
   return result;
 }
 
@@ -180,7 +187,7 @@ export function getLearningGuide(state, ui) {
       if (changeNotePending(state)) return { target: '.reflection-choices', text: '여섯 날의 달을 보고 맞는 문장을 골라요.' };
       if (isCloudy(d.phases, d.phases.day) && !d.phases.cloudy.includes(d.phases.day)) return { target: '#capture-phase', text: '구름에 가린 날이에요. 관측 못함으로 적어요.' };
       if (day === undefined) return { target: '#capture-phase', text: '막대로 다른 날도 살펴보고 담아 봐요.' };
-      return { target: `[data-learning="seek-day-${day}"]`, text: '날짜를 눌러 그날의 달을 담아요.' };
+      return { target: `[data-learning="seek-day-${day}"]`, text: `${day}일째를 눌러 달을 담아요.` };
     }
     case 's2b':
       return d.phases.predictions[round ? 24 : 14].revealed
@@ -192,10 +199,10 @@ export function getLearningGuide(state, ui) {
       return { target: '#planet-feature', text: '행성 그림에서 보이는 특징을 골라요.' };
     case 's3b':
       if (round === 0 && d.planets.order.every(Boolean) && !ui.piece)
-        return { target: '.orbit-board', text: '다시 살펴볼 자리를 눌러 천체를 꺼내요.' };
+        return { target: '.orbit-board', text: '다시 살펴볼 자리를 눌러 행성을 꺼내요.' };
       return ui.piece
         ? { target: round ? '.group-targets' : '.orbit-board', text: round ? '어울리는 무리를 골라요.' : '태양과의 거리를 비교해 놓을 자리를 골라요.' }
-        : { target: '.piece-tray', text: '아래에서 놓을 천체를 골라요.' };
+        : { target: '.piece-tray', text: '아래에서 놓을 행성을 골라요.' };
     case 's4a': {
       // 예상 → 가림판으로 가리기 → 가린 채 여덟 천체를 하나씩 → 가림판 치우기
       const trial = d.classification.lightTrial, blocked = trial?.blocked ?? !!ui.lightBlocked;

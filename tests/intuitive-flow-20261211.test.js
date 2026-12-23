@@ -32,7 +32,7 @@ test('가림판 실험을 마치면 빛의 출처를 골라야 다음 활동이 
   s.drafts.classification.lightTrial.conclusion = composeReflection(lightChoices(), { lit: 'self', dim: 'sun' });
   assert.ok(s.drafts.classification.lightTrial.conclusion.length > 0);
   assert.equal(lightConclusionPending(s), false);
-  assert.deepEqual(getStageAction(s, 1), { label: '근거 판별로', action: 'next', disabled: false });
+  assert.deepEqual(getStageAction(s, 1), { label: '별·행성 나누기로', action: 'next', disabled: false });
   assert.equal(restore(JSON.parse(JSON.stringify(s))).drafts.classification.lightTrial.conclusion, s.drafts.classification.lightTrial.conclusion);
 });
 

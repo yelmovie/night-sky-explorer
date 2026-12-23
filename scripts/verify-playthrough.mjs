@@ -131,6 +131,10 @@ try {
   // 2026-12-11: 차례가 아닌 날짜는 모습만 보여 주고 담지 않으며, 날짜 단추가 2.5초 쉰다.
   await learn('seek-day-17');
   assert.deepEqual((await stored()).drafts.phases.captures, [], 'An out-of-order day is shown but not recorded');
+  // 2026-12-24: 잠긴 「다음」을 누르면 넘어가지 않고, 몇 번 더 담으면 열리는지 알려 준다.
+  await page.locator('#stage-next').click({ force: true });
+  assert.equal(await page.locator('#toast.show').textContent(), '달을 6번 더 담으면 열려요.');
+  await scene('s2a');
   assert.equal(await page.locator('[data-learning="seek-day-3"]').isDisabled(), true);
   await page.locator('[data-learning="seek-day-3"]:not([disabled])').waitFor();
   for (const day of [3, 7, 10, 17, 21, 25]) {
@@ -287,7 +291,7 @@ try {
   await learn('pick-lit-self'); await learn('pick-dim-sun');
   assert.ok((await stored()).drafts.classification.lightTrial.conclusion.length > 5);
   assert.match(await page.locator('.light-conclusion').innerText(), /반사/);
-  assert.equal(await page.locator('#stage-next').textContent(), '근거 판별로');
+  assert.equal(await page.locator('#stage-next').textContent(), '별·행성 나누기로');
   await nextActivity();
   await scene('s4b');
   // 2차(12-22) 분류판: 틀린 칸에 놓으면 돌아오고, 맞는 칸이면 남는다. 다 나눈 뒤 칸마다 근거를 한 번 고른다.

@@ -103,7 +103,7 @@ export function photoReady(m) {
     m.zoom >= 1.3 && m.zoom <= 3 && Math.abs(m.focus - 72) <= 12;
 }
 const textReady = (v) => typeof v === "string" && v.trim().length >= 3;
-const validCaptureDays = (values) => [...new Set(
+export const validCaptureDays = (values) => [...new Set(
   (Array.isArray(values) ? values : []).filter((v) => Number.isInteger(v) && v >= 0 && v <= 29),
 )];
 const observedStars = (values) => [...new Set(

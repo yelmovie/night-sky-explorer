@@ -54,22 +54,23 @@ test('깨진 북극성 값은 빈 화면 없이 안전한 값으로 바뀐다', 
   assert.deepEqual(restore(raw).drafts.pattern.polaris, { pointers: ['Merak', 'Dubhe'], found: true });
 });
 
-test('잠긴 버튼에는 열리는 조건 한 줄이 붙고, 열린 버튼과 s5a에는 붙지 않는다', () => {
+test('잠긴 버튼에는 열리는 조건 한 줄이 붙고, 열린 버튼에는 붙지 않는다', () => {
   const s = freshState();
   const expect = {
     s1a: '배율을 바꿔 사진 2장을 담으면 열려요.',
-    s2a: '보름 전과 보름 뒤 날을 섞어 달을 6번 담으면 열려요.',
+    s2a: '달을 6번 더 담으면 열려요.',
     s3a: '여섯 행성의 특징을 모두 찾아 기록하면 열려요.',
     s4a: '태양빛을 가린 채 여덟 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
-    s1b: '비교 카드 두 장에 서로 다른 곳 두 군데를 누르고 문장을 고르면 열려요.',
-    s2b: '14일째와 24일째 모두 예상하고, 관측과 비교한 문장을 고르면 열려요.',
+    s1b: '서로 다른 두 곳을 눌러 비교하고, 맞는 문장을 고르면 열려요.',
+    s2b: '달 모양을 예상하고, 관측과 비교한 문장을 고르면 열려요.',
     s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
     s4b: '여덟 천체를 칸에 나누고 칸마다 까닭을 고르면 열려요.',
-    s5b: '두 별 무리에서 선을 두 개 이상 저장하고 기준선과 비교해요.',
+    s5a: '별을 하나씩 눌러 살펴보면 열려요.',
+    s5b: '선을 두 개 이상 이어 저장하고, 기준선과 비교하면 열려요.',
   };
   for (const [scene, text] of Object.entries(expect)) { s.scene = scene; const a = getStageAction(s, 0); assert.equal(a.disabled, true, scene); assert.equal(a.reason, text, scene); }
-  s.scene = 's5a'; assert.equal(getStageAction(s, 0).reason, undefined);
-  s.scene = 's5a'; s.drafts.pattern.observed = sixStars(); s.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
+  s.scene = 's5a'; assert.equal(getStageAction(s, 2).reason, '북극성을 찾으면 열려요.');
+  s.drafts.pattern.observed = sixStars(); s.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
   assert.equal(getStageAction(s, 2).reason, undefined);
 });
 

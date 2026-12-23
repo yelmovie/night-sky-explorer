@@ -1,12 +1,10 @@
 import { freshLightTrial, predictLight, observeLight } from './light-trial.js';
-import { mountNarrationControl } from './narration.js';
-import { lunarModelVoice } from './lunar-model.js';
 import { nearestStar } from './star-hit.js';
 import { chapters,planets,solarOrder,bodies,planetGroups } from './data.js';
 import { photoReady,clone,track } from './state.js';
 import { noteHelp } from './achievement.js';
 import { lunarPhaseSVG, observedMoonSVG, litWord } from './drawing.js';
-import { button,esc,icon,token } from './ui.js';
+import { button,esc,icon,nextLabel,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
 import { mountTouchDrag } from './touch-drag.js';
@@ -75,7 +73,7 @@ export function learningView(s,chrome=''){
   if(s.scene==='s1a'&&!learningUI.enteredS1a){learningUI.enteredS1a=true;if(s.drafts.moon.photos[0]&&!s.drafts.moon.photos[1])learningUI.round=1;}
   const n=+s.scene[1],part=s.scene.at(-1),c=chapters[n-1],v=content(s,s.scene),next=stageNext(s,learningUI);
   const concept=pageConcepts[s.scene],guide=getLearningGuide(s,learningUI);
-  const stepName=c.steps[part==='a'?0:1],finished=next.disabled?'is-pending':'is-ready';
+  const stepName=c.steps[part==='a'?0:1];
   const tools=v.tools ? `<aside class="toolbox" aria-label="실험 조작">${v.tools}</aside>` : '';
   return `<main class="experience learning-v2" data-scene="${s.scene}" aria-label="${stepName}" data-standard="${concept.standard}"><div class="room-bg"></div>${chrome}
     <div class="activity-heading"><p class="lesson-concept"><span>${stepName}</span></p>
@@ -83,11 +81,11 @@ export function learningView(s,chrome=''){
     </div>
     <div class="activity-layout ${tools?'':'single-stage'}"><section class="experiment-zone" aria-label="${v.instruction}">${v.main}</section>${tools}</div>
     <footer class="activity-footer"><div class="lesson-help">${button('힌트','hint','ghost')}${button(`${icon('book',18)} 기록`,'kit','ghost')}</div>
-      <div class="activity-action">${button(next.label,next.action,`primary ${finished}`,`id="stage-next" ${next.disabled?'disabled':''}`)}</div>
+      <div class="activity-action">${button(nextLabel(next),next.action,'primary',`id="stage-next" aria-disabled="${next.disabled}"`)}</div>
     </footer></main>`;
 }
 
-export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog,on,refresh,sound}=ctx,d=s.drafts,scene=s.scene;const gestures=new AbortController();let scopeVoiceCleanup=()=>{},viewer=null,disposed=false,advanceTimer=null,roundTimer=null,advancing=false,touchCleanup=()=>{},starDrag=null;
+export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog,on,refresh,sound}=ctx,d=s.drafts,scene=s.scene;const gestures=new AbortController();let viewer=null,disposed=false,advanceTimer=null,roundTimer=null,advancing=false,touchCleanup=()=>{},starDrag=null;
   const releaseViewport=mountLessonViewport(root.querySelector('.learning-v2'));
   // 새로 누르면 앞서 띄운 안내 띠를 먼저 걷는다(이미 해결한 일을 계속 말하지 않게). 이번 조작이 다시 막히면 새 안내가 뜬다.
   for(const type of['pointerdown','keydown'])root.addEventListener(type,event=>{if(event.type==='pointerdown'||event.key==='Enter'||event.key===' ')ctx.quiet?.();},{capture:true,signal:gestures.signal});
@@ -99,7 +97,6 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     commit();render();
     if(selector){const target=root.querySelector(selector);if(target&&!target.disabled)target.focus({preventScroll:true});else $('#screen-title')?.focus({preventScroll:true});}
   };
-  if(scene.startsWith('s2'))scopeVoiceCleanup=mountNarrationControl($('[data-phase-model-voice]'),lunarModelVoice.id,ctx.narration,{autoplay:false,compact:true});
   const day=()=>round()===0?14:24;
   const prediction=()=>d.phases.predictions[day()];
   const pattern=()=>d.pattern.cases[regions[round()]];
@@ -190,10 +187,10 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   }
   // chimed: 맞는 문장을 골라 적는 때는 정답 차임이 이미 울렸다. 같은 순간 담기 소리를 또 내면 차임이 끊긴다(12-22 소리 겹침 점검).
   function writeCloudy(day,chimed=false){if(!recordCloudy(d.phases,day))return;if(!chimed)sound?.play('capture');track(s,'observations');notify(`${day}일째는 관측 못함으로 적었어요.`);}
-  // 선택 활동(+1): 담아 둔 달 그림(학습 모형) 두 장을 골라 같은 점·달라진 점을 하나씩 고르면 관측일지에 남는다. 완료 조건은 바꾸지 않는다.
+  // 선택 활동(+1): 담아 둔 달 그림 두 장을 골라 같은 점·달라진 점을 하나씩 고르면 관측일지에 남는다. 완료 조건은 바꾸지 않는다.
   function openPhaseCompare(){
     const c=d.phases.compare;let picks={};
-    const body=()=>`<p>담아 둔 달 그림 가운데 날짜가 다른 두 장을 골라요. 그림은 실제 관측 사진이 아니라 학습 모형이에요.</p>
+    const body=()=>`<p>담아 둔 달 그림 가운데 날짜가 다른 두 장을 골라요.</p>
       <div class="phase-compare-days" role="group" aria-label="비교할 날짜 두 개">${[...d.phases.captures].sort((x,y)=>x-y).map(day=>`<button type="button" class="btn chip" data-compare-day="${day}" aria-pressed="${c.days.includes(day)}">${observedMoonSVG(day)}<small>${day}일째</small></button>`).join('')}</div>
       ${c.days.length===2?choiceMarkup(dayCompareChoices(c.days),picks,c.note,{compact:true}):''}
       <p class="inline-feedback" role="status" data-tone="success" ${c.note?'':'hidden'}>관측일지에 남겼어요.</p>`;
@@ -220,7 +217,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       });
     });
   }
-  const compareLine=()=>{const c=d.phases.compare;return c.note?`<p><b>+1 두 날 비교 · 학습 모형</b> · ${[...c.days].sort((x,y)=>x-y).join('일째와 ')}일째 · ${esc(c.note)}</p>`:'';};
+  const compareLine=()=>{const c=d.phases.compare;return c.note?`<p><b>+1 두 날 비교</b> · ${[...c.days].sort((x,y)=>x-y).join('일째와 ')}일째 · ${esc(c.note)}</p>`:'';};
   function guide(){
     const next=getLearningGuide(s,learningUI);
     const target=$(next.target);
@@ -228,9 +225,6 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     target?.classList.add('is-next');
     const instruction=$('.activity-instruction');
     if(instruction.textContent!==next.text)instruction.textContent=next.text;
-    const advance=$('#stage-next');
-    advance.classList.toggle('is-pending',advance.disabled);
-    advance.classList.toggle('is-ready',!advance.disabled);
   }
   function action(a){
     if(advancing&&(a.startsWith('kind-')||a.startsWith('reason-')))return;
@@ -252,7 +246,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a.startsWith('planet-')){choosePlanet(a.slice(7));track(s,'observations');redraw();return;}
     if(a==='clear-cloud'){learningUI.revealed[d.planets.selected]=true;sound?.play('discover');redraw();return;}
     if(a==='toggle-three'){learningUI.three=!learningUI.three;learningUI.threeUnavailable=false;if(learningUI.three)track(s,'observations');commit();render();return;}
-    if(a==='phase-note'){const p=prediction();dialog(scene==='s2b'?'앞선 달 관측 기록':'모은 달 관측 기록',`<p>북반구에서 본 학습용 모형이에요. 학습용 날짜는 실제 달력과 달라요.</p>${phaseRecordStrip(d.phases.captures,d.phases.cloudy)}${scene==='s2b'&&p.original?`<p>내 예상: 밝은 부분이 ${litWord(p.original.amount)} · ${p.original.side==='right'?'오른쪽':'왼쪽'}이 밝아요</p>`:''}${compareLine()}`);return;}
+    if(a==='phase-note'){const p=prediction();dialog(scene==='s2b'?'앞선 달 관측 기록':'모은 달 관측 기록',`${phaseRecordStrip(d.phases.captures,d.phases.cloudy)}${scene==='s2b'&&p.original?`<p>내 예상: 밝은 부분이 ${litWord(p.original.amount)} · ${p.original.side==='right'?'오른쪽':'왼쪽'}이 밝아요</p>`:''}${compareLine()}`);return;}
     if(a==='phase-compare'){openPhaseCompare();return;}
     if(a==='body-note'){
       // 4a 가림판 실험에서 내가 본 것을 한 번에 보여 준다(분류판의 근거).
@@ -465,5 +459,5 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   restChoices();
   // 연타 보호(12-22): 문장을 맞게 고른 직후 0.4초는 도구 칸이 눌리지 않는다. 고르기 단추 자리에 새로 나온 날짜·기록 단추가 두 번째 누름을 받아 넘어가지 않게.
   {const left=(learningUI.tapGuard||0)-Date.now(),box=$('.toolbox');if(left>0&&box){box.style.pointerEvents='none';setTimeout(()=>{if(!disposed)box.style.pointerEvents='';},left);}}
-  return ()=>{disposed=true;scopeVoiceCleanup();gestures.abort();clearTimeout(roundTimer);releaseViewport();clearTimeout(advanceTimer);starResize?.disconnect();touchCleanup();viewer?.dispose();};
+  return ()=>{disposed=true;gestures.abort();clearTimeout(roundTimer);releaseViewport();clearTimeout(advanceTimer);starResize?.disconnect();touchCleanup();viewer?.dispose();};
 }

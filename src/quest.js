@@ -36,11 +36,11 @@ const list = value => Array.isArray(value) ? value : [];
 export function evidenceFact(n, data) {
   if (!data) return '';
   if (n === 1) return `관측사진 ${list(data.photos).length || (data.photo ? 1 : 0)}장 · 표면 비교 ${list(data.comparisons).length || 1}개`;
-  if (n === 2) return `달 모습 ${list(data.captures).length}개 시점 · ${data.predictions ? '14·24일째' : '한 날짜'} 예상 검증`;
+  if (n === 2) return `달 모습 ${list(data.captures).length}일 · ${data.predictions ? '14·24일째' : '한 날짜'} 예상 비교`;
   if (n === 3) return `행성 ${Object.keys(data.records || {}).length}개 조사 · 태양과 8행성 모형`;
-  if (n === 4) return `천체 ${bodies.filter(body => data.answers?.[body.id]?.kind === body.kind && data.answers?.[body.id]?.reason === body.evidence).length || list(data.viewed).length}개 근거 판별`;
+  if (n === 4) return `천체 ${bodies.filter(body => data.answers?.[body.id]?.kind === body.kind && data.answers?.[body.id]?.reason === body.evidence).length || list(data.viewed).length}개를 별·행성으로 나눔`;
   const lines = data.cases ? Object.values(data.cases).reduce((sum, item) => sum + list(item?.lines).length, 0) : list(data.lines).length;
-  return `내 패턴 선 ${lines}개 · 기준 레이어와 비교`;
+  return `내 패턴 선 ${lines}개 · 기준선과 비교`;
 }
 // A small picture of the record for the core replay, the movie and the final report.
 export function evidenceVisual(n, data) {
@@ -80,7 +80,7 @@ export function npcConversation(who, text, { pose = 'neutral', emotion = 'neutra
 }
 export const kitMeter = s => {
   const count = completedCount(s);
-  return `<div class="kit-meter"><span>관측 데이터 확보</span><b>${count} / 5</b><div class="meter" role="progressbar" aria-label="관측 데이터 확보" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${count}"><i style="width:${count * 20}%"></i></div></div>`;
+  return `<div class="kit-meter"><span>모은 관측 기록</span><b>${count} / 5</b><div class="meter" role="progressbar" aria-label="모은 관측 기록" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${count}"><i style="width:${count * 20}%"></i></div></div>`;
 };
 export function introPanel(step) {
   if (step === 0) return {

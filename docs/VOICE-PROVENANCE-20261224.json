@@ -1,0 +1,33 @@
+{
+ "project": "13 nightsky",
+ "purpose": "「실제가 아니라 모형」 안내를 설정 창으로 모으면서 3편 개념영상 끝 대사에서 「크기와 거리는 모형이에요.」를 뺌. 새로 생성하지 않고 기존 파일의 첫 문장 뒤(3.76초, -60 dB 안팎)에서 다시 압축하지 않고 잘랐다. 달 모형 안내 대사는 화면 글과 함께 없앴다.",
+ "createdAt": "2026-12-24",
+ "asrCheck": "_shared/voice-fill-20261118/vf.py asr (Whisper) — 문장부호까지 원문과 같음",
+ "edit": "ffmpeg -i el-concept-3-4.mp3 -t 3.76 -c copy -map_metadata -1 (잘린 곳까지 원본과 표본 값이 같음)",
+ "lines": [
+  {
+   "id": "concept-3-4",
+   "speaker": "달토끼 기록원 루미",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs Creative Flows (MCP)",
+   "source": "docs/VOICE-FILL-20261118.json concept-3-4 (generationId uduR1W7887ZwYteL2vFW)",
+   "text": "태양과 그 둘레를 도는 행성 등을 태양계라고 해요.",
+   "asr": "태양과 그 둘레를 도는 행성 등을 태양계라고 해요.",
+   "lufs": -16.67,
+   "peakDbtp": -1.89,
+   "duration": 3.79,
+   "file": "public/assets/audio/voices/el-concept-3-4-v2.mp3",
+   "sha256": "636d13cb9bfaf4d982aad948cabb45b84adeac6b5e03347077f63999cca91d7f",
+   "replaces": "public/assets/audio/voices/el-concept-3-4.mp3 (파일은 남겨 둠, 코드에서 안 씀)"
+  }
+ ],
+ "retired": [
+  {
+   "id": "model-phase-scope",
+   "file": "public/assets/audio/voices/el-model-phase-scope-v2.mp3",
+   "note": "2장 달 모형 안내. 파일은 남겨 둠, 코드에서 안 씀"
+  }
+ ]
+}

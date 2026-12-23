@@ -48,8 +48,10 @@ test('모든 대사 음성 파일의 출처·SHA와 화면 대사 카탈로그�
  // 2026-12-01: 글이 바뀌어 같은 목소리로 다시 만든 줄은 새 출처 기록으로 확인한다(예전 파일은 남아 있지만 쓰지 않는다).
  // 2026-12-11: 개념영상 대사 4줄을 다시 만들고 3편 두 줄은 파일을 맞바꿨다(VOICE-PROVENANCE-20261211).
  const v1211=read('VOICE-PROVENANCE-20261211.json');
+ // 2026-12-24: 3편 끝 대사에서 모형 안내 문장을 잘라 냈고(lines), 달 모형 안내 대사는 없앴다(retired).
+ const v1224=read('VOICE-PROVENANCE-20261224.json');
  // 같은 줄을 다시 만들면 나중 기록이 앞 기록을 대신한다(12-11 4b 힌트 2).
- const renewed=[...new Map([...read('VOICE-PROVENANCE-20261201.json').lines,...v1211.lines,...v1211.swapped].map(line=>[line.id,line])).values()];
+ const renewed=[...new Map([...read('VOICE-PROVENANCE-20261201.json').lines,...v1211.lines,...v1211.swapped,...v1224.lines].map(line=>[line.id,line])).values()].filter(line=>!v1224.retired.some(x=>x.id===line.id));
  for(const line of renewed){const wired=voiceLines.find(x=>x.id===line.id);assert.equal(wired.text,line.text,line.id);assert.equal('public'+wired.src,line.file,line.id);assert.equal(createHash('sha256').update(readFileSync(new URL('../'+line.file,import.meta.url))).digest('hex'),line.sha256,line.id);}
  const isRenewed=id=>renewed.some(line=>line.id===id);
  assert.equal(voiceLines.length,new Set(voiceLines.map(line=>line.id)).size);

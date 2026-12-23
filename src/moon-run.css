@@ -17,7 +17,6 @@ dialog.classroom-dialog.moon-run-dialog { width: 100vw; height: 100dvh; max-widt
 .moon-run-record figure { margin: 0; padding: 10px 6px 8px; border-radius: 14px; background: #0b1d2d; border: 1px solid #456577; }
 .moon-run-record svg { display: block; width: min(104px, 100%); height: auto; margin: 0 auto; }
 .moon-run-record figcaption { margin-top: 6px; color: #cfe3e2; font-size: var(--classroom-small); font-weight: 700; }
-.moon-run .model-note { color: #a9c6c9; font-size: var(--classroom-small) !important; }
 .moon-run-reference { width: min(100%, 700px); }
 .moon-run-reference summary { min-height: 44px; padding: 8px; cursor: pointer; font-size: var(--classroom-button); }
 .moon-run-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -66,7 +65,6 @@ body.reduce-motion :is(.moon-run-moon, .moon-run-door).is-wrong svg { animation:
 .moon-run :is(.moon-run-pad button, .moon-run-jump, .moon-run-door):focus-visible { outline: 3px solid #8fd5d2; outline-offset: 3px; }
 .moon-run-switch { position: absolute; right: 22px; bottom: calc(26px + clamp(92px, 9vw, 120px) + 16px); min-height: 52px; }
 .moon-run-switch[hidden] { display: none; }
-.moon-run-note { position: absolute; left: 50%; bottom: 6px; translate: -50% 0; margin: 0; padding: 2px 12px; border-radius: 999px; background: #0b1d2dcc; color: #cfe3e2; font-size: var(--classroom-small) !important; line-height: 1.5 !important; white-space: nowrap; pointer-events: none; }
 
 /* Card way: the same doors without walking. */
 .moon-run-cards { position: absolute; inset: 150px 16px 40px; display: grid; align-content: center; justify-items: center; gap: 18px; }
@@ -77,7 +75,6 @@ body.reduce-motion :is(.moon-run-moon, .moon-run-door).is-wrong svg { animation:
 
 @media (max-width: 899px), (max-height: 560px) {
   .moon-run-tip { top: 78px; }
-  .moon-run-note { display: none; }
   .moon-run-record { gap: 6px; }
   .moon-run-cards { inset: 128px 10px 12px; }
 }

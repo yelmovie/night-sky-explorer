@@ -12,7 +12,7 @@ import './concept-art.css';
 import { chapters, planets, solarOrder, bodies, patternRegions, referenceLines } from './data.js';
 import { freshState, clone, load, save, canAccess, firstReady, stageOpen, completedCount, completeStage, coreReady, track } from './state.js';
 import { esc, icon, moonSVG, observedMoonSVG, starChart, projectedStars, polarisNeighbors } from './drawing.js';
-import { button, range, celestialImage, planetImage, token, recordBadge } from './ui.js';
+import { button, nextLabel, range, celestialImage, planetImage, token, recordBadge } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { learningUI } from './learning-ui.js';
 import { moonRecordStrip } from './observation-records.js';
@@ -111,8 +111,8 @@ function recordMarkup(number, data) {
   // 인증서 뒤 「달 다시 관측」으로 더 살펴본 날: 처음 완성한 기록(위 띠)은 그대로 두고 아래에 따로 보여 준다.
   const extra = number === 2 ? ['captures', 'cloudy'].map(key => state.drafts.phases[key].filter(day => !(data[key] || []).includes(day))) : [[], []];
   const again = extra.flat().length ? `<p><b>다시 관측한 날</b></p>${moonRecordStrip(...extra)}` : '';
-  if (number === 2) return `${compare ? `<p><b>+1 두 날 비교 · 학습 모형</b> · ${[...compare.days].sort((first, second) => first - second).join('일째와 ')}일째 · ${esc(compare.note)}</p>` : ''}${moonRecordStrip(data.captures, data.cloudy)}${again}${data.predictions ? [14, 24].map(day => `<p><b>${day}일째 예상 비교</b> · ${esc(data.predictions[day].reflection)}</p>`).join('') : `<p>${esc(data.reflection)}</p>`}`;
-  if (number === 3) return `<p>${Object.keys(data.records).map(id => planets.find(planet => planet.id === id)?.name).join(' · ')} 조사</p><div class="record-planet-strip" aria-label="태양에서 가까운 순서">${solarOrder.map(id => `<span>${token(id)}</span>`).join('')}</div><p>그림의 크기와 간격은 실제 비율과 달라요.</p>`;
+  if (number === 2) return `${compare ? `<p><b>+1 두 날 비교</b> · ${[...compare.days].sort((first, second) => first - second).join('일째와 ')}일째 · ${esc(compare.note)}</p>` : ''}${moonRecordStrip(data.captures, data.cloudy)}${again}${data.predictions ? [14, 24].map(day => `<p><b>${day}일째 예상 비교</b> · ${esc(data.predictions[day].reflection)}</p>`).join('') : `<p>${esc(data.reflection)}</p>`}`;
+  if (number === 3) return `<p>${Object.keys(data.records).map(id => planets.find(planet => planet.id === id)?.name).join(' · ')} 조사</p><div class="record-planet-strip" aria-label="태양에서 가까운 순서">${solarOrder.map(id => `<span>${token(id)}</span>`).join('')}</div>`;
   if (number === 4) return `<p>${bodies.filter(body => data.answers[body.id]?.kind === body.kind && data.answers[body.id]?.reason === body.evidence).length}개 천체의 이름표와 근거(빛이 어디서 오는지)를 연결했어요.</p><div class="record-light-pair"><figure>${celestialImage('sun','태양 모형')}<figcaption>태양 · 별</figcaption></figure><figure>${planetImage('venus','금성 모형')}<figcaption>금성 · 행성</figcaption></figure></div><p>별은 스스로 빛나요. 달과 행성은 태양빛을 반사해요.</p>${data.lightTrial?.prediction ? `<p><b>가림판 실험</b> · 내 예상: ${data.lightTrial.prediction==='darker'?'어두워짐':'그대로 밝음'}<br>가림: ${data.lightTrial.observations.includes('covered')?'반사광이 사라짐':'미관측'} · 치움: ${data.lightTrial.observations.includes('uncovered')?'반사광이 돌아옴':'미관측'}</p>` : ''}`;
   if (!data.cases) return `<p>${esc(data.reflection)}</p>`;
   return Object.entries(patternRegions).map(([id, region]) => `<div class="pattern-report">${starChart({ lines: data.cases[id].lines, region: id, interactive: false })}<p>${esc(data.cases[id].reflection)}</p></div>`).join('');
@@ -195,16 +195,16 @@ function resultsView() {
 function refresh() {
   const next = stageNext(state, learningUI), nextButton = $('#stage-next');
   if (nextButton && next) {
-    nextButton.textContent = next.label;
+    nextButton.innerHTML = nextLabel(next);
     nextButton.dataset.action = next.action;
-    nextButton.disabled = next.disabled;
-    const reason = $('#stage-next-reason');
-    if (reason) { reason.textContent = next.reason || ''; reason.hidden = !next.reason; }
+    nextButton.setAttribute('aria-disabled', next.disabled);
   }
   if ($('#completion-hint')) $('#completion-hint').textContent = nextTask(state);
   if ($('#companion-task')) $('#companion-task').textContent = nextTask(state);
 }
-function bindActions(root) { root.querySelectorAll('[data-action]').forEach(element => on(element, 'click', () => action(element.dataset.action))); }
+// 잠긴 「다음」도 눌러 볼 수 있다: 넘어가지 않고, 무엇을 하면 열리는지 알려 준다(12-24).
+function tellLock() { sound.start(); sound.play('click'); notify(stageNext(state, learningUI).reason); }
+function bindActions(root) { root.querySelectorAll('[data-action]').forEach(element => on(element, 'click', () => element.getAttribute('aria-disabled') === 'true' ? tellLock() : action(element.dataset.action))); }
 function closeModal(returnToParent = true) {
   const element = $('#dialog');
   if (!element?.open) return;
@@ -287,7 +287,7 @@ function showHint() {
 const guessRecap = number => { const guess = stageGuesses[number], index = state.guesses[number]; return guess && index !== undefined ? `<dl class="guess-recap"><dt>내 예상</dt><dd>${guess.options[index]}</dd><dt>관찰해 보니</dt><dd>${guess.found}</dd></dl>` : ''; };
 function reward(number) {
   const chapter = chapters[number - 1];
-  dialog(`${evidenceTag(number)} 확보!`, `${npcConversation('fox', chapter.npc, { pose: number === 5 ? 'cheer' : 'point', emotion: number === 5 ? 'happy' : 'encouraging', lineId: 'reward-' + number })}${guessRecap(number)}<details class="dialogue-extra"><summary>${chapter.record} · 연구소의 변화</summary><div class="world-change">${recordBadge(number, 52)}<p>${chapter.worldChange}</p></div></details>`, null, `${button('개념영상 보기', 'reward-video-' + number)}${button('탐구 지도로', 'continue-stage-' + number, 'primary')}`);
+  dialog(`${evidenceTag(number)} 완성!`, `${npcConversation('fox', chapter.npc, { pose: number === 5 ? 'cheer' : 'point', emotion: number === 5 ? 'happy' : 'encouraging', lineId: 'reward-' + number })}${guessRecap(number)}<details class="dialogue-extra"><summary>${chapter.record} · 연구소의 변화</summary><div class="world-change">${recordBadge(number, 52)}<p>${chapter.worldChange}</p></div></details>`, null, `${button('개념영상 보기', 'reward-video-' + number)}${button('탐구 지도로', 'continue-stage-' + number, 'primary')}`);
   on($('#dialog .dialogue-extra'), 'toggle', event => { if (event.target.open) narration.play('change-' + number); });
 }
 function showIntro(step = 0, replay = false) {

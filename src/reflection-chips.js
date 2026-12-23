@@ -46,9 +46,9 @@ export function phaseChangeChoices() {
     key: 'change',
     title: '여섯 날 동안 밝은 부분은?',
     options: [
-      { id: 'grow', text: '밝은 부분이 계속 커지기만 했어요.', ok: false, hint: '마지막에 담은 21일째와 25일째 달을 다시 봐. 계속 커졌을까?' },
+      { id: 'grow', text: '밝은 부분이 계속 커지기만 했어요.', ok: false, hint: '달 그림을 끝까지 차례로 봐. 마지막까지 계속 커졌을까?' },
       { id: 'wax-wane', text: '밝은 부분이 커졌다가 작아졌어요.', ok: true },
-      { id: 'same', text: '밝은 부분이 날마다 같았어요.', ok: false, hint: '3일째와 17일째 달을 나란히 봐. 밝은 부분이 같을까?' },
+      { id: 'same', text: '밝은 부분이 날마다 같았어요.', ok: false, hint: '달 그림을 처음부터 차례로 봐. 밝은 부분이 모두 같을까?' },
     ],
   }];
 }

@@ -6,7 +6,6 @@ import { pathDays, pathSections, pathGates, judgeDoor, finishPath, pathHelpAfter
 
 // Screen layer of the bonus "달빛 길 따라가기": start card, HUD, buttons, the card fallback and the reward.
 // Both ways of playing (running in 3D, or choosing a moon card) ask judgeDoor() and share one progress count.
-const NOTE = '우리나라에서 본 모양을 단순하게 나타냈어요 · 학습용 날짜';
 const idle = { x: 0, y: 0, jump: false };
 const typing = target => !!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
 
@@ -60,7 +59,7 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       <img class="moon-run-art" src="/assets/generated/run-stage/start-card.webp" alt="" width="1280" height="720" decoding="async" draggable="false">
       <p class="bonus-lead">표지판의 날짜와 같은 달이 걸린 문으로 가요.</p>
       <div class="moon-run-actions">${reduced ? start('달 카드로 문 고르기', 'cards', 'primary') + start('3D 길로 달리기', 'run', 'secondary') : start('달빛 길 출발', 'run', 'primary') + start('달 카드로 문 고르기', 'cards', 'secondary')}</div>
-      <details class="moon-run-reference"><summary>내가 관측한 달</summary><div class="moon-run-record">${moons()}</div><p class="model-note">${NOTE}</p></details>
+      <details class="moon-run-reference"><summary>내가 관측한 달</summary><div class="moon-run-record">${moons()}</div></details>
     </section>
     <section class="moon-run-game">
       <div class="moon-run-stage" tabindex="-1" aria-label="달빛 길 3D 화면. 방향키와 스페이스로 루미를 움직여요."><div class="moon-run-labels" aria-hidden="true"></div><p class="moon-run-loading">달빛 길을 준비하고 있어요…</p></div>
@@ -74,15 +73,13 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       <div class="moon-run-pad" role="group" aria-label="루미 움직이기">${arrows.map(([direction, label, glyph]) => `<button type="button" data-run-dir="${direction}" aria-label="${label}">${glyph}</button>`).join('')}</div>
       <button type="button" class="moon-run-jump" data-run="jump" aria-label="점프">점프</button>
       <button type="button" class="btn secondary moon-run-switch" hidden>걷지 않고 문 고르기</button>
-      <p class="moon-run-note">${NOTE}</p>
     </section>
     <section class="moon-run-done">
       <h3 tabindex="-1">관측소에 도착했어요!</h3>
       <div class="moon-run-record">${moons()}</div>
       <p>여섯 날의 달을 순서대로 지나왔어요. 밝은 부분은 오른쪽부터 차올랐다가, 왼쪽이 남으며 줄어들었어요.</p>
       <p class="moon-run-reward">${icon('spark', 20)} <span></span></p>
-      <p class="model-note">${NOTE}</p>
-      <div class="moon-run-actions"><button type="button" class="btn secondary" data-run-again>처음부터 다시 하기</button>${button('닫기', 'close-modal', 'primary')}</div>
+      <div class="moon-run-actions"><button type="button" class="btn secondary" data-run-again>처음부터 다시 하기</button>${button(state.scene === 's2b' ? '기록 완성하러 가기' : '닫기', 'close-modal', 'primary')}</div>
     </section>
   </div>`;
   dialog(quest.title, body, element => {

@@ -116,7 +116,7 @@
   filter: drop-shadow(0 3px 5px #050b1acc);
   pointer-events: none;
 }
-/* 지도의 금빛 선과 메달은 진행 표시다. 실제 밤하늘 별자리(5장 관측)와 헷갈리지 않게 달 띠 바로 아래에 한 줄로 밝힌다. */
+/* 지도의 금빛 선과 메달은 진행 표시다. 무슨 선인지 달 띠 바로 아래에 한 줄로 알린다(「실제가 아니다」 안내는 설정에만 둔다, 12-24). */
 #world .sky-note {
   position: absolute; z-index: 21; top: calc(max(8px, env(safe-area-inset-top)) + 62px); left: 50%; translate: -50% 0;
   margin: 0; padding: 2px 12px; border-radius: 999px; background: #0a1730cc; color: #ffe9b0;

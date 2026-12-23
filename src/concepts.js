@@ -1,5 +1,3 @@
-import { lunarModelVoice } from './lunar-model.js';
-import { mountNarrationControl } from './narration.js';
 import {bindConceptFocus} from './concept-focus.js';
 import { mediaLevel, setMediaLevel } from './media-gain.js';
 // 영상 원본: films/ (HyperFrames). 자막 시각 = 영상 장면 경계(films/kit/kit.mjs CUES), tests/concept-films.test.js가 일치를 확인한다.
@@ -20,8 +18,8 @@ export const concepts = {
     [0, '태양 둘레에는 어떤 천체들이 있을까요?'],
     [3.6, '표면, 줄무늬, 고리처럼 행성마다 특징이 달라요.'],
     [8, '태양에서 가까운 순서로 여덟 행성이 있어요. 지구도 행성이에요.'],
-    [12.2, '태양과 그 둘레를 도는 행성 등을 태양계라고 해요. 크기와 거리는 모형이에요.'],
-  ], steps: ['질문', '행성의 특징', '가까운 순서', '태양계'], terms: ['태양', '행성', '태양계', '줄무늬', '고리', '모형'] },
+    [12.2, '태양과 그 둘레를 도는 행성 등을 태양계라고 해요.'],
+  ], steps: ['질문', '행성의 특징', '가까운 순서', '태양계'], terms: ['태양', '행성', '태양계', '줄무늬', '고리'] },
   4: { title: '빛은 어디에서 올까?', seconds: 16, cues: [
     [0, '밤하늘에서 밝게 보이면 모두 별일까요?'],
     [3.6, '태양빛을 가리면 행성은 어둡고, 별은 그대로 빛나요.'],
@@ -39,10 +37,8 @@ export const concepts = {
 export function mountConcept(host, number, { reduced = false, sound, onClose, audible = false, volume = 1, narration = null } = {}) {
   const clip = concepts[number];
   const base = `/assets/concepts/stage-${number}`;
-  host.innerHTML = `${number === 2 ? `<aside class="phase-model-scope"><p>${lunarModelVoice.text}</p><span data-phase-model-voice></span></aside>` : ''}<div class="concept-picture"><video playsinline controls preload="metadata" poster="${base}.webp" aria-label="${clip.title} · 개념영상 ${clip.seconds}초"><source src="${base}.webm" type="video/webm"><source src="${base}.mp4" type="video/mp4"></video><img class="concept-end" src="${base}.webp" alt="${clip.title} 정리 장면" hidden></div><p class="concept-caption" role="status" aria-live="polite"></p><div class="concept-dots" aria-hidden="true">${clip.cues.map(() => '<i></i>').join('')}</div><ol class="concept-fallback" hidden>${clip.cues.map(([, text]) => `<li>${text}</li>`).join('')}</ol><button class="btn primary concept-play">${reduced ? '영상 재생' : '다시 보기'}</button>`;
+  host.innerHTML = `<div class="concept-picture"><video playsinline controls preload="metadata" poster="${base}.webp" aria-label="${clip.title} · 개념영상 ${clip.seconds}초"><source src="${base}.webm" type="video/webm"><source src="${base}.mp4" type="video/mp4"></video><img class="concept-end" src="${base}.webp" alt="${clip.title} 정리 장면" hidden></div><p class="concept-caption" role="status" aria-live="polite"></p><div class="concept-dots" aria-hidden="true">${clip.cues.map(() => '<i></i>').join('')}</div><ol class="concept-fallback" hidden>${clip.cues.map(([, text]) => `<li>${text}</li>`).join('')}</ol><button class="btn primary concept-play">${reduced ? '영상 재생' : '다시 보기'}</button>`;
   const video = host.querySelector('video');
-  const scopeVoiceCleanup=number===2&&narration?mountNarrationControl(host.querySelector('[data-phase-model-voice]'),lunarModelVoice.id,narration,{autoplay:false,compact:true}):()=>{};
-  host.querySelector('[data-phase-model-voice]')?.addEventListener('click',()=>video.pause(),{capture:true});
   // 효과음 설정이 켜져 있을 때만 영상 효과음을 낸다(Kenney 효과음뿐, 음악·대사 없음). 크기는 효과음 크기 설정을 따른다.
   video.muted = !audible;
   setMediaLevel(video, volume); // iPad에서도 크기가 먹도록 GainNode를 거친다(media-gain.js)
@@ -153,7 +149,7 @@ export function mountConcept(host, number, { reduced = false, sound, onClose, au
   caption();
   releaseFocus=bindConceptFocus(host,video,{steps:clip.cues.map(([at],i)=>({at,term:clip.steps[i]})),terms:clip.terms,caption:host.querySelector('.concept-caption'),anchor:host.querySelector('.concept-picture'),controls:false,reduced});
   return () => {
-    scopeVoiceCleanup();if(narration?.state.id===lunarModelVoice.id)narration.stop();releaseFocus();closed = true;clearInterval(duckFade);unsubscribeVoice();if (voiceBusy()) narration.stop();
+    releaseFocus();closed = true;clearInterval(duckFade);unsubscribeVoice();if (voiceBusy()) narration.stop();
     clearTimeout(timer);clearTimeout(holdTimer);clearTimeout(awakeTimer);
     for (const type of ['pointermove', 'pointerdown', 'focusin']) host.removeEventListener(type, wake);
     document.removeEventListener('visibilitychange', visibility);
