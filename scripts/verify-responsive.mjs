@@ -29,7 +29,7 @@ const allowed = process.env.QA_SCENES?.split(',');
 const cases = [];
 for (const scene of scenes) {
   for (const draft of ['empty', 'filled']) {
-    for (const round of ['s2a', 's3a'].includes(scene) ? [0] : [0, 1])
+    for (const round of ['s2a', 's3a', 's4a', 's4b'].includes(scene) ? [0] : [0, 1])
       cases.push({ scene, draft, round });
   }
 }
@@ -76,7 +76,7 @@ function fixture(item) {
     state.intro = false;
   }
   Object.assign(state.settings, { muted: true, bgm: false, reducedMotion: true, adminUnlock: false });
-  state.core.reportSeen = true;
+  state.core.reportSeen = item.variant !== 'report'; // 다섯 장을 마치고 처음 들어가면 보고서 창이 저절로 열린다.
   if (item.variant === 'connected') state.core.connections = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, state.core.angle = 180;
   if (item.scene === 'results') Object.assign(state.core, { connections: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, angle: 180, restored: true });
   return state;
@@ -123,10 +123,11 @@ function inspectLayout() {
     const modal = document.querySelector('dialog:modal');
     if (modal && !modal.contains(element)) return false;
     if (element.closest('[hidden],[aria-hidden="true"],.sr-only')) return false;
-    const closedDetails = element.closest('details:not([open])');
-    if (closedDetails && !closedDetails.querySelector(':scope > summary')?.contains(element)) return false;
+    if (!element.checkVisibility()) return false; // 접힌 항목 안의 글은 몇 겹으로 접혀 있어도 뺀다.
     const style = getComputedStyle(element), r = element.getBoundingClientRect();
     if (style.display === 'none' || style.visibility === 'hidden' || +style.opacity === 0 || r.width < .5 || r.height < .5) return false;
+    // 그림만 보이는 단추의 이름처럼 1px로 접어 둔 글은 .sr-only와 같은 읽어 주기용이다.
+    if (r.width <= 1 && r.height <= 1) return false;
     for (let p = element.parentElement; p; p = p.parentElement) {
       const ps = getComputedStyle(p);
       if (ps.display === 'none' || ps.visibility === 'hidden' || +ps.opacity === 0) return false;
@@ -202,6 +203,21 @@ function inspectLayout() {
     const centerHit = hits[0] && (element === hits[0] || element.contains(hits[0]));
     if (!valid || primaryControl && !centerHit) issue('covered-control', element, `covered by ${hits[0]?.id || hits[0]?.className || hits[0]?.tagName}`);
   }
+  // 별빛 그림은 둘레가 투명해서 그림 상자만 이름 위로 넘어온다. 실제로 보이는 부분이 글자와 겹치는지 본다.
+  const inks = new Map();
+  const inkRect = icon => {
+    const box = icon.getBoundingClientRect();
+    if (icon.tagName !== 'IMG' || !icon.naturalWidth) return box;
+    if (!inks.has(icon.src)) {
+      const n = 64, context = Object.assign(document.createElement('canvas'), { width: n, height: n }).getContext('2d');
+      context.drawImage(icon, 0, 0, n, n);
+      const { data } = context.getImageData(0, 0, n, n), xs = [], ys = [];
+      for (let i = 0; i < n * n; i++) if (data[i * 4 + 3] > 40) xs.push(i % n), ys.push(Math.floor(i / n));
+      inks.set(icon.src, [Math.min(...xs) / n, Math.min(...ys) / n, (Math.max(...xs) + 1) / n, (Math.max(...ys) + 1) / n]);
+    }
+    const [left, top, right, bottom] = inks.get(icon.src);
+    return { left: box.left + left * box.width, top: box.top + top * box.height, right: box.left + right * box.width, bottom: box.top + bottom * box.height };
+  };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode, element = node.parentElement;
@@ -222,7 +238,7 @@ function inspectLayout() {
       if (!button || button.closest('.prediction-board.is-overlay')) continue;
       for (const icon of button.querySelectorAll(':scope > svg,:scope > img,:scope > i')) {
         if (icon.contains(element)) continue;
-        const ir = icon.getBoundingClientRect();
+        const ir = inkRect(icon);
         const w = Math.min(r.right, ir.right) - Math.max(r.left, ir.left), h = Math.min(r.bottom, ir.bottom) - Math.max(r.top, ir.top);
         if (w > 3 && h > 3) issue('icon-text-overlap', button, node.textContent.trim().slice(0, 65));
       }
@@ -241,16 +257,15 @@ const browser = await chromium.launch({
 });
 const report = { base, sizes, limitations: ['Automated Chromium layout checks; physical tablet/Safari are not measured.', 'Canvas/SVG internal label collisions require visual screenshot review.', 'Controls offscreen in working scroll containers are reachable and are allowed.', 'Map-world pins outside the camera are reachable through map panning and are excluded from reachability errors.'], results: [], pageErrors: [] };
 try {
-  const context = await browser.newContext({ reducedMotion: 'reduce', hasTouch: true });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  page.setDefaultNavigationTimeout(60000);
-  let current = '';
-  page.on('pageerror', error => report.pageErrors.push({ case: current, message: error.message }));
-  page.on('response', response => { if (response.status() >= 400) report.pageErrors.push({ case: current, message: `${response.status()} ${response.url()}` }); });
-  await page.goto(base);
-  for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height });
+  const sweep = async ([width, height]) => {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', hasTouch: true });
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.setDefaultNavigationTimeout(60000);
+    let current = '';
+    page.on('pageerror', error => report.pageErrors.push({ case: current, message: error.message }));
+    page.on('response', response => { if (response.status() >= 400) report.pageErrors.push({ case: current, message: `${response.status()} ${response.url()}` }); });
+    await page.goto(base);
     for (const item of selected) {
       const name = `${item.scene}-${item.draft}-round${item.round}${item.variant ? '-' + item.variant : ''}`;
       current = `${name}-${width}x${height}`;
@@ -264,10 +279,7 @@ try {
           if (await tab.count()) {
             if (item.round) await tab.click();
             if (await tab.getAttribute('aria-pressed') !== 'true') throw Error('Requested activity round did not become active.');
-          } else if (item.round) {
-            // s4a shows all eight bodies on one board; s4b reaches the second group through its body tabs.
-            else if (item.scene !== 's4a') throw Error('Requested round has no matching activity tab.');
-          }
+          } else if (item.round) throw Error('Requested round has no matching activity tab.');
           if (item.scene === 's4a' && item.draft === 'filled') await page.locator('.lab-body').first().click();
           if (item.variant === 'overlay') await page.locator('[data-learning="overlay-phase"]').click();
           if (item.variant === 'three') { if (!await page.locator('#planet-viewer').count()) await page.locator('[data-learning="toggle-three"]').click(); await page.locator('#planet-viewer canvas').waitFor(); }
@@ -285,7 +297,8 @@ try {
           if (item.variant === 'teacher') await page.getByText('교사용 가이드', { exact: true }).click();
           if (item.variant === 'reset') await click('reset');
           if (item.variant === 'intro') await click('new-start');
-          if (['kit', 'report', 'hint', 'bonus-cloudy', 'bonus-planet'].includes(item.variant)) await click(item.variant);
+          if (['kit', 'hint', 'bonus-cloudy', 'bonus-planet'].includes(item.variant)) await click(item.variant);
+          if (item.variant === 'report') await page.locator('dialog[open] .final-report').waitFor();
           if (item.variant === 'repair') await page.locator('.map-repair > summary').click();
           if (item.variant === 'repair-complete') {
             await page.locator('.map-repair > summary').click();
@@ -316,12 +329,15 @@ try {
     }
     await writeFile(join(output, 'report.partial.json'), JSON.stringify({ ...report, summary: reportSummary(report) }, null, 2));
     console.log(`Responsive sweep ${width}x${height}: ${selected.length} scenarios checked`);
-  }
-  await context.close();
+    await context.close();
+  };
+  // 크기마다 창을 따로 열고 네 크기씩 함께 잰다.
+  const queue = [...sizes];
+  await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await sweep(queue.shift()); }));
 } finally {
-  await browser.close();
   report.summary = reportSummary(report);
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ ...report.summary, report: join(output, 'report.json') }));
 }
-if (report.summary.issues || report.summary.pageErrors) process.exitCode = 1;
+// 크롬이 닫히기를 기다리지 않는다. 크롬이 켜고 20초쯤 뒤에 띄우는 업데이트 프로그램이 출력 통로를 쥐고 있으면 browser.close()가 몇 분씩 안 끝난다(2026-12-24). 크롬은 나갈 때 Playwright가 끈다.
+process.exit(report.summary.issues || report.summary.pageErrors ? 1 : 0);

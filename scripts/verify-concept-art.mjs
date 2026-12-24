@@ -1,9 +1,9 @@
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { freshState, completeStage, SAVE_KEY } from '../src/state.js';
-import { planets, bodies, solarOrder, patternRegions } from '../src/data.js';
+import { SAVE_KEY } from '../src/state.js';
 import { conceptArt } from '../src/concept-assets.js';
+import { completedState } from './shot-fixture.mjs';
 
 // These fixtures inspect art and controls. They are not evidence of a real playthrough.
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
@@ -36,25 +36,9 @@ page.on('requestfailed', request => {
 });
 
 function fixture(scene) {
-  const state = freshState();
-  state.started = true; state.settings.adminUnlock = true; state.settings.muted = true; state.settings.reducedMotion = true;
-  state.scene = scene; state.resume = scene;
-  Object.assign(state.drafts.moon, { x: 0, y: 0, zoom: 1.5, focus: 72 });
-  state.drafts.moon.photos = [1.5, 2].map(zoom => ({ x: 0, y: 0, zoom, focus: 72 }));
-  state.drafts.moon.comparisons = [0, 1].map(index => ({ spots: [{ x: 25 + index * 10, y: 25 }, { x: 65, y: 60 + index * 10 }], observation: '밝은 곳과 어두운 곳의 무늬를 비교했어요.' }));
-  state.drafts.phases.captures = [3, 7, 10, 17, 21, 25];
-  for (const day of [14, 24]) state.drafts.phases.predictions[day] = { amount: 65, side: 'right', original: { amount: 40, side: 'right' }, revealed: true, overlay: true, reflection: '처음 예상과 관측의 밝은 부분을 비교했어요.' };
-  state.drafts.planets.records = Object.fromEntries(planets.map(planet => [planet.id, { feature: planet.feature, candidate: planet.id }]));
-  state.drafts.planets.order = [...solarOrder];
-  state.drafts.planets.groups = Object.fromEntries(planets.map(planet => [planet.id, planet.group]));
-  state.drafts.classification.viewed = bodies.map(body => body.id);
-  state.drafts.classification.answers = Object.fromEntries(bodies.map(body => [body.id, { kind: body.kind, reason: body.evidence }]));
-  state.drafts.pattern.observed = Object.values(patternRegions).flatMap(region => region.stars);
-  for (const [id, region] of Object.entries(patternRegions)) {
-    const lines = [[region.stars[0], region.stars[1]], [region.stars[1], region.stars[2]]];
-    state.drafts.pattern.cases[id] = { lines, original: structuredClone(lines), compared: true, showReference: true, reflection: '같은 별을 다른 선으로 이어도 별의 위치는 같아요.' };
-  }
-  for (let number = 1; number <= 5; number++) assert.ok(completeStage(state, number));
+  const state = completedState(5);
+  Object.assign(state, { scene, resume: scene });
+  Object.assign(state.settings, { adminUnlock: true, muted: true, reducedMotion: true });
   state.core = { connections: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, angle: 180, restored: scene === 'results' };
   return state;
 }
@@ -154,7 +138,7 @@ try {
     for (const scene of scenes) {
       await openScene(scene);
       if (scene === 's4a') await page.locator('[data-learning="body-sun"]').click();
-      if (scene === 's5a') assert.match(await page.locator('.flow-progress').textContent(), /관찰 12개 · 목표 6개/);
+      if (scene === 's5a') assert.match(await page.locator('.chart-legend').textContent(), /살펴본 별 12개/);
       await verifyImages(scene); await layout(scene); await shot(scene);
       if (scene === 's4a') {
         await lightState('open');
@@ -164,10 +148,12 @@ try {
       if (scene === 's5a' || scene === 's5b') {
         const nodes = await page.locator('[data-star]').evaluateAll(elements => elements.map(element => {
           const hit = element.querySelector('circle'), image = element.querySelector('use, image');
-          return { id: element.dataset.star, hitRadius: +hit?.getAttribute('r'), dx: image ? +image.getAttribute('x') + +image.getAttribute('width') / 2 - +hit.getAttribute('cx') : null, dy: image ? +image.getAttribute('y') + +image.getAttribute('height') / 2 - +hit.getAttribute('cy') : null };
+          return { id: element.dataset.star, x: +hit?.getAttribute('cx'), y: +hit?.getAttribute('cy'), hitRadius: +hit?.getAttribute('r'), dx: image ? +image.getAttribute('x') + +image.getAttribute('width') / 2 - +hit.getAttribute('cx') : null, dy: image ? +image.getAttribute('y') + +image.getAttribute('height') / 2 - +hit.getAttribute('cy') : null };
         }));
         assert.ok(nodes.length > 0);
-        for (const node of nodes) { assert.ok(node.hitRadius >= 10, node.id + ' hit area'); assert.ok(node.dx !== null && Math.abs(node.dx) < .01 && Math.abs(node.dy) < .01, node.id + ' art center matches catalog center'); }
+        // 누르는 원은 이웃 별의 원과 겹치지 않는 만큼만 크다(2026-12-22, src/learning.js starResize).
+        for (const [index, node] of nodes.entries()) for (const other of nodes.slice(index + 1)) assert.ok(Math.hypot(other.x - node.x, other.y - node.y) >= node.hitRadius + other.hitRadius - .01, `${node.id}·${other.id} hit areas overlap`);
+        for (const node of nodes) { assert.ok(node.hitRadius > 0, node.id + ' hit area'); assert.ok(node.dx !== null && Math.abs(node.dx) < .01 && Math.abs(node.dy) < .01, node.id + ' art center matches catalog center'); }
       }
       if (scene === 's5a') {
         // Overlapping enlarged targets must still select the intended star by pointer position.
@@ -181,8 +167,9 @@ try {
     }
   }
 
-  // The same lunar texture must stay upright while only the lit mask changes sides.
+  // The same lunar texture must stay upright while only the lit mask changes sides. 2b는 실측 달 표면 그림을 쓴다(src/drawing.js lunarNearSide).
   await page.setViewportSize({ width: 1280, height: 800 }); await openScene('s2b');
+  await page.locator('.prediction-disclosure > summary').click(); // 비교까지 마친 기록에서는 조절 막대가 접혀 있다.
   for (const side of ['right', 'left']) {
     await page.locator(`[data-learning="side-${side}"]`).click();
     for (const amount of [0, 25, 50, 75, 100]) {
@@ -192,7 +179,7 @@ try {
         return { href: image.href.baseVal, transforms };
       }));
       assert.ok(texture.length > 0);
-      for (const image of texture) { assert.ok(image.href.endsWith(conceptArt.moon.src)); assert.ok(image.transforms.every(value => !/scale\(\s*-/.test(value)), 'phase switch must not mirror lunar markings'); }
+      for (const image of texture) { assert.ok(image.href.endsWith('/lunar-observation/near-side.webp'), image.href); assert.ok(image.transforms.every(value => !/scale\(\s*-/.test(value)), 'phase switch must not mirror lunar markings'); }
       phases.push({ side, amount, textureCount: texture.length });
       await shot(`moon-${side}-${amount}`, page.locator('#prediction-moon'));
     }
@@ -205,4 +192,6 @@ try {
   await writeFile(new URL('failure.json', output), JSON.stringify({ error: String(error), layouts, phases, lights, errors }, null, 2));
   await page.screenshot({ path: fileURLToPath(new URL('failure.png', output)), timeout: 10000 }).catch(() => {});
   throw error;
-} finally { await browser.close(); }
+}
+// 크롬이 닫히기를 기다리지 않는다. 크롬이 켜고 20초쯤 뒤에 띄우는 업데이트 프로그램이 출력 통로를 쥐고 있으면 browser.close()가 몇 분씩 안 끝난다(2026-12-24). 크롬은 나갈 때 Playwright가 끈다.
+process.exit();
