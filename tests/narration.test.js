@@ -89,3 +89,10 @@ test('안내 음성은 재생 중인 악당 대사를 끊지 않고 끝난 뒤�
  await f.player.play(villain.id);const late=f.player.play('intro-lumi');f.player.stop();assert.equal(await late,false);
  f.player.dispose();
 });
+test('4b 되묻기: 앞 목소리를 먼저 거두고, 다시 그리면서 튼 목소리는 건드리지 않는다',()=>{
+ const learning=readFileSync(new URL('../src/learning.js',import.meta.url),'utf8');
+ const branch=learning.split('\n').find(line=>line.includes("if(a.startsWith('binreason-'))"));
+ assert.match(branch,/\)\{ctx\.onFeedback\?\.\(\);/,'효과음·판정보다 먼저 거둔다');
+ assert.doesNotMatch(learning,/redraw\(\);ctx\.onFeedback/,'다시 그린 뒤에 부르면 방금 튼 목소리가 꺼진다');
+ assert.equal(voiceForText(branch)?.id,'retry-light','되묻는 글에 이어진 녹음이 있다');
+});
