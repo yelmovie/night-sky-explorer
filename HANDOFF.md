@@ -21,7 +21,7 @@
   - `verify-narration`: 12-05부터 배경음은 GainNode로 보통의 0.8배까지만 줄이는데 `volume`이 1/4인지 쟀다. 이제 GainNode 값을 읽는다. 대사는 28줄이고, 서로 이어지지 않는 8묶음을 동시에 듣는다. 실패하면 묶음과 대사 이름이 나온다.
   - `verify-concept-art`: 따로 적어 둔 옛 기록에 4장 가림판 실험이 없었다. 공용 `completedState`를 쓰고, 5a 글·별 누르는 원·2b 접힌 「모형 조절」·실측 달 표면을 지금 화면에 맞췄다.
   - `verify-map-idle`: 그래픽 카드 없이 그리는 확인용 브라우저는 처음 움직일 때 0.7~1초 멈추는데 딱 0.7초만 쟀다(그래픽 카드를 켜면 0.15초라 앱 문제가 아니다). 첫 걸음이 그려진 때부터 센다.
-  - 네 개 모두 `browser.close()`를 기다리지 않고 나간다. 크롬을 켜고 20초쯤 뒤에 뜨는 GoogleUpdater가 출력 통로를 물려받아 4분 넘게 쥐고 있으면 다 재고도 꺼지지 않는다. 다른 스크립트 10개(`shot-scenes`, `verify-classroom`·`delivery-regressions`·`education`·`map-sky`·`moon-path`·`playthrough`·`quest`·`record-safety`·`stage-fit`)는 아직 기다리므로 끝에서 몇 분 멈춘 것처럼 보일 수 있다.
+  - 네 개 모두 `browser.close()`를 기다리지 않고 나간다. 크롬을 켜고 20초쯤 뒤에 뜨는 GoogleUpdater가 출력 통로를 물려받아 4분 넘게 쥐고 있으면 다 재고도 꺼지지 않는다. 다른 스크립트 12개(`shot-scenes`, `qa-theme-effects`·`qa-welcome-voice`, `verify-classroom`·`delivery-regressions`·`education`·`map-sky`·`moon-path`·`playthrough`·`quest`·`record-safety`·`stage-fit`)는 아직 기다리므로 끝에서 몇 분 멈춘 것처럼 보일 수 있다.
   - 걸리는 시간: 지도 8초, 개념 그림 26초(3크기), 대사 37초, 화면 배치 72초(40장면 × 7크기), 창 모음 42초(13장면 × 7크기). `tests/qa-scripts.test.js`가 `npm test` 때 확인 스크립트의 문법 오류를 잡는다. `npm test` 240/240.
   - 제대로 잡는지: `verify-narration`은 `81bd9f4f` 빌드에서 `retry-light`로 떨어지고, 나머지 셋은 일부러 망가뜨린 화면에서 떨어진다.
   - 남은 표시(전부터 있던 것): 태블릿·PC 네 크기는 0건. 작은 폰만 남았다: 740×360 146건(누르는 높이가 기준 44px보다 작은 37~43px), 360×740 37건(3a 행성 이름에 겹친 체크 표시와 잘린 모형 글, 4b 칸 이름), 873×412 4건(3b 위쪽 탭 42px).
