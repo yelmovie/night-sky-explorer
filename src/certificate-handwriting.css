@@ -35,4 +35,5 @@
 #starlight-certificate .cert-content{inset:11% 12% 9%;grid-template-rows:6% 12% 23% 23% 7% 8% 21%}
 #starlight-certificate .cert-content footer{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;align-items:center;gap:0 2cqw;padding:0}
 #starlight-certificate .cert-content footer .cert-date,#starlight-certificate .cert-content footer .cert-giver{font-size:1.45cqw;line-height:1.4}
-#starlight-certificate .cert-content footer .cert-credit{grid-column:1/-1;font-size:1.05cqw;line-height:1.4;margin-top:.25cqw}
+/* 제작 표기는 발행처 바로 아래 빈 종이 위에 둔다. 가운데 맨 아래는 틀 그림의 남색 별 장식과 겹쳐 읽히지 않는다(12-25). */
+#starlight-certificate .cert-content footer .cert-credit{grid-column:3;position:relative;top:-3.7cqw;font-size:1.05cqw;line-height:1.4;margin-top:.25cqw}
