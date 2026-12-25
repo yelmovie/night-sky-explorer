@@ -9,7 +9,7 @@ export const evidenceTag = n => `관측 기록 ${String(n).padStart(2, '0')}`;
 export const restorePercent = s => completedCount(s) * 18 + (s.core.restored && completedCount(s) === 5 ? 10 : 0);
 export const npc = {
   start: '관측 데이터가 서로 맞지 않아 중앙 돔을 열 수 없어. 직접 관찰해서 기록을 다시 검증해 줄래?',
-  report: '다섯 기록이 모두 확인됐어. 이제 이 자료를 중앙 관측 코어에 직접 연결해야 해.',
+  report: '다섯 기록이 다 모였어! 그런데 코어가 자꾸 틀린 말을 해. 네가 남긴 기록으로 바로잡아 줘.',
   ending: '연구소가 다시 정확한 밤하늘을 기록하기 시작했어. 이건 네가 직접 관찰하고 검증한 결과야.',
   keeper: '나는 기록원 루미야. 네가 만든 관측 기록은 내가 연구 키트에 차곡차곡 보관할게.',
 };

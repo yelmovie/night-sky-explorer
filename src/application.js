@@ -24,7 +24,8 @@ import { nextTask, hints } from './companion.js';
 import { getStageAction, stageNext, stageGuesses } from './progression.js';
 import { startActivity, noteHelp, achievementMarkup, printSheet, replaySandbox, replaySolo } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
-import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, evidenceVisual, introPanel, movieMarkup, mountMovie } from './quest.js';
+import { coreClaims, currentClaim, claimMarkup, claimHint } from './core-claims.js';
+import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, introPanel, movieMarkup, mountMovie } from './quest.js';
 import { mountNpcDialogue } from './npc-dialogue.js';
 import { films, filmMarkup, mountFilm } from './films.js';
 import { bonusQuests, openBonus } from './bonus.js';
@@ -54,7 +55,7 @@ function endReplay(solo = false) {
   if (solo) state.replayStars[n] = true;
 }
 let pendingRestoration = [];
-let state = loaded.state, cleanup = () => {}, events, modalCleanup = () => {}, modalReturn, modalBack, lastSite = null, hintLevel = 0, toastTimer, selectedRecord;
+let state = loaded.state, cleanup = () => {}, events, modalCleanup = () => {}, modalReturn, modalBack, lastSite = null, hintLevel = 0, toastTimer;
 let mapScreen, observationScreen, screenFailure = null;
 const retryScene = history.state?.starlightRetryScene;
 if (retryScene) {
@@ -62,7 +63,8 @@ if (retryScene) {
   history.replaceState(rest, '');
   if (canAccess(state, retryScene)) state.scene = retryScene;
 }
-let previewCore = { connections: {}, angle: 15, restored: false }, lastReplay = null;
+let previewCore = { connections: {}, angle: 15, restored: false };
+let claimTurn = { missed: [], solved: 0 }; // 코어의 틀린 말 하나를 바로잡는 동안만 쓴다. 저장은 바로잡은 기록(core.connections)만 한다.
 const sound = createSound(() => state.settings);
 // 목소리(대사·내레이션·악당 음성·개념 자막 음성)는 효과음과 따로 「목소리」 스위치를 따른다. 꺼져 있으면 글만 보이고 「음성 없음」 시간으로 돈다.
 const voiceOff = () => state.settings.muted || !state.settings.voice;
@@ -141,25 +143,6 @@ function calibrationStatus(core) {
   if (coreAligned(core)) return '북극성을 찾았어요! 바늘이 북쪽을 가리켜요.';
   return coreStarAt(core.angle) ? '그 별은 북극성이 아니에요. 국자 끝 두 별을 이어 늘여 봐요.' : '국자 끝 두 별로 북극성을 찾아 바늘을 맞춰요.';
 }
-function replayMarkup() {
-  const chapter = chapters[lastReplay - 1], data = state.evidence[lastReplay]?.data;
-  return `<figure class="replay-card">${evidenceVisual(lastReplay, data)}<figcaption><b>${chapter.record}</b><span>${evidenceFact(lastReplay, data) || '시연 기록'}</span></figcaption></figure>`;
-}
-function coreConnectionBoard(core, preview) {
-  const chips = [3, 1, 5, 2, 4].map(number => {
-    const used = core.connections[number] === number;
-    return button(`${recordBadge(number, 40)}<span>${chapters[number - 1].record}</span>`, 'record-' + number, `record-chip ${selectedRecord === number ? 'selected' : ''} ${used ? 'used' : ''}`, `aria-pressed="${selectedRecord === number}" ${used ? 'disabled' : ''}`);
-  }).join('');
-  const sockets = chapters.map(chapter => {
-    const value = core.connections[chapter.id], ok = value === chapter.id;
-    return button(`<span class="socket-indicator" aria-hidden="true">${ok ? icon('check', 22) : ''}</span><b>${chapter.system}</b>`, 'socket-' + chapter.id, `socket ${ok ? 'connected' : value ? 'needs-review' : ''} ${lastReplay === chapter.id ? 'just-connected' : ''}`, ok ? `aria-label="${chapter.system} 연결 완료" disabled` : '');
-  }).join('');
-  return `<div class="core-board" data-pick="${selectedRecord ? 'channel' : 'record'}">
-    <section class="record-bank"><h2>관측 기록</h2>${chips}</section>
-    <section class="core-sockets-v3"><h2>연결 채널</h2>${sockets}</section>
-    <div class="core-board-footer">${lastReplay ? `<div id="core-replay" class="core-replay" aria-live="polite">${replayMarkup()}</div>` : ''}${preview ? '' : button(`${icon('book')} 관측 보고서`, 'report', 'ghost')}</div>
-  </div>`;
-}
 function coreCalibration(core, preview) {
   return `<section class="toolbox calibration-panel" aria-label="보정 링">
     <div class="calibration ${coreAligned(core) ? 'is-aligned' : ''}" id="calibration" role="slider" tabindex="0" aria-label="보정 링" aria-describedby="calibration-status" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${core.angle}"><img class="calibration-art" src="${conceptArt.coreDial.src}" alt=""/>${coreSkySvg}<div id="calibration-pointer" style="transform:rotate(${core.angle}deg)"></div></div>
@@ -171,13 +154,13 @@ function coreCalibration(core, preview) {
 }
 function coreView() {
   const preview = completedCount(state) < 5, core = activeCore();
-  // 3차(12-22): 기록 5개를 채널에 하나씩 누르던 단계(개념 없는 짝 맞추기 10번)를 없앴다. 다섯 기록은 최종 보고서에서 확인하고,
-  // 코어에 들어오면 자동으로 이어진 뒤 바로 북극성 맞추기로 간다. 저장 구조(core.connections)는 그대로 채운다.
-  if (!preview && !core.restored && coreConnected(core) < 5) { for (const chapter of chapters) core.connections[chapter.id] = chapter.id; persist(); }
-  const connected = coreConnected(core);
-  const title = core.restored ? '중앙 코어가 깨어났어요' : connected === 5 ? '바늘을 북극성에 맞춰요' : selectedRecord ? '이 기록을 연결할 채널을 골라요' : '관측 기록을 하나 골라요';
-  const content = core.restored ? `<div class="core-finished">${button('내 인증서 보기', 'results', 'primary')}${button('엔딩 영상 다시 보기', 'movie', 'ghost')}</div>` : connected === 5 ? coreCalibration(core, preview) : coreConnectionBoard(core, preview);
-  return `<main class="experience core-v3 core-final"><div class="room-bg"></div><div class="activity-heading"><p>중앙 관측 코어 · ${connected}/5 연결</p><h1 id="screen-title" tabindex="-1">${title}</h1></div>${content}</main>`;
+  // 12-25: 코어가 하는 틀린 말 세 개를 내 기록으로 바로잡으면 그 기록이 이어진다(core.connections). 남은 기록은 저절로 이어지고 북극성 맞추기로 간다.
+  // 옛 저장은 코어에 들어온 적이 있으면 다섯이 이미 이어져 있어 바로 북극성 맞추기부터 이어 간다.
+  const claim = core.restored ? null : coreClaims.find(item => item.record === claimTurn.solved && core.connections[item.record] === item.record) || currentClaim(core);
+  if (!claim && !core.restored && coreConnected(core) < 5) { for (const chapter of chapters) core.connections[chapter.id] = chapter.id; persist(); }
+  const title = core.restored ? '중앙 코어가 깨어났어요' : claim ? '코어가 하는 틀린 말을 바로잡아요' : '바늘을 북극성에 맞춰요';
+  const content = core.restored ? `<div class="core-finished">${button('내 인증서 보기', 'results', 'primary')}${button('엔딩 영상 다시 보기', 'movie', 'ghost')}</div>` : claim ? claimMarkup(claim, core, state.evidence, claimTurn) : coreCalibration(core, preview);
+  return `<main class="experience core-v3 core-final"><div class="room-bg"></div><div class="activity-heading"><p>중앙 관측 코어 · ${claim ? `틀린 말 ${coreClaims.indexOf(claim) + 1}/${coreClaims.length}` : `${coreConnected(core)}/5 연결`}</p><h1 id="screen-title" tabindex="-1">${title}</h1></div>${content}</main>`;
 }
 function recordCards() {
   return chapters.map(chapter => {
@@ -312,9 +295,8 @@ const resumeScene = () => state.resume !== 'home' && canAccess(state, state.resu
 function finishIntro() { state.intro = true; persist(); go(resumeScene()); }
 function finalReport() {
   track(state, 'reviews');
-  const first = !state.core.reportSeen;
   state.core.reportSeen = true; persist();
-  dialog('최종 관측 보고서', `${npcLine('fox', npc.report, 'map')}<div class="final-report">${chapters.map(chapter => `<details><summary>${recordBadge(chapter.id)}<span class="report-name">${chapter.record}</span><em class="verified" role="img" aria-label="확인">${icon('check', 16)}</em></summary><div class="report-record"><small class="report-fact">${evidenceFact(chapter.id, state.evidence[chapter.id]?.data)}</small>${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}</div></details>`).join('')}</div>`, null, button(first ? '중앙 코어로' : '코어로 돌아가기', 'close-modal', 'primary'));
+  dialog('최종 관측 보고서', `${npcLine('fox', npc.report, 'map')}<div class="final-report">${chapters.map(chapter => `<details><summary>${recordBadge(chapter.id)}<span class="report-name">${chapter.record}</span><em class="verified" role="img" aria-label="확인">${icon('check', 16)}</em></summary><div class="report-record"><small class="report-fact">${evidenceFact(chapter.id, state.evidence[chapter.id]?.data)}</small>${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}</div></details>`).join('')}</div>`, null, button('중앙 코어로', 'close-modal', 'primary'));
 }
 let movie = null, mapFinaleOpen = false;
 // 메인 테마는 시작부터 계속, 파이널은 엔딩·인증서·지도 피날레 창에서 나온다.
@@ -419,7 +401,6 @@ function action(name) {
   if (name.startsWith('story-next-')) { const [, , step, replay] = name.split('-'); return showIntro(+step, replay === '1'); }
   if (name === 'story-done') return finishIntro();
   if (name === 'story-replay') return showIntro(0, true);
-  if (name === 'report') return finalReport();
   if (name === 'movie') return showMovie();
   if (name === 'film-intro') return showIntroFilm(true);
   if (name === 'records') { const records = $('#my-records'); records?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }); records?.focus({ preventScroll: true }); return; }
@@ -453,30 +434,29 @@ function action(name) {
   if (name === 'reset' && studentSnapshot) return notify('시연을 끝낸 뒤 학생 기록을 초기화할 수 있어요.');
   if (name === 'reset') return dialog('연구 기록을 초기화할까요?', '<p>별명·진행·보상·관찰 기록이 새로 시작해요. 이전 기록은 이 브라우저에 복구용으로 보관하고 소리 설정은 남아요.</p>', element => element.querySelector('[data-action="close-modal"]').focus(), `${button('취소', 'close-modal', 'primary')}${button('기록 지우기', 'confirm-reset', 'danger')}`);
   if (name === 'confirm-reset') { if (resetRecords()) render(); return; }
-  if (name.startsWith('record-')) {
-    const number = +name.split('-')[1];
-    if (activeCore().connections[number] === number) return;
-    dismissNotice();
-    selectedRecord = selectedRecord === number ? null : number;
-    return renderAndFocus();
-  }
-  if (name.startsWith('socket-')) {
-    const core = activeCore(), socket = +name.split('-')[1];
-    if (core.restored) return;
-    if (!selectedRecord) return notify('관측 기록을 먼저 골라요.');
-    if (selectedRecord !== socket) {
-      track(state, 'retries'); selectedRecord = null; persist(); renderAndFocus(); sound.play('retry');
-      return notify(`${chapters[socket - 1].system}에는 다른 기록이 필요해요. 고른 기록이 어느 관측실에서 만들어졌는지 다시 봐요.`);
+  if (name.startsWith('proof-')) {
+    const core = activeCore(), claim = currentClaim(core), record = +name.split('-')[1], card = $(`[data-action="${name}"]`);
+    if (!claim || claimTurn.solved || claimTurn.missed.includes(record) || core.connections[record] === record) return;
+    if (record !== claim.record) {
+      track(state, 'retries'); claimTurn.missed.push(record); persist();
+      card.classList.add('is-missed'); card.setAttribute('aria-disabled', 'true');
+      $('#claim-status').textContent = claimHint(claim, record, claimTurn.missed.length);
+      return sound.play('retry');
     }
-    core.connections[socket] = socket; lastReplay = socket; selectedRecord = null; sound.play('discover'); persist();
-    return renderAndFocus();
+    const from = card.getBoundingClientRect();
+    core.connections[record] = record; claimTurn = { missed: [], solved: record }; persist(); renderAndFocus(); sound.play('discover');
+    // 고른 카드가 코어 화면으로 들어가는 움직임.
+    const proof = $('.claim-proof'), to = proof.getBoundingClientRect();
+    if (!reduced()) proof.animate([{ transform: `translate(${from.x + from.width / 2 - to.x - to.width / 2}px, ${from.y + from.height / 2 - to.y - to.height / 2}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return;
   }
+  if (name === 'claim-next') { claimTurn = { missed: [], solved: 0 }; return renderAndFocus(); }
   if (name === 'restore') {
     const core = activeCore();
     if (coreConnected(core) < 5 || !coreAligned(core)) return notify('바늘을 북극성에 맞춰 주세요.');
     if (completedCount(state) < 5) return showMovie();
     if (!coreReady(state)) return notify('바늘을 북극성에 맞춰 주세요.');
-    if(!state.core.restored&&!studentSnapshot){pendingRestoration.push(0);lastSite=0;} state.core.restored = true; lastReplay = null; persist(); render();
+    if(!state.core.restored&&!studentSnapshot){pendingRestoration.push(0);lastSite=0;} state.core.restored = true; persist(); render();
     return showMovie();
   }
   if (name.startsWith('challenge-')) return challenge(+name.split('-')[1]);
@@ -500,7 +480,7 @@ function enterSite(number) {
     return dialog('먼저 예상해 봐요', `<p class="guess-question">${guess.question}</p><p class="guess-note">맞고 틀림은 없어. 관찰한 뒤에 내 예상과 비교해 보자.</p>`, null, guess.options.map((text, index) => `<button class="btn secondary is-next guess-option" data-action="guess-${number}-${index}">${text}</button>`).join(''));
   if (!state.settings.adminUnlock && (!number || !state.evidence[number])) return go(number ? `s${number}${firstReady(state, number) ? 'b' : 'a'}` : 'core');
   const chapter = chapters[number - 1];
-  dialog(chapter ? chapter.place : '중앙 관측 코어', `<p>${chapter ? chapter.goal : '다섯 관측 기록을 장치에 연결해 연구소를 복구해요.'}</p>`, element => {
+  dialog(chapter ? chapter.place : '중앙 관측 코어', `<p>${chapter ? chapter.goal : '코어가 하는 틀린 말을 내 기록으로 바로잡고 연구소를 다시 켜요.'}</p>`, element => {
     on(element.querySelector('#enter-room'), 'click', () => { if (number && !state.visited.includes(number)) state.visited.push(number); go(number ? `s${number}a` : 'core'); });
     if (number) on(element.querySelector('#enter-second'), 'click', () => go(`s${number}b`));
   }, `${number && state.evidence[number] && !studentSnapshot ? button(state.replayStars[number] ? '다시 도전 · 별 받음' : '다시 도전', 'replay-' + number) : ''}${number && state.evidence[number] ? button('선택 도전', 'challenge-' + number) : ''}${number && state.settings.adminUnlock ? '<button class="btn secondary" id="enter-second">비교 활동 시연</button>' : ''}<button class="btn primary" id="enter-room">${chapter ? '관측 시작' : '코어 열기'}</button>`);
@@ -558,6 +538,7 @@ function render() {
       updateAfterLoad(signal);
     });
   }
+  if (scene !== 'core') claimTurn = { missed: [], solved: 0 };
   if (!waiting && learning) sound.preloadActivity?.();
   if (!waiting && learning) cleanup = observationScreen.mountLearning(app, { state, save: persist, render, notify, quiet: dismissNotice, dialog, on, refresh, sound, narration, onFeedback: syncFeedbackVoice });
   if (!waiting && map) {

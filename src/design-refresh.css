@@ -66,7 +66,6 @@ dialog:not(.npc-scene-dialog) .dialog-body { scrollbar-width: thin; scrollbar-co
 
 /* Generated record badges replace repeated line icons in the kit, report and core. */
 .record-badge { width: 44px; height: 44px; flex: none; object-fit: contain; filter: drop-shadow(0 3px 6px #02081a88); }
-.record-chip .record-badge, .socket .record-badge { width: 40px; height: 40px; }
 
 /* Intro alert gets a picture instead of a wall of rows. */
 .alert-art { display: block; width: 100%; aspect-ratio: 16 / 5; object-fit: cover; border-radius: var(--ui-radius-md); margin-bottom: 14px; border: 1px solid var(--ui-line); }
@@ -88,7 +87,6 @@ dialog .bonus-chips.name-chips .btn { display: flex; flex-direction: column; ali
 dialog .bonus-chips.name-chips .planet-image { width: 26px; height: 26px; }
 
 .reward-symbol { background: none !important; box-shadow: none !important; }
-.core-final .record-chip.used .record-badge { filter: grayscale(.6) brightness(.75); }
 .kit-item:not(.is-done) .record-badge { filter: grayscale(.8) brightness(.65); }
 
 /* One instruction per screen: the task pill already says what to do on the telescope. */

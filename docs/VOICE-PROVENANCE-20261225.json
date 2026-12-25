@@ -147,6 +147,19 @@
       "asr": "찾은 특징과 맞지 않아요. 참고자료에서 겉모습을 견주어봐요.",
       "file": "public/assets/audio/voices/el-s3a-mismatch.mp3",
       "sha256": "00065b9293dd8df505f083cd33be3b2c7fef9afc8add9ffbf82ffc3f127257d2"
+    },
+    {
+      "id": "report",
+      "speaker": "별여우 연구관",
+      "voiceId": "AjALR5PRxl87zOoe9Q31",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "iRX46jYUdNsS7wnl6SIP",
+      "text": "다섯 기록이 다 모였어! 그런데 코어가 자꾸 틀린 말을 해. 네가 남긴 기록으로 바로잡아 줘.",
+      "prompt": "[warm] 다섯 기록이 다 모였어! 그런데 코어가 자꾸 틀린 말을 해. 네가 남긴 기록으로 바로잡아 줘.",
+      "asr": "다섯 기록이 다 모였어. 그런데 코어가 자꾸 틀린 말을 해. 네가 남긴 기록으로 바로 잡아줘.",
+      "file": "public/assets/audio/voices/el-report-v2.mp3",
+      "sha256": "9f2fb80412f99b68671b6fd22c7a861432a103d78878efd9e7a8da7159b1463b"
     }
   ]
 }

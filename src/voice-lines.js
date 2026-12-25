@@ -166,8 +166,8 @@ export const voiceLines = [
   {
     "id": "report",
     "speaker": "별여우 연구관",
-    "text": "다섯 기록이 모두 확인됐어. 이제 이 자료를 중앙 관측 코어에 직접 연결해야 해.",
-    "src": "/assets/audio/voices/el-report.mp3"
+    "text": "다섯 기록이 다 모였어! 그런데 코어가 자꾸 틀린 말을 해. 네가 남긴 기록으로 바로잡아 줘.",
+    "src": "/assets/audio/voices/el-report-v2.mp3"
   },
   {
     "id": "ending",

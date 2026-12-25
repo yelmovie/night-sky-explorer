@@ -400,11 +400,25 @@ try {
   pass('Keyboard star observation and continuous star lines without reselecting the shared endpoint');
   await complete(5);
   assert.equal((await stored()).core.reportSeen, true);
-  // 3차(12-22): 기록 채널 짝 맞추기는 없어졌다. 보고서를 닫으면 다섯 채널이 이어진 채 바로 북극성 맞추기다.
+  // 12-25: 보고서를 닫으면 코어가 하는 틀린 말 세 개를 내 기록으로 바로잡는다. 다 바로잡으면 다섯 기록이 이어지고 북극성 맞추기로 간다.
   if (await page.locator('dialog[open]').count()) await page.locator('dialog[open] .dialog-footer [data-action="close-modal"]').click();
+  await page.locator('.core-claim').waitFor();
+  assert.equal(await page.locator('.proof-card').count(), 5);
+  await click('proof-1');
+  assert.match(await page.locator('#claim-status').innerText(), /알 수 없어요/);
+  await click('proof-5');
+  assert.match(await page.locator('#claim-status').innerText(), /날짜가 다른 달을 견준 기록/);
+  assert.deepEqual((await stored()).core.connections, {});
+  for (const record of [2, 3, 4]) {
+    await click(`proof-${record}`);
+    await page.locator('.core-claim.is-fixed .claim-proof').waitFor();
+    assert.equal((await stored()).core.connections[record], record);
+    await page.screenshot({ path: resolve(output, `core-claim-${record}.png`) });
+    await click('claim-next');
+  }
   await page.locator('#calibration').waitFor();
   assert.deepEqual((await stored()).core.connections, { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 });
-  pass('Final report opens once, then the five records join the core by themselves');
+  pass('Final report opens once; three wrong statements are corrected with the player\'s own records, then all five records join the core');
   const dial = await page.locator('#calibration').boundingBox(), centre = { x: dial.x + dial.width / 2, y: dial.y + dial.height / 2 }, radius = dial.width * .35;
   await page.mouse.move(centre.x, centre.y - radius); await page.mouse.down();
   for (let degree = 0; degree <= 165; degree += 15) await page.mouse.move(centre.x + Math.sin(degree * Math.PI / 180) * radius, centre.y - Math.cos(degree * Math.PI / 180) * radius, { steps: 3 });

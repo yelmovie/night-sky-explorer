@@ -165,6 +165,7 @@ export function starChart({
   nudge = false,
   steps = 1,
   guess = null,
+  starScale = 1, // 기록 카드처럼 작게 그릴 때 별이 점으로 사라지지 않게 키운다.
 } = {}) {
   const imageId = `starLight${uid++}`;
   const group = projectedStars.filter((s) =>
@@ -196,11 +197,11 @@ export function starChart({
       const undiscovered = pointers && !(polarisFound && s.id === "Polaris");
       const label = undiscovered ? `${number}번 별` : starNames[s.id];
       // 북극성 찾기 지도는 넓게 보여 줘서 별이 점처럼 작아진다. 태블릿에서 국자 모양이 보이고 손가락으로 누를 수 있게 키운다.
-      const wide = !!pointers, size = (s.id === "Polaris" && !undiscovered ? 7 : Math.max(3, 7 - s.mag)) * 4 * (wide ? 3.2 : 1);
+      const wide = !!pointers, size = (s.id === "Polaris" && !undiscovered ? 7 : Math.max(3, 7 - s.mag)) * 4 * (wide ? 3.2 : starScale);
       const observedHere = observed.includes(s.id) && !undiscovered;
       return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="${wide ? 14 : 10}" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="${wide ? 11 : 8}" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (region === "all" ? 8 : 4)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" style="font-size:${region === "all" ? 12 : 5}px">${pointers && !undiscovered ? label : s.id === "Polaris" && !pointers ? "북극성" : pointers ? "" : number}</text></g>`;
     })
     .join(
       "",
-    )}${region === "all" ? '<text x="20" y="418" class="chart-caption">북극 중심 학습 지도 · 별 위치: HYG / J2000</text>' : polarisPointer(group)}${pointers?.length === 2 && guess ? guessFlag(guess, polarisFound) : ""}</svg>`;
+    )}${region === "all" ? '' : polarisPointer(group)}${pointers?.length === 2 && guess ? guessFlag(guess, polarisFound) : ""}</svg>`;
 }

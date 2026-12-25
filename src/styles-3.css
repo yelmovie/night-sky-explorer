@@ -97,19 +97,11 @@
     grid-template-columns: 210px 1fr 235px;
     gap: 12px;
   }
-  .record-bank {
-    padding: 20px 12px;
-  }
   .core-machine {
     padding: 22px 12px;
   }
   .core-control {
     padding: 20px 15px;
-  }
-  .record-chip {
-    font-size: 11px;
-    padding: 12px 9px;
-    gap: 8px;
   }
   .body-card small {
     font-size: 10px;
@@ -789,20 +781,6 @@
     display: flex;
     flex-direction: column;
   }
-  .record-bank {
-    padding: 20px;
-  }
-  .record-bank h2 {
-    margin-bottom: 15px;
-  }
-  .record-chip {
-    min-height: 65px;
-    font-size: 13px;
-    margin-bottom: 9px;
-  }
-  .record-chip small {
-    font-size: 11px;
-  }
   .core-center {
     margin-bottom: 30px;
   }
@@ -821,15 +799,6 @@
   }
   .core-control p {
     margin: 10px 0;
-  }
-  .socket {
-    min-height: 65px;
-  }
-  .socket > span {
-    font-size: 14px;
-  }
-  .socket small {
-    font-size: 11px;
   }
   .results-grid {
     grid-template-columns: 1fr;
@@ -941,9 +910,6 @@
   .original-prediction {
     font-size: 10px;
     gap: 8px;
-  }
-  .chart-caption {
-    font-size: 11px;
   }
 }
 @media print {

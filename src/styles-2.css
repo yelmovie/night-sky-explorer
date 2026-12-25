@@ -462,10 +462,6 @@
   fill: #cedded;
   pointer-events: none;
 }
-.chart-caption {
-  font-size: 10px;
-  fill: #91a5c0;
-}
 .my-line {
   stroke: #91eed8;
   stroke-width: 2.2;
@@ -485,42 +481,6 @@
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr) 275px;
   gap: 20px;
-}
-.record-bank {
-  border: 1px solid #3c4b68;
-  border-radius: 20px;
-  padding: 23px 17px;
-  background: #142039;
-}
-.record-bank h2 {
-  font-size: 15px;
-  margin-bottom: 20px;
-}
-.record-chip {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  background: #21304d;
-  border: 1px solid #51617d;
-  border-radius: 11px;
-  padding: 15px 12px;
-  min-height: 75px;
-  width: 100%;
-  margin-bottom: 12px;
-  font-size: 12px;
-}
-.record-chip.selected {
-  border-color: var(--gold);
-  background: #4e4539;
-}
-.record-chip svg {
-  color: #e0c78d;
-}
-.record-chip small {
-  display: block;
-  font-size: 10px;
-  margin-top: 4px;
 }
 .core-machine {
   border: 1px solid #59637e;
@@ -557,42 +517,6 @@
   box-shadow:
     0 0 0 19px #cdbb8210,
     0 0 0 45px #cdbb8208;
-}
-.core-sockets {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  position: relative;
-}
-.socket {
-  text-align: left;
-  background: #17243bdc;
-  border: 1px dashed #647590;
-  min-height: 60px;
-  border-radius: 10px;
-  padding: 10px 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.socket > span {
-  font-size: 12px;
-  color: #e3e4e9;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.socket small {
-  font-size: 10px;
-  color: #94aac3;
-}
-.socket.connected {
-  border-style: solid;
-  border-color: #70c0a9;
-  background: #1e3b42;
-}
-.socket.connected small {
-  color: #a6dfcc;
 }
 .core-machine.restored .core-center {
   color: var(--gold);
