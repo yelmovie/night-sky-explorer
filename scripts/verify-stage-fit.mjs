@@ -98,6 +98,12 @@ function inspectStage() {
   if (scrollX || scrollY) add('document-scrolled', document.documentElement, JSON.stringify(documentOffset));
   for (const image of stage.querySelectorAll('img'))
     if (visible(image) && (image.complete && !image.naturalWidth || image.__fitDecodeError)) add('broken-image', image, image.getAttribute('src'));
+  // 12-25: 4b 가림판의 해가 너비만 정해져 height 속성(640px)만큼 늘어난 채 운영에 올라간 적이 있다. 비율이 10% 넘게 틀어진 그림을 잡는다.
+  for (const image of stage.querySelectorAll('img')) {
+    const { width, height, objectFit } = getComputedStyle(image), [w, h] = [width, height].map(parseFloat);
+    if (visible(image) && image.naturalWidth && objectFit === 'fill' && Math.abs(Math.log(w / h * image.naturalHeight / image.naturalWidth)) > .1)
+      add('stretched-image', image, `${Math.round(w)}x${Math.round(h)} ${image.getAttribute('src')}`);
+  }
   for (const el of stage.querySelectorAll('button,input,select,textarea,a[href],[role="slider"]')) {
     if (!visible(el)) continue;
     const r = el.getBoundingClientRect();
