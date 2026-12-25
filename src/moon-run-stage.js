@@ -1,6 +1,7 @@
 // The running stage of the bonus "달빛 길 따라가기". Loaded on demand so three.js stays off the first screen.
-// This file only draws and walks: which door opens is decided by judgeDoor() in moon-path.js (through onDoor).
-// The hill is on Earth. Jumps are ordinary, and the sky has no moon of its own: the only moons are on the doors.
+// This file only draws and walks: whether a door opens is decided by judgeDoor() in moon-path.js (through onDoor).
+// Lumi takes a moon lantern by touching it (onHold) and carries it to the door.
+// The hill is on Earth. Jumps are ordinary, and the sky has no moon of its own: the only moons are in the lanterns.
 // Movement follows the three.js games_fps example: a capsule against an octree, five sub-steps a frame.
 import * as THREE from 'three';
 import { Octree } from 'three/addons/math/Octree.js';
@@ -8,12 +9,14 @@ import { Capsule } from 'three/addons/math/Capsule.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { moonSVG } from './drawing.js';
-import { HALF, DOOR_HALF, WALL, slabs, stones, gateS, arriveS, observatoryS, doorXs, slabAt, groundAt, streams, checkpointFor } from './moon-run-course.js';
+import { HALF, DOOR_HALF, WALL, LANTERN_GAP, REACH, slabs, stones, gateS, arriveS, observatoryS, lanternXs, slabAt, groundAt, streams, checkpointFor } from './moon-run-course.js';
 
 const GRAVITY = 28, JUMP = 9.5, RADIUS = 0.3, BODY = 1.1, STEPS = 5, GROUND_PUSH = 22, AIR_PUSH = 7;
 // Lumi never runs faster in the air than on the ground, so a jump always reaches the same 2.5 m.
 const TOP_SPEED = GROUND_PUSH / 6;
 const WALL_HEIGHT = 2.3, MOON_SIZE = 1.6, MOON_PX = 160, WATER_DROP = 1.15;
+// moon-lantern.webp is 351 x 640: its glass is 284 wide, centred 239 from the top. CARRY lifts the lantern into Lumi's hands.
+const LANTERN = 2.9, LANTERN_MOON = LANTERN * 284 / 640, LANTERN_GLASS = LANTERN * (1 - 239 / 640), CARRY = 0.45;
 const ART = '/assets/generated/run-stage/';
 const OBSERVATORY_MODEL = `${ART}observatory.glb`;
 const FONT = '"NanumSquareNeo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -145,10 +148,10 @@ class Runner {
 }
 
 /**
- * host: element that receives the canvas. labels: element laid over it for the door moons.
- * onDoor(gateIndex, doorIndex) -> { ok } is the only place a result is decided.
+ * host: element that receives the canvas. labels: element laid over it for the moons. start: gates already passed.
+ * onHold(gateIndex, moonIndex): Lumi took that lantern. onDoor(gateIndex) -> { ok, reason } is the only place a result is decided.
  */
-export async function createMoonRun({ host, labels, gates, reduced = false, read, onDoor, onNear = () => {}, onFall = () => {}, onArrive = () => {}, onLost = () => {}, onCue = () => {} }) {
+export async function createMoonRun({ host, labels, gates, start = 0, reduced = false, read, onHold, onDoor, onNear = () => {}, onFall = () => {}, onArrive = () => {}, onLost = () => {}, onCue = () => {} }) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); }
   catch { throw new Error('webgl-unavailable'); }
@@ -157,11 +160,11 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
     // The two walk sheets are required. The painted scenery is optional: without a file the code-drawn look is used.
     textures.push(...await Promise.all([
       picture('/assets/generated/rabbit-walk.webp', true), picture('/assets/generated/student.webp', true),
-      ...['night-grass', 'night-path', 'night-ridge', 'stone-wall', 'door', 'stream', 'observatory', 'props'].map(name => optional(`${ART}${name}.webp`)),
+      ...['night-grass', 'night-path', 'night-ridge', 'stone-wall', 'door', 'stream', 'observatory', 'props', 'moon-lantern'].map(name => optional(`${ART}${name}.webp`)),
     ]));
     await document.fonts?.load(`800 96px ${FONT}`, '일째0123456789').catch(() => {});
   } catch (error) { renderer.dispose(); renderer.forceContextLoss(); throw error; }
-  const [walk, studentSheet, grassArt, pathArt, ridgeArt, wallArt, doorArt, streamArt, observatoryArt, propsArt] = textures;
+  const [walk, studentSheet, grassArt, pathArt, ridgeArt, wallArt, doorArt, streamArt, observatoryArt, propsArt, lanternArt] = textures;
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   canvas.className = 'moon-run-canvas'; canvas.setAttribute('aria-hidden', 'true');
   const lose = event => { event.preventDefault(); stopped = true; onLost(); };
@@ -201,13 +204,14 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
     for (const side of [-1, 1]) scene.add(flat(70, length, water, side * (HALF + 35), -0.03, -(from + to) / 2, 3));
   }
 
-  // --- Gates: a wall with two or three doors. Closed doors are kept out of the octree and held by barrier().
+  // --- Gates: a wall with one door under an empty round frame, and two or three moon lanterns on the path before it.
+  // Closed doors are kept out of the octree and held by barrier().
   // Each gate owns its materials so it can fade away once Lumi is through and it stands between her and the camera.
   const lampLight = new THREE.MeshBasicMaterial({ color: '#ffe19a' });
   const labelItems = [];
   function label(gate, html, className, position, size, base) {
     const el = document.createElement('div'); el.className = className; el.innerHTML = html; el.hidden = true; labels.append(el);
-    const item = { gate, el, position, size, base, shown: false }; labelItems.push(item);
+    const item = { gate, el, position, size, base, up: 0, shown: false }; labelItems.push(item);
     return item;
   }
   /** A date board on a tall post. The canvas is 160 px to a metre, so the board keeps its size on any post. */
@@ -220,31 +224,39 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
       g.font = `800 ${day > 9 ? 66 : 76}px ${FONT}`; g.fillText(`${day}일째`, 128, 80);
     });
   }
+  // A sprite stands upright on the screen, not in the world, so its glass is measured up from its foot in view space.
+  function putLantern(lantern, x, y, z) { lantern.sprite.position.set(x, y, z); lantern.item.position.set(x, y, z); lantern.item.up = LANTERN_GLASS; }
   const course = gates.map((gate, index) => {
-    const s = gateS[index], z = -s, top = slabAt(s).top, xs = doorXs(gate.doors.length);
+    const s = gateS[index], z = -s, top = slabAt(s).top;
     const wall = new THREE.MeshLambertMaterial(stoneTexture ? { map: stoneTexture } : { color: '#4a5880' }), beam = new THREE.MeshLambertMaterial(stoneTexture ? { map: stoneTexture, color: '#c6d2ff' } : { color: '#5d6c96' });
     const trim = new THREE.MeshLambertMaterial({ color: '#d9b25c' }), gold = new THREE.MeshBasicMaterial({ color: '#f2c266' }), plaqueBack = new THREE.MeshBasicMaterial({ color: '#0b1d2d' });
     const plain = new THREE.MeshLambertMaterial({ color: '#2a3f78' }), face = new THREE.MeshLambertMaterial(doorArt ? { map: doorArt } : { color: '#2a3f78' });
     const walls = new THREE.Group(), extras = new THREE.Group(), plaques = new THREE.Group();
-    const edges = [-HALF, ...xs.flatMap(x => [x - DOOR_HALF, x + DOOR_HALF]), HALF];
-    for (let i = 0; i < edges.length; i += 2) walls.add(box(edges[i + 1] - edges[i], WALL_HEIGHT, WALL * 2, wall, (edges[i] + edges[i + 1]) / 2, top + WALL_HEIGHT / 2, z, 2.3));
+    for (const side of [-1, 1]) walls.add(box(HALF - DOOR_HALF, WALL_HEIGHT, WALL * 2, wall, side * (HALF + DOOR_HALF) / 2, top + WALL_HEIGHT / 2, z, 2.3));
     walls.add(box(HALF * 2 + 0.3, 0.5, WALL * 2 + 0.2, beam, 0, top + WALL_HEIGHT + 0.25, z, 2.3));
-    const doors = gate.doors.map((door, doorIndex) => {
-      const x = xs[doorIndex], panel = box(DOOR_HALF * 2 - 0.06, WALL_HEIGHT - 0.04, 0.2, [plain, plain, plain, plain, face, plain], x, top + WALL_HEIGHT / 2, z);
-      extras.add(panel);
-      for (const side of [-1, 1]) extras.add(box(0.14, WALL_HEIGHT, 0.12, trim, x + side * (DOOR_HALF + 0.02), top + WALL_HEIGHT / 2, z + WALL + 0.06));
-      const center = new THREE.Vector3(x, top + WALL_HEIGHT + 1.35, z + WALL + 0.12);
-      const ring = new THREE.Mesh(new THREE.CircleGeometry(MOON_SIZE / 2 + 0.16, 40), gold), back = new THREE.Mesh(new THREE.CircleGeometry(MOON_SIZE / 2 + 0.06, 40), plaqueBack);
-      ring.position.copy(center); back.position.copy(center).z += 0.01;
-      plaques.add(ring, back, box(0.14, 0.55, 0.14, trim, x, top + WALL_HEIGHT + 0.7, z + WALL));
-      return { x, panel, open: false, slide: 0, shake: 0, wait: 0, item: label(index, moonSVG(door.amount, door.side), 'moon-run-moon', center, MOON_SIZE, MOON_PX) };
+    const panel = box(DOOR_HALF * 2 - 0.06, WALL_HEIGHT - 0.04, 0.2, [plain, plain, plain, plain, face, plain], 0, top + WALL_HEIGHT / 2, z);
+    extras.add(panel);
+    for (const side of [-1, 1]) extras.add(box(0.14, WALL_HEIGHT, 0.12, trim, side * (DOOR_HALF + 0.02), top + WALL_HEIGHT / 2, z + WALL + 0.06));
+    // The empty frame over the door: the right moon ends up in it.
+    const frame = new THREE.Vector3(0, top + WALL_HEIGHT + 1.35, z + WALL + 0.12);
+    const ring = new THREE.Mesh(new THREE.CircleGeometry(MOON_SIZE / 2 + 0.16, 40), gold), back = new THREE.Mesh(new THREE.CircleGeometry(MOON_SIZE / 2 + 0.06, 40), plaqueBack);
+    ring.position.copy(frame); back.position.copy(frame).z += 0.01;
+    plaques.add(ring, back, box(0.14, 0.55, 0.14, trim, 0, top + WALL_HEIGHT + 0.7, z + WALL));
+    const glass = cutout(lanternArt || drawn(8, 8, () => {})), xs = lanternXs(gate.moons.length);
+    const lanterns = gate.moons.map((moon, moonIndex) => {
+      const home = new THREE.Vector3(xs[moonIndex], top, z + LANTERN_GAP), sprite = standing(glass, LANTERN * 351 / 640, LANTERN, 0);
+      plaques.add(sprite);
+      const lantern = { index: moonIndex, home, sprite, item: label(index, moonSVG(moon.amount, moon.side), 'moon-run-moon', new THREE.Vector3(), LANTERN_MOON, MOON_PX) };
+      putLantern(lantern, home.x, home.y, home.z);
+      return lantern;
     });
     // The date stands on a tall signpost at each end of the wall, off the path, level with the moons.
     // Like the moons, it shows only on the gate Lumi is facing, so a later date never stands beside this one.
     const tall = top + WALL_HEIGHT + 2.1, board = new THREE.SpriteMaterial({ map: signTexture(gate.day, tall), transparent: true, alphaTest: 0.3 });
     for (const side of [-1, 1]) { const post = standing(board, 1.6, tall, 0); post.position.set(side * (HALF + 0.95), -0.06, z + 0.3); plaques.add(post); }
     extras.add(plaques); solid.add(walls); scene.add(extras);
-    return { index, z, top, doors, walls, extras, plaques, materials: [wall, beam, trim, gold, plaqueBack, plain, face, board], alpha: 1 };
+    if (index < start) panel.visible = walls.visible = extras.visible = false;
+    return { index, z, top, panel, frame, lanterns, walls, extras, plaques, open: index < start, slide: 0, shake: 0, wait: 0, materials: [wall, beam, trim, gold, plaqueBack, plain, face, board, glass], alpha: index < start ? 0 : 1 };
   });
   scene.add(solid);
   const world = new Octree().fromGraphNode(solid);
@@ -329,9 +341,11 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
   ridge.position.set(0, ridgeHeight / 2 - (ridgeArt ? 30 : 16), -140); far.add(ridge); scene.add(far);
 
   const runner = new Runner(world, walk); scene.add(runner.group);
-  runner.still = reduced; runner.place(0, 0.05, 0);
+  // Coming back to a run that was left half way: Lumi stands just past the last gate she opened.
+  const startS = start ? gateS[start - 1] + 1.8 : 0, startTop = slabAt(startS).top;
+  runner.still = reduced; runner.place(0, startTop + 0.05, -startS);
   const bounds = { minX: -HALF + 0.42, maxX: HALF - 0.42, minZ: -(observatoryS - 3.4), maxZ: 4.2 };
-  let current = 0, clock = 0, sinceStep = 1, lastFloorS = 0, arrived = false, stopped = false, paused = false, raf = 0, last = 0, camFloor = 0, width = 1, height = 1;
+  let current = start, held = null, clock = 0, sinceStep = 1, lastFloorS = startS, arrived = false, stopped = false, paused = false, raf = 0, last = 0, camFloor = startTop, width = 1, height = 1;
   const seen = new Set(), steps = slabs.flatMap((slab, i) => (i && Math.abs(slab.s0 - slabs[i - 1].s1) < 0.01 ? [slab.s0] : []));
   /** A gate shows its moons from the moment Lumi is through the gate before it until she is through this one. */
   const facing = gate => gate.index <= current && (!gate.index || runner.position.z < course[gate.index - 1].z - 0.8) && runner.position.z > gate.z - 1.2;
@@ -340,33 +354,45 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
   function barrier(before, x, z) {
     for (const gate of course) {
       const front = gate.z + WALL + RADIUS, back = gate.z - WALL - RADIUS;
-      if (z >= front || z <= back || (before < front && before > back)) continue;
-      const doorIndex = gate.doors.findIndex(door => Math.abs(x - door.x) < DOOR_HALF);
-      if (doorIndex < 0 || gate.doors[doorIndex].open) continue;
-      if (before >= front) { touch(gate, doorIndex); if (gate.doors[doorIndex].open) continue; return front; }
+      if (gate.open || Math.abs(x) >= DOOR_HALF || z >= front || z <= back || (before < front && before > back)) continue;
+      if (before >= front) { touch(gate); if (gate.open) continue; return front; }
       return back;
     }
     return null;
   }
-  function touch(gate, doorIndex) {
-    const door = gate.doors[doorIndex];
-    if (gate.index !== current || clock < door.wait || runner.stunned > 0) return;
-    door.wait = clock + 0.9;
-    const result = onDoor(gate.index, doorIndex);
+  function touch(gate) {
+    if (gate.index !== current || clock < gate.wait || runner.stunned > 0) return;
+    gate.wait = clock + 0.9;
+    const result = onDoor(gate.index), carried = held;
+    held = null; carried?.item.el.classList.remove('is-held');
     if (result.ok) {
-      door.open = true; door.item.el.classList.add('is-open'); current = gate.index + 1;
-      if (reduced) door.panel.visible = false;
+      gate.open = true; current = gate.index + 1;
+      carried.sprite.visible = false; carried.item.position.copy(gate.frame); carried.item.up = 0; carried.item.size = MOON_SIZE; carried.item.el.classList.add('is-open');
+      if (reduced) gate.panel.visible = false;
       runner.hop();
       return;
     }
-    runner.flinch(); door.shake = 0.45;
-    door.item.el.classList.remove('is-wrong'); void door.item.el.offsetWidth; door.item.el.classList.add('is-wrong');
+    gate.shake = 0.45;
+    if (!carried) return;
+    // A wrong moon goes back to its place on the path, so her hands are free for another one.
+    runner.flinch(); putLantern(carried, carried.home.x, carried.home.y, carried.home.z);
+    carried.item.el.classList.remove('is-wrong'); void carried.item.el.offsetWidth; carried.item.el.classList.add('is-wrong');
+  }
+  /** Touching a lantern takes it; touching another one swaps them. The one in her hands moves with her. */
+  function carry() {
+    const p = runner.position;
+    const near = runner.stunned === 0 && course[current]?.lanterns.find(item => item !== held && Math.hypot(p.x - item.home.x, p.z - item.home.z) < REACH);
+    if (near) {
+      if (held) { putLantern(held, held.home.x, held.home.y, held.home.z); held.item.el.classList.remove('is-held'); }
+      held = near; held.item.el.classList.add('is-held'); onHold(current, held.index);
+    }
+    if (held) putLantern(held, p.x, p.y + CARRY, p.z - 0.05);
   }
   const view = new THREE.Vector3();
   function placeLabels() {
     const k = height / (2 * Math.tan(camera.fov * Math.PI / 360));
     for (const item of labelItems) {
-      view.copy(item.position).applyMatrix4(camera.matrixWorldInverse);
+      view.copy(item.position).applyMatrix4(camera.matrixWorldInverse).y += item.up;
       const depth = -view.z;
       // Labels lie over the canvas and are not hidden by walls, so only the gate Lumi is facing shows them.
       if (!facing(course[item.gate]) || depth < 2.5 || depth > 48) { if (item.shown) { item.el.hidden = true; item.shown = false; } continue; }
@@ -397,6 +423,7 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
     if (runner.jumped) onCue('jump');
     sinceStep += dt;
     if (!arrived && runner.onFloor && runner.stunned === 0 && Math.hypot(runner.velocity.x, runner.velocity.z) > 0.4 && sinceStep >= 0.3) { sinceStep = sinceStep < 0.6 ? sinceStep - 0.3 : 0; onCue('step'); }
+    if (!arrived) carry();
     const s = -runner.position.z;
     if (runner.onFloor && slabAt(s)) lastFloorS = s;
     if (runner.position.y < checkpointFor(lastFloorS).top - WATER_DROP - 0.35) {
@@ -415,10 +442,8 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
         gate.walls.visible = gate.extras.visible = gate.alpha > 0;
       }
       gate.plaques.visible = facing(gate);
-      for (const door of gate.doors) {
-        if (door.open && door.slide < 1 && !reduced) { door.slide = Math.min(1, door.slide + dt * 2.4); door.panel.position.y = gate.top + WALL_HEIGHT / 2 - door.slide * (WALL_HEIGHT + 0.1); if (door.slide === 1) door.panel.visible = false; }
-        if (door.shake > 0) { door.shake = Math.max(0, door.shake - dt); door.panel.position.x = door.x + (reduced ? 0 : Math.sin(door.shake * 60) * 0.05 * (door.shake / 0.45)); }
-      }
+      if (gate.open && gate.slide < 1 && !reduced) { gate.slide = Math.min(1, gate.slide + dt * 2.4); gate.panel.position.y = gate.top + WALL_HEIGHT / 2 - gate.slide * (WALL_HEIGHT + 0.1); if (gate.slide === 1) gate.panel.visible = false; }
+      if (gate.shake > 0) { gate.shake = Math.max(0, gate.shake - dt); gate.panel.position.x = reduced ? 0 : Math.sin(gate.shake * 60) * 0.05 * (gate.shake / 0.45); }
     }
     if (!reduced) {
       for (const helper of helpers) helper.sprite.position.y = helper.y + Math.abs(Math.sin(clock * 3.2)) * 0.12;
@@ -440,7 +465,7 @@ export async function createMoonRun({ host, labels, gates, reduced = false, read
   return {
     get passed() { return current; },
     /** Course position and floor contact, for checks and for the tips. */
-    get state() { return { s: -runner.position.z, x: runner.position.x, y: runner.position.y, onFloor: runner.onFloor, arrived }; },
+    get state() { return { s: -runner.position.z, x: runner.position.x, y: runner.position.y, onFloor: runner.onFloor, arrived, held: held ? held.index : -1 }; },
     pause(value) { paused = !!value; last = performance.now(); },
     dispose() {
       stopped = true; cancelAnimationFrame(raf); resize.disconnect();

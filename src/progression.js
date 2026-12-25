@@ -91,7 +91,7 @@ export function getStageAction(state, round = 0) {
   const ready = (first ? firstReady(state, number) : stageReady(state, number)) && !ask;
   // 「다음」 대신 갈 곳의 이름(T3): 달 표면 비교로, 태양계 만들기로 … 잠겨 있을 때도 같은 이름을 보여 준다.
   const nextStep = chapters[number - 1].steps[1], toward = !hasFinal(nextStep) || (nextStep.charCodeAt(nextStep.length - 1) - 0xac00) % 28 === 8 ? '로' : '으로'; // ㄹ 받침도 「로」
-  // 12-22 3차: 2장은 예상·비교를 마친 뒤 달빛 길(날짜 순서대로 맞는 달 문 지나기)을 달려야 기록이 완성된다. 이미 기록을 받은 옛 저장은 그대로.
+  // 12-22 3차: 2장은 예상·비교를 마친 뒤 달빛 길(날짜에 맞는 달을 들고 문 여섯 개 열기)을 달려야 기록이 완성된다. 이미 기록을 받은 옛 저장은 그대로.
   const run = state.scene === 's2b' && state.bonus?.path !== 'done' && !state.evidence[2];
   const result = { label: first ? nextStep + toward : run ? '달빛 길 달리기' : '연구 기록 완성', action: first ? 'next' : run && ready ? 'bonus-path' : 'complete', disabled: !ready };
   if (ready) return result;
@@ -166,7 +166,7 @@ export function getLearningGuide(state, ui) {
   }
   if (state.scene === 's3b' && round === 1 && !['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].every(id => d.planets.groups[id]))
     return ui.piece ? { target: '.group-targets', text: '겉모습이 닮은 무리를 골라요. (선택 탐구)' } : { target: '.piece-tray', text: '선택 탐구예요. 행성을 골라 닮은 무리에 넣어 봐요.' };
-  if (next?.action === 'bonus-path') return { target: '#stage-next', text: '달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.' };
+  if (next?.action === 'bonus-path') return { target: '#stage-next', text: '날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.' };
   if (next && !next.disabled) return { target: '#stage-next', text: next.round === undefined ? recaps[state.scene] || '관측을 마쳤어요.' : '기록했어요. 다음으로 넘어가요.' };
   switch (state.scene) {
     case 's1a': {

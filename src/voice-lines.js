@@ -706,20 +706,20 @@ export const voiceLines = [
   {
     "id": "task-s2b-path",
     "speaker": "달토끼 기록원 루미",
-    "text": "달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.",
-    "src": "/assets/audio/voices/el-task-s2b-path.mp3"
+    "text": "날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.",
+    "src": "/assets/audio/voices/el-task-s2b-path-v2.mp3"
   },
   {
     "id": "hint-s2b-path",
     "speaker": "달토끼 기록원 루미",
-    "text": "표지판 날짜의 달과 밝은 쪽, 크기가 같은 문으로 가요.",
-    "src": "/assets/audio/voices/el-hint-s2b-path.mp3"
+    "text": "표지판에 적힌 날의 달을 떠올려요. 밝은 쪽과 밝은 부분의 크기가 같은 달을 들고 가요.",
+    "src": "/assets/audio/voices/el-hint-s2b-path-v2.mp3"
   },
   {
     "id": "hint-s2b-path-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "3D 길이 어려우면 달 카드로 문을 골라도 돼요.",
-    "src": "/assets/audio/voices/el-hint-s2b-path-2.mp3"
+    "text": "달리기가 어려우면 달 카드로 문을 열어도 돼요.",
+    "src": "/assets/audio/voices/el-hint-s2b-path-2-v2.mp3"
   },
   {
     "id": "task-s2a-cloud",

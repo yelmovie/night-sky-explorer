@@ -15,6 +15,12 @@
   - 새 그림 `guess-flag.webp`(원본 `references/generated/upgrade-20261225/guess-flag.png`), 새 음성 3줄(`el-*-s5a-polaris*-v2.mp3`, `docs/VOICE-PROVENANCE-20261225.json`). 옛 음성 3줄은 배포에서 뺀다.
   - 교사 안내서의 5a 줄·확인 기준과, 옛 설명이던 1a 배율(1.3~3배)·「달빛 길은 선택 보너스」(지금은 2장 기록을 완성하기 전에 지나는 길)를 실제 화면에 맞췄다.
   - 검증(빌드 파일, 소리 끔): `verify-playthrough`·`verify-education`·`verify-delivery-regressions`·`verify-narration` 통과·오류 0(깃발 흔들림을 고치기 바로 전 빌드), 앱 안 브라우저 1280×800·1024×768·800×1280·915×412에서 깃발·점선·칸 수가 잘리지 않음.
+- **할 일 1. 달빛 길: 먼저 고르고, 그다음 달리기 — 끝.** 문은 길 가운데 하나이고, 그 앞에 달 등불이 두세 개 서 있다. 표지판 날짜와 같은 달 등불을 들고 가야 문이 열린다. 빈손으로 부딪히면 「먼저 달 등불을 하나 들어요.」만 나오고 문은 그대로라, 문마다 차례로 부딪히는 방법으로는 첫 관문도 넘지 못한다.
+  - 판정 `src/moon-path.js` `judgeDoor(gate, held, misses)`(빈손과 틀린 달을 다르게 말한다), 자리 `src/moon-run-course.js` `lanternXs`, 그리기 `src/moon-run-stage.js`, 화면과 카드 방식 `src/moon-path-ui.js`. 「달 카드로 문 열기」도 달 고르기 → 문 누르기 두 단계로 같다.
+  - 지난 관문 수를 `state.pathPassed`(0~6, 없는 옛 저장은 0)에 적는다. 나갔다 오거나 새로 고쳐도 마지막으로 지난 관문 다음에서 시작하고, 다 지나면 0으로 돌아간다. `bonus.path`(`''`/`'done'`)는 그대로다.
+  - 새 그림 `run-stage/moon-lantern.webp`(원본 `references/generated/upgrade-20261225/moon-lantern.png`), 새 음성 3줄(`el-*-s2b-path*-v2.mp3`, `docs/VOICE-PROVENANCE-20261225.json`). 옛 음성 3줄은 배포에서 뺀다.
+  - `verify-playthrough`는 화면 크기를 바꾼 직후 달이 자리를 잡기 전에 눌러 첫 누르기를 잃는 때가 있어, 자리가 멈춘 뒤에 누르게 했다.
+  - 검증(빌드 파일, 소리 끔): `npm test` 249/249, `verify-moon-path`(빈손·틀린 달·나갔다 이어 가기·여섯 관문을 키보드 1280×800과 터치 1024×768로, 카드 방식, 3D를 못 쓰는 기기, `pathPassed`가 없는 옛 저장), `verify-playthrough`, `verify-narration` 통과·오류 0. 카드 화면은 앱 안 브라우저 1280×800·1024×768·800×1280·915×412에서 잘림·겹침 없음.
 
 ## 2026-12-24 「실제가 아니다」 안내 정리·다음 단추·스테이지 흐름 점검 — `81bd9f4f` 운영 반영, 4b 되묻기 목소리는 커밋·푸시(운영 반영은 조율 채팅)
 

@@ -80,6 +80,8 @@ export function freshState() {
     replayStars: {},
     // Optional bonus rewards. A save written before a key existed opens with that key empty.
     bonus: { cloudy: "", planet: "", path: "" },
+    // 달빛 길에서 지나온 문 수(2026-12-25, 0~6). 나갔다 와도 이어서 하고, 다 지나면 0으로 돌아간다. 이 값이 없는 옛 저장은 0이다.
+    pathPassed: 0,
     evidence: {},
     core: { connections: {}, angle: 15, restored: false, reportSeen: false },
     legacyV1: null,
@@ -401,6 +403,7 @@ export function restore(raw) {
   s.replayStars = Object.fromEntries(stageIds.filter((n) => raw.replayStars?.[n] === true && s.evidence[n]).map((n) => [n, true]));
   for (const key of Object.keys(s.stats)) s.stats[key] = Math.round(bounded(s.stats[key], 0, 9999, 0));
   for (const key of Object.keys(s.bonus)) s.bonus[key] = s.bonus[key] === "done" ? "done" : "";
+  if (![1, 2, 3, 4, 5, 6].includes(s.pathPassed)) s.pathPassed = 0;
   s.core.restored = !!s.core.restored && coreReady(s);
   s.visited = [...new Set(s.visited.filter((n) => stageIds.includes(n)))];
   s.name = s.name.trim().slice(0, 20) || "별빛 연구원";

@@ -1,7 +1,7 @@
 // Layout of the hill path, in metres. `s` is the distance walked from the start; the scene puts it at z = -s.
 // The path is a hill on Earth: ordinary jump height, no low-gravity moves. Pure data so tests can check it.
 export const HALF = 4.8;          // half width of the path
-export const DOOR_HALF = 1.1;     // half width of one door opening
+export const DOOR_HALF = 1.1;     // half width of the door opening, in the middle of the wall
 export const WALL = 0.25;         // half thickness of a gate wall
 export const JUMP_REACH = 2.5;    // a running jump clears about this far (see moon-run-stage.js)
 // Three parts: practice (flat), apply (one step up, one lantern stone), challenge (another step, two stones).
@@ -25,7 +25,11 @@ export const stones = [
 export const gateS = [16, 32, 52, 67, 90, 106];
 export const arriveS = 110.5;
 export const observatoryS = 115;
-export const doorXs = count => (count === 2 ? [-2.2, 2.2] : [-3.2, 0, 3.2]);
+/** Moon lanterns stand this far before their gate, beside the lane that runs straight to the door,
+    so Lumi never picks one up by only running ahead. REACH is how near she must come to take one. */
+export const LANTERN_GAP = 2.8;
+export const REACH = 0.8;
+export const lanternXs = count => (count === 2 ? [-2.2, 2.2] : [-3.9, -1.9, 2.2]);
 export const slabAt = s => slabs.find(slab => s >= slab.s0 && s <= slab.s1) || null;
 /** The floor or stepping stone under a point, or null over a stream. */
 export function groundAt(s, x = 0) {

@@ -13,7 +13,7 @@ export function nextTask(state) {
   const scene = state.scene, drafts = state.drafts;
   if (!/^s[1-5][ab]$/.test(scene)) return '지도에서 빛나는 다음 시설로 함께 가요.';
   const number = +scene[1], part = scene.at(-1);
-  if (scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return '달빛 길을 달려 날짜 순서대로 맞는 달 문을 지나요.';
+  if (scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return '날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.';
   if (cloudStep(state)) return '구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.';
   // 인증서의 「달 다시 관측」: 오른쪽 아래 단추가 인증서로 돌아가는 단추라 「다음 활동」이라고 하지 않는다.
   if (scene === 's2a' && learningUI.moonAgain) return '날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.';
@@ -47,7 +47,7 @@ export function hints(state) {
     s5a: ['별을 번호 순서대로 눈으로 따라가요. 꺾이는 곳과 길게 뻗은 곳을 찾아봐요.', '위쪽과 아래쪽 별 무리 탭을 바꿔 가며 모두 관찰해요.'],
     s5b: ['별을 차례로 누르면 마지막 별에서 계속 이어져요. 새 연결 시작으로 끊을 수 있어요.', '두 선 이상 만든 뒤 패턴을 저장해요. 기준과 다른 선도 좋아요. 기준선과 비교해 맞는 문장을 골라요.'],
   };
-  if (state.scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return [common, '표지판 날짜의 달과 밝은 쪽, 크기가 같은 문으로 가요.', '3D 길이 어려우면 달 카드로 문을 골라도 돼요.'];
+  if (state.scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return [common, '표지판에 적힌 날의 달을 떠올려요. 밝은 쪽과 밝은 부분의 크기가 같은 달을 들고 가요.', '달리기가 어려우면 달 카드로 문을 열어도 돼요.'];
   if (cloudStep(state)) return [common, '달을 보지 못했는데 달 그림을 그려도 될까요?', '달이 없어진 걸까요, 구름에 가려 안 보이는 걸까요?'];
   if (state.scene === 's5a' && polarisPhase(state)) return [common, '국자 끝에 있는 두 별을 고르고 깃발을 꽂아요. 그다음 노란 손잡이를 끌어 봐요.', '두 별 사이만큼 한 칸씩 더 가요. 점선이 가리키는 쪽에 있는 별이에요.'];
   return [common, ...(details[state.scene] || ['빛나는 시설을 누르면 내가 뒤따라가요.', '시설마다 관찰과 비교를 마치면 불빛이 돌아와요.'])];

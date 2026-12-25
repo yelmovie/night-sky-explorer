@@ -69,6 +69,45 @@
       "asr": "두 별 사이만큼 한 칸씩 더 가요 점선이 가리키는 쪽에 있는 별이에요",
       "file": "public/assets/audio/voices/el-hint-s5a-polaris-2-v2.mp3",
       "sha256": "e1680c8861fb53875942edffc80ac6f3af57f1da1510416fac48ae4d4267237d"
+    },
+    {
+      "id": "task-s2b-path",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "68ZbtRkBix3uDp1uMwFg",
+      "text": "날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.",
+      "prompt": "[friendly] 날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.",
+      "asr": "날짜에 맞는 달을 들고 달빛길의 문을 차례로 열어요.",
+      "file": "public/assets/audio/voices/el-task-s2b-path-v2.mp3",
+      "sha256": "a9a25cda5bca0291a303cfbb74924ff1540789c97af376e7538a0496a1adf83b"
+    },
+    {
+      "id": "hint-s2b-path-2",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "DNCDxSZ4ksoZfI0P6xjF",
+      "text": "달리기가 어려우면 달 카드로 문을 열어도 돼요.",
+      "prompt": "[friendly] 달리기가 어려우면 달 카드로 문을 열어도 돼요.",
+      "asr": "달리기가 어려우면 달 카드로 문을 열어도 돼요.",
+      "file": "public/assets/audio/voices/el-hint-s2b-path-2-v2.mp3",
+      "sha256": "bd9eb41f63da54c9acf399ee879f49c998fd79568e16c7a7a5267ca7a1844f06"
+    },
+    {
+      "id": "hint-s2b-path",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "b1uWlGc1iUzY8VhFhzIQ",
+      "text": "표지판에 적힌 날의 달을 떠올려요. 밝은 쪽과 밝은 부분의 크기가 같은 달을 들고 가요.",
+      "prompt": "[friendly] 표지판에 적힌 날의 달을 떠올려요. 밝은 쪽과 밝은 부분의 크기가 같은 달을 들고 가요.",
+      "asr": "표지판에 적힌 날의 달을 떠올려요. 밝은 쪽과 밝은 부분의 크기가 같은 달을 들고 가요.",
+      "file": "public/assets/audio/voices/el-hint-s2b-path-v2.mp3",
+      "sha256": "ad498cf6348863e333b2d9a5fbe8175961afd67d263a0f58efe6b163c52c7843"
     }
   ]
 }

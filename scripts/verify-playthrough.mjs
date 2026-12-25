@@ -26,7 +26,11 @@ const scene = name => page.locator(`[data-scene="${name}"]`).waitFor();
 const nextActivity = () => page.locator('#stage-next').click();
 const roundOpens = number => page.waitForFunction(n => document.querySelector(`[data-learning="round-${n}"]`)?.getAttribute('aria-pressed') === 'true', number);
 async function tapMoon(point) {
-  const [x, y] = point.split('-').map(Number), box = await page.locator('#surface-moon').boundingBox();
+  // 화면 크기를 바꾼 바로 뒤에는 달이 아직 자리를 옮기는 중이라, 자리가 멈춘 뒤에 누른다.
+  const [x, y] = point.split('-').map(Number), box = await page.locator('#surface-moon').evaluate(async moon => {
+    let last = '', now;
+    for (;;) { const r = moon.getBoundingClientRect(); now = { x: r.x, y: r.y, width: r.width, height: r.height }; if (JSON.stringify(now) === last) return now; last = JSON.stringify(now); await new Promise(done => setTimeout(done, 120)); }
+  });
   await page.mouse.click(box.x + box.width * x / 100, box.y + box.height * y / 100);
 }
 async function wipeFog() {
@@ -186,14 +190,15 @@ try {
   await page.locator('[data-run-start="cards"]').click();
   for (const day of pathDays) {
     const answer = phase(day), want = `밝은 부분 ${Math.round(answer.amount)}%, ${answer.side === 'right' ? '오른쪽' : '왼쪽'}`;
-    const labels = await page.locator('.moon-run-door svg.moon-art').evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
-    await page.locator('.moon-run-door').nth(labels.findIndex(text => text.includes(want))).click();
-    await page.waitForTimeout(250);
+    await page.locator(`.moon-run-door[data-day="${day}"]:not(.is-open)`).waitFor();
+    const labels = await page.locator('.moon-run-lantern svg.moon-art').evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
+    await page.locator('.moon-run-lantern').nth(labels.findIndex(text => text.includes(want))).click();
+    await page.locator('.moon-run-door').click();
   }
   await page.locator('.moon-run-done [data-action="close-modal"]').click();
   assert.equal((await stored()).bonus.path, 'done');
   await page.waitForFunction(() => document.querySelector('#stage-next')?.textContent === '연구 기록 완성', null, { timeout: 3000 });
-  pass('Stage 2 runs the moonlit path: six moon doors in date order before the record');
+  pass('Stage 2 runs the moonlit path: the right moon is carried to each of six doors before the record');
   await complete(2);
   // 2026-11-30부터 입체 모형이 기본 화면이다. 구름 닦기 흐름은 그림 보기로 바꿔서 확인하고, 입체 관찰 지점 찾기는 아래에서 따로 확인한다.
   assert.equal((await stored()).drafts.planets.selected, 'mercury', 'the survey starts from Mercury');

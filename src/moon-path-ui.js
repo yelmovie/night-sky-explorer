@@ -4,8 +4,9 @@ import { button } from './ui.js';
 import { bindDirectionPad, mapKeyDirection, MAP_VECTORS } from './map-controls.js';
 import { pathDays, pathSections, pathGates, judgeDoor, finishPath, pathHelpAfter } from './moon-path.js';
 
-// Screen layer of the bonus "달빛 길 따라가기": start card, HUD, buttons, the card fallback and the reward.
-// Both ways of playing (running in 3D, or choosing a moon card) ask judgeDoor() and share one progress count.
+// Screen layer of "달빛 길 따라가기": start card, HUD, buttons, the card fallback and the reward.
+// Both ways of playing (running in 3D, or pressing cards) hold a moon first, then ask judgeDoor() at the door.
+// state.pathPassed keeps the gates already passed, so leaving and coming back goes on from there.
 const idle = { x: 0, y: 0, jump: false };
 const typing = target => !!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
 
@@ -57,8 +58,8 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
   const body = `<div class="moon-run" data-view="intro">
     <section class="moon-run-intro">
       <img class="moon-run-art" src="/assets/generated/run-stage/start-card.webp" alt="" width="1280" height="720" decoding="async" draggable="false">
-      <p class="bonus-lead">표지판의 날짜와 같은 달이 걸린 문으로 가요.</p>
-      <div class="moon-run-actions">${reduced ? start('달 카드로 문 고르기', 'cards', 'primary') + start('3D 길로 달리기', 'run', 'secondary') : start('달빛 길 출발', 'run', 'primary') + start('달 카드로 문 고르기', 'cards', 'secondary')}</div>
+      <p class="bonus-lead"></p>
+      <div class="moon-run-actions">${reduced ? start('달 카드로 문 열기', 'cards', 'primary') + start('3D 길로 달리기', 'run', 'secondary') : start('달빛 길 출발', 'run', 'primary') + start('달 카드로 문 열기', 'cards', 'secondary')}</div>
       <details class="moon-run-reference"><summary>내가 관측한 달</summary><div class="moon-run-record">${moons()}</div></details>
     </section>
     <section class="moon-run-game">
@@ -72,7 +73,7 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       <p class="moon-run-tip" role="status" aria-live="polite"></p>
       <div class="moon-run-pad" role="group" aria-label="루미 움직이기">${arrows.map(([direction, label, glyph]) => `<button type="button" data-run-dir="${direction}" aria-label="${label}">${glyph}</button>`).join('')}</div>
       <button type="button" class="moon-run-jump" data-run="jump" aria-label="점프">점프</button>
-      <button type="button" class="btn secondary moon-run-switch" hidden>걷지 않고 문 고르기</button>
+      <button type="button" class="btn secondary moon-run-switch" hidden>걷지 않고 달 고르기</button>
     </section>
     <section class="moon-run-done">
       <h3 tabindex="-1">관측소에 도착했어요!</h3>
@@ -88,8 +89,8 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
     const host = find('.moon-run-stage'), cards = find('.moon-run-cards'), tipLine = find('.moon-run-tip'), switchButton = find('.moon-run-switch');
     // The start picture is decoration: if it cannot load, the card simply has none.
     find('.moon-run-art').addEventListener('error', event => event.target.remove(), { once: true });
-    let gates = pathGates(), current = 0, misses = 0, view = 'intro', stage = null, input = null, timer = 0, tipTimer = 0;
-    const show = next => { view = next; root.dataset.view = next; };
+    let gates = pathGates(), current = 0, held = -1, misses = 0, view = 'intro', stage = null, input = null, timer = 0, tipTimer = 0;
+    const show = next => { view = next; root.dataset.view = next; if (next === 'intro') find('.bonus-lead').textContent = state.pathPassed ? `지난번에 문을 ${state.pathPassed}개 열었어요. 거기서 이어 가요.` : '표지판 날짜와 같은 달을 들고 문으로 가요.'; };
     /** The goal lives once, in the target pill above. This line only carries hints and remarks: hints stay until
         the next event, passing remarks clear themselves after a few seconds. */
     function tip(text, tone = 'hint', passing = false) {
@@ -108,13 +109,17 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       prev.hidden = !current;
       if (current) { prev.firstElementChild.innerHTML = dayMoon(gates[current - 1].day); prev.lastElementChild.textContent = `지난 문 · ${gates[current - 1].day}일째`; }
     }
-    /** The one place a door is judged, for the 3D path and for the cards. */
-    function tryDoor(gateIndex, doorIndex) {
+    /** Lumi takes a moon: from the path in 3D, or by pressing its card. */
+    function hold(index) { held = index; sound.play('place'); tip(current ? '' : '달을 들었어요. 이제 문으로 가요.', 'hint', true); }
+    /** The one place a door is judged, for the 3D path and for the cards: only the moon in her hands counts. */
+    function tryDoor(gateIndex) {
       const gate = gates[gateIndex];
       if (gateIndex !== current || !gate) return { ok: false };
-      const result = judgeDoor(gate, doorIndex, misses);
-      if (result.ok) {
-        current++; misses = 0; sound.play('discover'); switchButton.hidden = true; hud();
+      const result = judgeDoor(gate, held, misses);
+      held = -1;
+      if (result.reason === 'empty') tip(result.hint);
+      else if (result.ok) {
+        current++; misses = 0; state.pathPassed = current; persist(); sound.play('discover'); switchButton.hidden = true; hud();
         tip(`${gate.day}일째 달의 문이 열렸어요!`, 'success', view === 'run');
       } else {
         misses++; track(state, 'retries'); persist(); sound.play('retry'); tip(result.hint);
@@ -126,7 +131,7 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
     function cleanup() { events.abort(); clearTimeout(timer); clearTimeout(tipTimer); stopRun(); delete element.ownerDocument.defaultView.__moonRun; }
     function finish() {
       const fresh = finishPath(state, current);
-      if (fresh) persist();
+      persist();
       stopRun(); sound.play('success'); show('done');
       find('.moon-run-reward span').textContent = fresh ? `${quest.reward}를 연구 키트에 담았어요.` : `${quest.reward}는 이미 연구 키트에 있어요.`;
       showCompletedCard?.();
@@ -134,10 +139,14 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
     }
     function drawCards() {
       const gate = gates[current];
-      cards.innerHTML = `<div class="moon-run-doors" role="group" aria-label="달이 걸린 문 고르기">${gate.doors.map((door, index) => `<button type="button" class="moon-run-door" data-door="${index}"><span class="sr-only">${index + 1}번 문 · </span>${moonSVG(door.amount, door.side)}</button>`).join('')}</div>`;
+      cards.innerHTML = `<div class="moon-run-lanterns" role="group" aria-label="들고 갈 달 고르기">${gate.moons.map((moon, index) => `<button type="button" class="moon-run-lantern" data-moon="${index}" aria-pressed="false"><span class="sr-only">${index + 1}번 달 · </span>${moonSVG(moon.amount, moon.side)}</button>`).join('')}</div>
+        <button type="button" class="moon-run-door" data-day="${gate.day}"><span class="moon-run-frame"></span><span class="moon-run-panel"></span><b>${gate.day}일째 문 열기</b></button>`;
     }
+    const press = index => cards.querySelectorAll('[data-moon]').forEach((item, at) => item.setAttribute('aria-pressed', String(at === index)));
     function startCards(message = '') {
-      stopRun(); show('cards'); switchButton.hidden = true; hud(); drawCards();
+      stopRun(); held = -1; show('cards'); switchButton.hidden = true; hud();
+      if (current >= gates.length) { finish(); return; }
+      drawCards();
       tip(message);
       cards.querySelector('button')?.focus({ preventScroll: true });
     }
@@ -150,11 +159,12 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
         const controls = bindRunInput(root, () => view !== 'run' || !stage || element.ownerDocument.hidden, signal);
         input = controls;
         const made = await createMoonRun({
-          host, labels: find('.moon-run-labels'), gates, reduced,
+          host, labels: find('.moon-run-labels'), gates, start: current, reduced,
           // If the dialog is replaced without a close event, the next frame notices and frees the 3D scene.
           read: () => { if (!root.isConnected) { queueMicrotask(cleanup); return idle; } return controls.read(); },
           // A closed door Lumi runs into: the same bump the map uses when a villain touches the hero, beside the retry tone.
-          onDoor: (gateIndex, doorIndex) => { const result = tryDoor(gateIndex, doorIndex); if (!result.ok && gateIndex === current) sound.mapCue?.('contact'); return result; },
+          onDoor: gateIndex => { const result = tryDoor(gateIndex); if (!result.ok && gateIndex === current) sound.mapCue?.('contact'); return result; },
+          onHold: (gateIndex, moonIndex) => hold(moonIndex),
           onNear: kind => tip(kind === 'jump' ? '개울은 점프로 건너요. 점프 버튼이나 스페이스를 눌러요.' : '턱은 점프로 올라가요.', 'hint', true),
           onFall: () => { sound.mapCue?.('splash'); tip('개울에 빠졌어요. 조금 앞에서 다시 달려요. 개울 앞에서 점프!', 'hint', true); },
           // Footsteps and the jump whoosh (sound.js stepCue, mapCues.jump).
@@ -174,22 +184,29 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       }
     }
     function begin(mode) {
-      clearTimeout(timer); stopRun(); gates = pathGates(Math.random); current = 0; misses = 0;
+      clearTimeout(timer); stopRun(); gates = pathGates(Math.random); current = state.pathPassed; held = -1; misses = 0;
       if (mode === 'run') startRun(); else startCards();
     }
     root.addEventListener('click', event => {
-      const starter = event.target.closest('[data-run-start]'), door = event.target.closest('.moon-run-door');
+      const starter = event.target.closest('[data-run-start]'), moon = event.target.closest('[data-moon]'), door = event.target.closest('.moon-run-door');
       if (starter) return begin(starter.dataset.runStart);
       if (event.target.closest('[data-run-again]')) { show('intro'); find('[data-run-start]').focus({ preventScroll: true }); return; }
       if (event.target.closest('.moon-run-switch')) return startCards('달 카드로 이어 가요. 지나온 문은 그대로예요.');
-      if (door && view === 'cards') {
-        const result = tryDoor(current, +door.dataset.door);
-        if (result.ok) { if (current >= gates.length) finish(); else { drawCards(); cards.querySelector('button')?.focus({ preventScroll: true }); } return; }
-        const again = cards.querySelector(`[data-door="${door.dataset.door}"]`);
-        again.classList.add('is-wrong'); again.focus({ preventScroll: true });
-      }
+      if (view !== 'cards' || cards.dataset.opening) return;
+      if (moon) { hold(+moon.dataset.moon); press(held); return; }
+      if (!door) return;
+      const carried = cards.querySelector('[aria-pressed="true"]'), result = tryDoor(current);
+      press(-1);
+      if (!result.ok) { door.classList.remove('is-wrong'); carried?.classList.remove('is-wrong'); void door.offsetWidth; (carried || door).classList.add('is-wrong'); return; }
+      // The moon hangs over the open door for a moment before the next gate comes.
+      door.querySelector('.moon-run-frame').append(carried.querySelector('svg')); door.classList.add('is-open'); carried.classList.add('is-gone');
+      cards.dataset.opening = 'true';
+      timer = setTimeout(() => {
+        delete cards.dataset.opening;
+        if (current >= gates.length) finish(); else { drawCards(); cards.querySelector('button').focus({ preventScroll: true }); }
+      }, reduced ? 500 : 900);
     }, { signal });
     element.addEventListener('close', cleanup, { once: true });
-    hud();
+    show('intro'); hud();
   }, button('닫기', 'close-modal', 'primary'));
 }

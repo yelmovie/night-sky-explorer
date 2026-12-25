@@ -1,5 +1,6 @@
-// Bonus "달빛 길 따라가기": plays the 3D hill path to the end with the keyboard and with two fingers on the
-// on-screen buttons, then checks wrong doors, the saved record, the card way, a device without WebGL and old saves.
+// "달빛 길 따라가기": plays the 3D hill path to the end with the keyboard and with two fingers on the on-screen
+// buttons. Lumi takes a moon lantern first and carries it to the door; bumping doors alone must never open one.
+// Then it checks wrong moons, leaving and coming back, the saved record, the card way, no WebGL and old saves.
 // Usage: PLAYWRIGHT_MODULE=<playwright-core/index.mjs> BROWSER_EXECUTABLE=<chrome> TEST_URL=http://127.0.0.1:5183 node scripts/verify-moon-path.mjs
 // TEST_ONLY=live skips everything that needs local fixtures except the two full runs. SHOT_DIR keeps screenshots.
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { SAVE_KEY } from '../src/state.js';
 import { phase } from '../src/drawing.js';
 import { pathDays } from '../src/moon-path.js';
-import { gateS, doorXs, slabAt, stones } from '../src/moon-run-course.js';
+import { gateS, lanternXs, LANTERN_GAP, slabAt, stones } from '../src/moon-run-course.js';
 import { completedState } from './shot-fixture.mjs';
 
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
@@ -50,48 +51,60 @@ async function startRun(page, button = '[data-run-start="run"]') {
   await page.click(button);
   await page.locator('.moon-run-stage[data-ready="true"]').waitFor({ timeout: 20000 });
 }
-/** Reads which door of the next gate shows phase(day), the same way a learner compares the moons. */
-async function doorsOf(page, gate) {
-  const labels = await page.evaluate(() => [...document.querySelectorAll('.moon-run-labels > .moon-run-moon svg.moon-art, .moon-run-door svg.moon-art')].map(svg => svg.getAttribute('aria-label')));
+/** Reads which moon of the next gate shows phase(day), the same way a learner compares them. */
+async function moonsOf(page, gate) {
+  const labels = await page.evaluate(() => [...document.querySelectorAll('.moon-run-labels > .moon-run-moon svg.moon-art, .moon-run-lantern svg.moon-art')].map(svg => svg.getAttribute('aria-label')));
   const counts = [2, 2, 2, 2, 3, 3], from = labels.length > 3 ? counts.slice(0, gate).reduce((a, b) => a + b, 0) : 0;
   const answer = phase(pathDays[gate]), mine = labels.slice(from, from + counts[gate]);
   const right = mine.findIndex(text => text.includes(`밝은 부분 ${Math.round(answer.amount)}%`) && text.includes(answer.side === 'right' ? '오른쪽' : '왼쪽'));
-  assert.ok(right >= 0, `${pathDays[gate]}일째 정답 문이 화면에 있다`);
-  return { right, wrong: (right + 1) % counts[gate], xs: doorXs(counts[gate]) };
+  assert.ok(right >= 0, `${pathDays[gate]}일째 달이 화면에 있다`);
+  return { right, wrong: (right + 1) % counts[gate], xs: lanternXs(counts[gate]) };
+}
+/** Card way: waits for that gate, takes its right moon and presses the door. */
+async function openGate(page, gate) {
+  await page.locator(`.moon-run-door[data-day="${pathDays[gate]}"]:not(.is-open)`).waitFor({ timeout: 5000 });
+  await page.click(`[data-moon="${(await moonsOf(page, gate)).right}"]`);
+  await page.click('.moon-run-door');
 }
 const ground = s => slabAt(s) || stones.find(stone => s >= stone.s0 && s <= stone.s1);
-/** Drives Lumi from the current place. `hands` presses and releases; decisions come from the stage state only. */
-async function drive(page, hands, { until = state => state.arrived, wrongAt = -1, wrongTimes = 0, limit = 150000 } = {}) {
+/** Drives Lumi from the current place. `hands` presses and releases; decisions come from the stage state only.
+    bump: runs straight into the door without ever taking a moon. */
+async function drive(page, hands, { until = state => state.arrived, wrongAt = -1, wrongTimes = 0, bump = false, limit = 240000 } = {}) {
   const started = Date.now(), tips = new Set();
   let misses = 0, last = null;
   while (Date.now() - started < limit) {
     const state = await page.evaluate(() => window.__moonRun?.state || null);
     if (!state) break;
     last = state;
-    if (until(state)) break;
+    if (until(state, tips)) break;
     const gate = state.passed;
-    let targetX = 0;
-    // Line up with a door only on the last stretch before it, after the stream is behind.
-    if (gate < gateS.length && gateS[gate] - state.s < 5) {
-      const doors = await doorsOf(page, gate);
-      const useWrong = gate === wrongAt && misses < wrongTimes;
-      targetX = doors.xs[useWrong ? doors.wrong : doors.right];
+    let targetX = 0, targetS = Infinity;
+    // On the last stretch before a gate, after the stream is behind: fetch a moon, then go to the door.
+    if (!bump && gate < gateS.length && gateS[gate] - state.s < 5.5) {
+      const moons = await moonsOf(page, gate), row = gateS[gate] - LANTERN_GAP;
+      const want = gate === wrongAt && misses < wrongTimes ? moons.wrong : moons.right, lined = Math.abs(state.x - moons.xs[want]) < 0.3;
+      // She lines up in front of the row and steps up to one moon, so no other lantern is touched on the way.
+      if (state.held !== want && !lined && state.s > row - 1) { targetX = state.x; targetS = row - 1.4; }
+      else if (state.held !== want) { targetX = moons.xs[want]; targetS = lined ? row : row - 1.4; }
+      else if (state.s < row + 1) { targetX = state.x; targetS = row + 1.2; }
+      else targetS = Math.abs(state.x) < 0.6 ? Infinity : row + 1.2;
     }
     const stone = stones.find(item => item.s0 - state.s < 3 && item.s1 > state.s);
     if (stone) targetX = stone.x;
     const here = ground(state.s), next = ground(state.s + 0.55);
-    await hands.steer({ left: state.x - targetX > 0.25, right: targetX - state.x > 0.25, up: true });
-    if (state.onFloor && here && (!next || next.top > here.top + 0.1)) await hands.jump();
+    const up = targetS - state.s > 0.25;
+    await hands.steer({ left: state.x - targetX > 0.25, right: targetX - state.x > 0.25, up, down: state.s - targetS > 0.25 });
+    if (up && state.onFloor && here && (!next || next.top > here.top + 0.1)) await hands.jump();
     tips.add(await tipText(page));
-    // Each wrong door shows a new hint line, so the hint lines seen so far count the misses.
-    if (gate === wrongAt) misses = [...tips].filter(text => /어느 쪽이 밝은지|보름 전후|커졌는지|밝은 부분만 비교/.test(text)).length;
+    // Each wrong moon shows a new hint line, so the hint lines seen so far count the misses.
+    if (gate === wrongAt) misses = [...tips].filter(text => /어느 쪽이 밝았는지|보름 전후|커졌는지|밝은 부분만 비교/.test(text)).length;
     await sleep(25);
   }
   await hands.steer({});
   return { state: last, tips: [...tips], seconds: (Date.now() - started) / 1000 };
 }
 function keyboard(page) {
-  const held = new Set(), keys = { left: 'ArrowLeft', right: 'KeyD', up: 'KeyW' };
+  const held = new Set(), keys = { left: 'ArrowLeft', right: 'KeyD', up: 'KeyW', down: 'ArrowDown' };
   return {
     async steer(want) { for (const [name, key] of Object.entries(keys)) { if (want[name] && !held.has(key)) { held.add(key); await page.keyboard.down(key); } if (!want[name] && held.has(key)) { held.delete(key); await page.keyboard.up(key); } } },
     async jump() { await page.keyboard.press('Space'); },
@@ -101,13 +114,13 @@ function keyboard(page) {
 async function fingers(page) {
   const client = await page.context().newCDPSession(page);
   const center = async selector => { const box = await page.locator(selector).boundingBox(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
-  const pad = { up: await center('[data-run-dir="up"]'), left: await center('[data-run-dir="left"]'), right: await center('[data-run-dir="right"]') }, jumpAt = await center('.moon-run-jump');
+  const pad = { up: await center('[data-run-dir="up"]'), down: await center('[data-run-dir="down"]'), left: await center('[data-run-dir="left"]'), right: await center('[data-run-dir="right"]') }, jumpAt = await center('.moon-run-jump');
   let on = null;
   const send = (type, points) => client.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(point => ({ x: Math.round(point.x), y: Math.round(point.y), id: point.id, radiusX: 8, radiusY: 8, force: 1 })) });
   return {
     async steer(want) {
       // One finger gives one direction at a time: line up first, then run forward.
-      const next = want.left ? 'left' : want.right ? 'right' : want.up ? 'up' : null;
+      const next = want.left ? 'left' : want.right ? 'right' : want.up ? 'up' : want.down ? 'down' : null;
       if (next === on) return;
       if (!next) await send('touchEnd', []);
       else if (!on) await send('touchStart', [{ ...pad[next], id: 1 }]);
@@ -125,7 +138,7 @@ async function fingers(page) {
   };
 }
 
-// 1. Keyboard, 1280x800: two wrong doors first, then the whole path.
+// 1. Keyboard, 1280x800: empty hands and two wrong moons first, then two gates, out and back in, then the rest.
 {
   const page = await open(finished());
   assert.equal(await page.locator('.bonus-card').count(), 3);
@@ -142,14 +155,29 @@ async function fingers(page) {
   const before = (await stored(page)).stats.retries;
   await shot(page, 'start-1280x800');
   const hands = keyboard(page);
+  await drive(page, hands, { bump: true, until: (state, tips) => state.passed > 0 || [...tips].some(text => /먼저 달 등불/.test(text)) });
+  const bumped = await drive(page, hands, { bump: true, until: state => state.passed > 0, limit: 5000 });
+  assert.equal(bumped.state.passed, 0, '문에 부딪히기만 하면 첫 문도 열리지 않는다');
+  assert.equal((await stored(page)).stats.retries, before, '빈손은 다시 생각한 횟수로 세지 않는다');
   const tried = await drive(page, hands, { wrongAt: 0, wrongTimes: 2, until: state => state.passed >= 1 });
-  assert.ok(tried.tips.some(text => /어느 쪽이 밝은지/.test(text)), '첫 힌트는 밝은 쪽을 묻는다');
+  assert.ok(tried.tips.some(text => /어느 쪽이 밝았는지/.test(text)), '첫 힌트는 밝은 쪽을 묻는다');
   assert.ok(tried.tips.some(text => /보름 전후/.test(text)), '두 번째 힌트는 달 모양 변화를 떠올리게 한다');
   assert.equal(await page.locator('.moon-run-moon.is-lit').count(), 0);
   const saved = await stored(page);
-  assert.ok(saved.stats.retries >= before + 2, '다른 문은 다시 생각한 횟수로 남는다');
+  assert.equal(saved.stats.retries, before + 2, '다른 달은 다시 생각한 횟수로 남는다');
   assert.equal(saved.bonus.path, '', '문 하나로는 완료가 기록되지 않는다');
+  assert.equal(saved.pathPassed, 1);
   await shot(page, 'gate-1-open-1280x800');
+  await drive(page, hands, { until: state => state.passed >= 2 });
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.click('[data-action="bonus-path"]');
+  assert.match(await page.locator('.bonus-lead').textContent(), /문을 2개 열었어요/);
+  await page.click('[data-run-start="run"]');
+  await page.locator('.moon-run-stage[data-ready="true"]').waitFor({ timeout: 20000 });
+  const back = await page.evaluate(() => window.__moonRun.state);
+  assert.ok(back.passed === 2 && back.s > gateS[1] && back.s < gateS[1] + 3, `나갔다 오면 마지막으로 연 문 앞에서 시작한다 (${JSON.stringify(back)})`);
+  await shot(page, 'back-1280x800');
   const run = await drive(page, hands);
   assert.equal(run.state.arrived, true, `키보드로 관측소에 도착 (${JSON.stringify(run.state)})`);
   assert.equal(run.state.passed, 6);
@@ -158,6 +186,7 @@ async function fingers(page) {
   assert.deepEqual(await repeatedIds(page), []);
   assert.deepEqual(await page.locator('.moon-run-done .moon-run-record svg.moon-art').evaluateAll(items => items.map(item => item.getAttribute('aria-label').replace(/ 달 학습 모형/, ''))), pathDays.map(day => `밝은 부분 ${Math.round(phase(day).amount)}%, ${phase(day).side === 'right' ? '오른쪽' : '왼쪽'}`));
   assert.equal((await stored(page)).bonus.path, 'done');
+  assert.equal((await stored(page)).pathPassed, 0, '끝까지 간 뒤에는 첫 문부터 다시 한다');
   assert.match(await page.locator('.moon-run-reward').textContent(), /달빛 길잡이 카드를 연구 키트에 담았어요/);
   assert.equal(await page.locator('.moon-run-canvas').count(), 0, '도착하면 3D 화면을 해제한다');
   await page.click('.moon-run-done [data-action="close-modal"]');
@@ -168,7 +197,7 @@ async function fingers(page) {
   assert.equal(again.bonus.path, 'done', '새로고침 뒤에도 기록이 남는다');
   assert.equal(again.core.restored, true);
   assert.equal(Object.keys(again.evidence).length, 5);
-  console.log(`PASS keyboard 1280x800: wrong doors, six gates, saved (${Math.round(tried.seconds + run.seconds)}s)`);
+  console.log(`PASS keyboard 1280x800: empty hands, wrong moons, out and back in, six gates, saved (${Math.round(tried.seconds + run.seconds)}s)`);
   await page.context().close();
 }
 
@@ -192,22 +221,25 @@ async function fingers(page) {
 }
 
 if (process.env.TEST_ONLY !== 'live') {
-  // 3. Card way (shown first when motion is reduced): three misses without a marked answer, then all six.
+  // 3. Card way (shown first when motion is reduced): take a moon, press the door. Three misses without a marked answer, then all six.
   {
     const page = await open(finished(s => { s.settings.reducedMotion = true; }));
     await page.click('[data-action="bonus-path"]');
-    assert.match(await page.locator('.moon-run-intro .btn.primary').textContent(), /달 카드로 문 고르기/);
+    assert.match(await page.locator('.moon-run-intro .btn.primary').textContent(), /달 카드로 문 열기/);
     await page.click('[data-run-start="cards"]');
     assert.equal(await view(page), 'cards');
     assert.equal(await page.locator('.moon-run-canvas').count(), 0);
-    const first = await doorsOf(page, 0);
-    for (let i = 0; i < 3; i++) await page.click(`.moon-run-door[data-door="${first.wrong}"]`);
+    const first = await moonsOf(page, 0);
+    await page.click('.moon-run-door');
+    assert.match(await tipText(page), /먼저 달 등불/);
+    for (let i = 0; i < 3; i++) { await page.click(`[data-moon="${first.wrong}"]`); assert.equal(await page.locator('[data-moon][aria-pressed="true"]').count(), 1); await page.click('.moon-run-door'); }
     assert.match(await tipText(page), /보름 전후/);
-    assert.equal(await page.locator('.moon-run-door.is-lit').count(), 0);
+    assert.equal(await page.locator('[data-moon][aria-pressed="true"]').count(), 0, '틀린 달은 손에서 내려놓는다');
+    assert.equal(await page.locator(`[data-moon="${first.right}"]`).getAttribute('class'), 'moon-run-lantern', '맞는 달을 따로 표시하지 않는다');
     assert.equal((await stored(page)).bonus.path, '');
     await shot(page, 'cards-1280x800');
-    for (let gate = 0; gate < 6; gate++) { const doors = await doorsOf(page, gate); await page.click(`.moon-run-door[data-door="${doors.right}"]`); }
-    assert.equal(await view(page), 'done');
+    for (let gate = 0; gate < 6; gate++) await openGate(page, gate);
+    await page.locator('.moon-run[data-view="done"]').waitFor({ timeout: 5000 });
     assert.equal((await stored(page)).bonus.path, 'done');
     console.log('PASS cards (reduced motion): neutral hints, six gates, saved');
     await page.context().close();
@@ -219,9 +251,9 @@ if (process.env.TEST_ONLY !== 'live') {
     await page.click('[data-run-start="run"]');
     await page.locator('.moon-run[data-view="cards"]').waitFor({ timeout: 20000 });
     assert.match(await tipText(page), /이 기기에서는 3D 길을 열 수 없어요/);
-    const doors = await doorsOf(page, 0);
-    await page.click(`.moon-run-door[data-door="${doors.right}"]`);
+    await openGate(page, 0);
     assert.match(await tipText(page), /3일째 달의 문이 열렸어요/);
+    assert.equal((await stored(page)).pathPassed, 1);
     await page.click('.dialog-heading [data-action="close-modal"]');
     await page.click('[data-action="bonus-cloudy"]');
     assert.equal(await page.locator('#cloudy-check').count(), 1);
@@ -236,10 +268,11 @@ if (process.env.TEST_ONLY !== 'live') {
   }
   // 5. A save written before this bonus existed keeps its other rewards; closing mid-run frees the scene.
   {
-    const page = await open(finished(s => { s.bonus = { cloudy: 'done', planet: '' }; }));
+    const page = await open(finished(s => { s.bonus = { cloudy: 'done', planet: '' }; delete s.pathPassed; }));
     assert.match(await page.locator('[data-action="bonus-cloudy"]').textContent(), /획득/);
     assert.doesNotMatch(await page.locator('[data-action="bonus-path"]').textContent(), /획득/);
     await startRun(page);
+    assert.equal(await page.evaluate(() => window.__moonRun.state.passed), 0, '이어서 할 자리가 없는 옛 저장은 첫 문부터');
     await page.keyboard.press('Escape');
     await sleep(300);
     assert.equal(await page.locator('.moon-run-canvas').count(), 0);
