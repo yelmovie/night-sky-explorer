@@ -1,4 +1,4 @@
-import { bodies, planets, requiredPlanets, solarOrder } from './data.js';
+import { bodies, planets, surveyOrder, solarOrder } from './data.js';
 import { isCloudy } from './discovery-route.js';
 
 export function recordPhase(phases, day) {
@@ -26,7 +26,7 @@ export function recordPlanet(draft, feature, view, mode) {
 }
 
 export function nextPlanet(draft) {
-  return requiredPlanets.find(id => draft.records[id]?.feature !== planets.find(p => p.id === id).feature || draft.records[id]?.candidate !== id);
+  return surveyOrder.find(id => draft.records[id]?.feature !== planets.find(p => p.id === id).feature || draft.records[id]?.candidate !== id);
 }
 
 // misses: 이 천체에서 틀린 횟수. 1번째 다시 볼 곳 → 2번째 비교할 단서 → 3번째부터 실험에서 본 것을 함께 떠올린다(이름표는 말하지 않는다).

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshState, firstReady, stageReady } from '../src/state.js';
-import { bodies, planets, requiredPlanets, solarOrder, patternRegions } from '../src/data.js';
+import { bodies, planets, requiredPlanets, surveyOrder, solarOrder, patternRegions } from '../src/data.js';
 import { recordPhase, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars } from '../src/learning-flow.js';
 
 const matchingAnswer = body => ({ kind: body.kind, reason: body.evidence });
@@ -55,9 +55,9 @@ test('행성 특징은 맞을 때만 기록하고 재탐색 오답이 저장된 
 test('자동 행성 탐색은 미완료 필수 조사를 찾고 선택 조사 둘을 강제하지 않는다', () => {
   const state = freshState(), draft = state.drafts.planets;
   investigate(draft, 'uranus'); investigate(draft, 'neptune');
-  assert.equal(nextPlanet(draft), requiredPlanets[0]);
+  assert.equal(nextPlanet(draft), surveyOrder[0]);
   assert.equal(firstReady(state, 3), false);
-  for (const id of requiredPlanets) {
+  for (const id of surveyOrder) {
     assert.equal(nextPlanet(draft), id);
     investigate(draft, id);
   }

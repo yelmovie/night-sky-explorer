@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bodies, labBodies } from '../src/data.js';
+import { bodies, labBodies, planets, requiredPlanets, unnamedPlanets, surveyOrder } from '../src/data.js';
 import { freshState, firstReady, stageReady, restore } from '../src/state.js';
 import { getLearningGuide, getStageAction } from '../src/progression.js';
-import { sortBody, sortFeedback, needsShield, bodyName } from '../src/learning-flow.js';
+import { sortBody, sortFeedback, needsShield, bodyName, nextPlanet, recordPlanet } from '../src/learning-flow.js';
+import { planetSpots, isUnnamed, planetTabs, suspects, judgeName } from '../src/planet-spots.js';
+import { nextTask, hints } from '../src/companion.js';
 import { voiceForText } from '../src/voice-lines.js';
 import { starChart, projectedStars, polarisGap } from '../src/drawing.js';
 
@@ -119,4 +121,88 @@ test('짐작하기 전과 늘이는 동안의 안내는 「다섯 배」를 말�
   assert.match(guide({}), /깃발/);
   assert.match(guide({ polarisGuess: { x: 200, y: 200 } }), /손잡이/);
   for (const text of [guide({}), guide({ polarisGuess: { x: 200, y: 200 } })]) assert.doesNotMatch(text, /5배|다섯/);
+});
+
+// 3장: 앞의 세 행성은 조사하고, 뒤의 세 행성은 이름표 없이 나온다.
+const planetNames = /수성|금성|화성|목성|토성|천왕성|해왕성/;
+const surveyed = (...ids) => {
+  const s = freshState(), d = s.drafts.planets; s.scene = 's3a';
+  for (const id of ids) { d.selected = id; recordPlanet(d, planets.find(planet => planet.id === id).feature, { rotation: 0, zoom: 1 }, '3d'); }
+  d.selected = nextPlanet(d) || d.selected;
+  return s;
+};
+
+test('3a: 조사하는 여섯은 그대로이고, 이름표 없는 셋은 태양계 순서로 나오지 않아 자리로 답이 새지 않는다', () => {
+  assert.deepEqual([...surveyOrder].sort(), [...requiredPlanets].sort());
+  assert.deepEqual(surveyOrder.slice(0, 3), requiredPlanets.slice(0, 3));
+  assert.notDeepEqual(unnamedPlanets, requiredPlanets.slice(3));
+  const tabs = records => planetTabs(records).map(planet => planet.id);
+  assert.deepEqual(tabs({}), ['mercury', 'venus', 'earth', ...unnamedPlanets, 'uranus', 'neptune']);
+  // 이름을 찾은 행성은 태양계 순서의 제자리로 간다. 다 찾으면 여덟이 모두 실제 순서다.
+  assert.deepEqual(tabs({ jupiter: {} }), ['mercury', 'venus', 'earth', 'jupiter', 'mars', 'saturn', 'uranus', 'neptune']);
+  assert.deepEqual(tabs({ jupiter: {}, mars: {} }), ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']);
+  assert.deepEqual(tabs({ jupiter: {}, mars: {}, saturn: {} }), planets.map(planet => planet.id));
+  const s = surveyed('mercury', 'venus', 'earth');
+  assert.equal(isUnnamed(s.drafts.planets.selected, s.drafts.planets.records), true);
+  assert.equal(isUnnamed('earth', s.drafts.planets.records), false);
+  assert.equal(isUnnamed('uranus', {}), false);
+});
+
+test('3a: 특징을 찾을 때마다 후보가 줄고, 마지막 둘은 아이가 정한다', () => {
+  for (const id of unnamedPlanets) {
+    const spots = planetSpots[id], all = spots.map((_, index) => index);
+    assert.equal(suspects(id).length, 8);
+    for (const index of all) {
+      const left = suspects(id, [index]);
+      assert.ok(left.includes(id) && left.length >= 2 && left.length < 8, `${id} ${index}`);
+      for (const more of all) assert.ok(suspects(id, [index, more]).length <= left.length);
+    }
+    assert.equal(suspects(id, all).length, 2, '게임이 답 하나만 남겨 보여 주지 않는다');
+    assert.equal(spots.filter(spot => spot.proof).length, 1);
+    // 「그림 보기」에서도 마지막 둘을 가를 수 있다.
+    assert.ok(spots.find(spot => spot.proof).xy);
+    for (const spot of spots) assert.doesNotMatch(spot.title + spot.text, planetNames);
+  }
+});
+
+test('3a: 아직 모르는 것과 틀린 것을 다르게 말하고, 어느 쪽도 답을 말하지 않는다', () => {
+  for (const id of unnamedPlanets) {
+    const proof = planetSpots[id].findIndex(spot => spot.proof), rest = [0, 1, 2].filter(index => index !== proof);
+    const other = suspects(id, [0, 1, 2]).find(name => name !== id);
+    // 특징이 모자라면 맞는 이름을 눌러도 틀린 이름을 눌러도 같은 말을 한다.
+    for (const found of [[], rest]) assert.deepEqual(judgeName(id, id, found), judgeName(id, other, found));
+    assert.match(judgeName(id, id, rest).text, /하나 더 찾아봐요/);
+    assert.equal(judgeName(id, id, rest).waiting, true);
+    assert.equal(judgeName(id, id, [proof]).correct, true);
+    const wrong = judgeName(id, other, [proof]);
+    assert.ok(!wrong.correct && !wrong.waiting);
+    for (const said of [judgeName(id, id, []), judgeName(id, id, rest), wrong]) assert.doesNotMatch(said.text, planetNames);
+  }
+});
+
+test('3a: 이름을 맞히면 여섯 기록의 저장 모양이 예전과 같고, 옛 저장도 이어진다', () => {
+  const s = surveyed(...surveyOrder);
+  assert.equal(firstReady(s, 3), true);
+  for (const id of requiredPlanets) assert.deepEqual(s.drafts.planets.records[id], { feature: planets.find(planet => planet.id === id).feature, candidate: id, view: { rotation: 0, zoom: 1 }, mode: '3d' });
+  // 예전 순서로 화성까지만 조사한 저장: 화성은 이름이 남고, 다음은 이름표 없는 행성이다.
+  const old = saved(surveyed('mercury', 'venus', 'earth', 'mars'));
+  assert.equal(isUnnamed('mars', old.drafts.planets.records), false);
+  assert.equal(nextPlanet(old.drafts.planets), 'jupiter');
+});
+
+test('3a: 이름표 없는 행성의 이름은 안내·힌트·화면 어디에도 나오지 않고, 쓴 카드에 그림이 붙지 않는다', () => {
+  const s = surveyed('mercury', 'venus', 'earth'), id = s.drafts.planets.selected, proof = planetSpots[id].findIndex(spot => spot.proof);
+  for (const text of [nextTask(s), ...hints(s)]) assert.doesNotMatch(text, planetNames);
+  for (const [ui, target] of [
+    [{ three: true, spots: {} }, '#planet-viewer'],
+    [{ three: false, spots: {} }, '.planet-fog'],
+    [{ three: false, spots: {}, revealed: { [id]: true } }, '.planet-marks'],
+    [{ three: true, spots: { [id]: [proof] } }, '#planet-names'],
+  ]) {
+    const guide = getLearningGuide(s, ui);
+    assert.equal(guide.target, target);
+    assert.doesNotMatch(guide.text, planetNames);
+  }
+  assert.doesNotMatch(source('space-stages.js') + source('space-stages.css'), /card-planet|is-used/);
+  for (const text of ['아직 정할 수 없어요. 하나 더 찾아봐요.', ...hints(s).slice(1)]) assert.ok(voiceForText(text), text);
 });

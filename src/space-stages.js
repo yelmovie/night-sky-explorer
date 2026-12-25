@@ -1,5 +1,5 @@
 import { lightPredictions, lightTrialReady, lightObservation } from './light-trial.js';
-import { planets, requiredPlanets, solarOrder, bodies, labBodies, patternRegions, planetGroups } from './data.js';
+import { planets, requiredPlanets, unnamedPlanets, solarOrder, bodies, labBodies, patternRegions, planetGroups } from './data.js';
 import { starChart, polarisGap } from './drawing.js';
 import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
 import { conceptArt } from './concept-assets.js';
@@ -8,7 +8,7 @@ import './space-stages.css';
 import { patternChoices, shapeChoices, lightChoices, choiceMarkup } from './reflection-chips.js';
 import { shapePending, lightConclusionPending } from './progression.js';
 import { LEGACY_SHAPE } from './state.js';
-import { planetSpots, spotsLeft } from './planet-spots.js';
+import { planetSpots, spotsLeft, isUnnamed, planetTabs, suspects } from './planet-spots.js';
 
 const featureOrder = [2, 6, 0, 4, 7, 1, 5, 3];
 const featureLabels = {
@@ -78,24 +78,35 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
   let main = '', tools = '', instruction = '';
   switch (scene) {
     case 's3a': {
-      const p = d.planets, current = planets.find(planet => planet.id === p.selected);
-      const cloud = fogged(p, current, ui);
+      const p = d.planets, current = planets.find(planet => planet.id === p.selected), done = !!p.records[current.id];
+      // 뒤의 세 행성은 이름표 없이 나온다. 찾은 특징으로 이름을 맞히고, 맞힌 뒤에는 특징과 이름이 함께 남는다.
+      const naming = unnamedPlanets.includes(current.id), unnamed = naming && !done;
+      const seen = naming && done ? planetSpots[current.id].map((_, index) => index) : ui.spots?.[current.id] || [];
+      const cloud = fogged(p, current, ui), turn = `transform:scale(${ui.zoom}) rotate(${ui.rotation}deg)`;
       const found = requiredPlanets.filter(id => p.records[id]).length;
       const viewerSettings = ui.three || ui.threeUnavailable ? `<div class="viewer-settings"><div class="viewer-setting">${range('확대', 'planet-zoom', .5, 2, ui.zoom, .1, '×')}</div><div class="viewer-setting">${range('회전', 'planet-rotation', -180, 180, ui.rotation, 5, '°')}</div></div>` : '';
       instruction = '행성의 특징을 찾아 기록해요.';
-      main = `<div class="planet-choices" role="group" aria-label="조사할 행성">${planets.map(planet => {
-        const name = p.records[planet.id] ? `${planet.name} · 기록 완료` : planet.name;
-        return `<button class="planet-choice ${p.selected === planet.id ? 'selected' : ''} ${p.records[planet.id] ? 'is-recorded' : ''}" style="--planet:${planet.color}" data-learning="planet-${planet.id}" aria-label="${name}" aria-pressed="${p.selected === planet.id}">${planetImage(planet.id, '')}<span>${planet.name}</span>${p.records[planet.id] ? icon('check',16) : ''}</button>`;
+      main = `<div class="planet-choices" role="group" aria-label="조사할 행성">${planetTabs(p.records).map(planet => {
+        const hidden = isUnnamed(planet.id, p.records), recorded = !!p.records[planet.id];
+        const label = hidden ? `이름 모를 행성 ${['하나', '둘', '셋'][unnamedPlanets.indexOf(planet.id)]}` : recorded ? `${planet.name} · 기록 완료` : planet.name;
+        return `<button class="planet-choice ${p.selected === planet.id ? 'selected' : ''} ${recorded ? 'is-recorded' : ''}" style="--planet:${planet.color}" data-learning="planet-${planet.id}" aria-label="${label}" aria-pressed="${p.selected === planet.id}">${planetImage(planet.id, '')}<span>${hidden ? '누구?' : planet.name}</span>${recorded ? icon('check',16) : ''}</button>`;
       }).join('')}</div><div class="planet-exhibit"><div class="planet-viewport">
-        ${ui.three ? '<div id="planet-viewer" class="planet-viewer"></div>' : planetImage(current.id, `${current.name} 학습용 외형 그림`, 'planet-portrait').replace('<img ',`<img style="transform:scale(${ui.zoom}) rotate(${ui.rotation}deg)" `)}
+        ${ui.three ? '<div id="planet-viewer" class="planet-viewer"></div>' : planetImage(current.id, `${unnamed ? '이름 모를 행성' : current.name} 학습용 외형 그림`, 'planet-portrait').replace('<img ',`<img style="${turn}" `)}
+        ${naming && !ui.three && !cloud ? `<div class="planet-viewer planet-marks"><div class="planet-spots" style="${turn}">${planetSpots[current.id].map((spot, index) => spot.xy ? `<button class="planet-spot ${seen.includes(index) ? 'is-found' : ''}" style="left:${spot.xy[0]}%;top:${spot.xy[1]}%" data-learning="find-${index}" aria-label="반짝이는 곳"><i></i></button>` : '').join('')}</div><p class="spot-caption" role="status"></p></div>` : ''}
         ${cloud ? `<canvas class="planet-fog" tabindex="0" role="button" aria-label="관측 구름을 문질러 행성 드러내기"></canvas><span class="fog-tip" aria-hidden="true">${icon('hand', 30)}</span>` : ''}
-        </div><span class="model-note">8개 중 수성~토성 6개 조사</span></div>`;
-      const seen = ui.spots?.[current.id] || [];
-      const searching = ui.three && !p.records[current.id] && spotsLeft(current.id, seen) > 0;
-      const choices = `<p class="spot-progress" ${searching ? '' : 'hidden'}><span>찾은 곳</span>${planetSpots[current.id].map((_, index) => `<i class="${index < seen.length ? 'is-on' : ''}"></i>`).join('')}</p><div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징" ${searching ? 'hidden' : ''}>${featureOrder.filter(index => (ui.misses?.['planet-' + current.id] || 0) < 3 || planets[index] === current || (index + planets.indexOf(current)) % 2 === 0 && planets[index].feature !== p.feature).slice(0, (ui.misses?.['planet-' + current.id] || 0) < 3 ? 8 : 4).map(index => {
-        const planet = planets[index], selected = p.feature === planet.feature, used = !!p.records[planet.id];
-        // A feature already recorded wears its planet's colour and picture, so the card and the planet tab above read as a pair.
-        return b(`${used ? planetImage(planet.id, '', 'card-planet') : ''}<span>${featureLabels[planet.id]}</span>`, 'feature-' + index, `choice-card ${selected ? (planet.feature === current.feature ? 'is-right' : 'is-wrong') : ''} ${used ? 'is-used' : ''}`, `aria-pressed="${selected}"${used ? ` style="--planet:${planet.color}" aria-label="${featureLabels[planet.id]} · ${planet.name}에서 찾은 특징"` : ''}`);
+        <strong class="planet-plate ${ui.justNamed === current.id ? 'is-new' : ''}">${unnamed ? '누구일까요?' : current.name}</strong>
+        </div><span class="model-note">행성 여섯 개를 조사해요</span></div>`;
+      const searching = ui.three && !done && spotsLeft(current.id, seen) > 0, left = naming && suspects(current.id, seen);
+      const slots = Math.max(seen.length, planetSpots[current.id].filter(spot => ui.three || spot.xy).length);
+      const choices = naming ? `<div class="clue-row" role="group" aria-label="찾은 특징">${Array.from({ length: slots }, (_, order) => `<span class="clue-slot ${order < seen.length ? 'is-on' : ''}">${order < seen.length ? planetSpots[current.id][seen[order]].title : '?'}</span>`).join('')}</div>
+        <div class="feature-choices name-choices" id="planet-names" role="group" aria-label="행성 이름">${featureOrder.map(index => {
+        const planet = planets[index], right = done && planet === current;
+        return b(planet.name, 'name-' + planet.id, `choice-card ${right ? 'is-right' : ''}`, `aria-pressed="${right}" ${right || !done && left.includes(planet.id) ? '' : 'disabled'}`);
+      }).join('')}</div>`
+        : `<p class="spot-progress" ${searching ? '' : 'hidden'}><span>찾은 곳</span>${planetSpots[current.id].map((_, index) => `<i class="${index < seen.length ? 'is-on' : ''}"></i>`).join('')}</p><div class="feature-choices" id="planet-feature" role="group" aria-label="행성의 특징" ${searching ? 'hidden' : ''}>${featureOrder.filter(index => (ui.misses?.['planet-' + current.id] || 0) < 3 || planets[index] === current || (index + planets.indexOf(current)) % 2 === 0 && planets[index].feature !== p.feature).slice(0, (ui.misses?.['planet-' + current.id] || 0) < 3 ? 8 : 4).map(index => {
+        // 이미 쓴 카드에도 표시를 붙이지 않는다(12-25). 행성 그림이 붙으면 남은 카드로 답을 맞힐 수 있다.
+        const planet = planets[index], selected = p.feature === planet.feature;
+        return b(`<span>${featureLabels[planet.id]}</span>`, 'feature-' + index, `choice-card ${selected ? (planet.feature === current.feature ? 'is-right' : 'is-wrong') : ''}`, `aria-pressed="${selected}"`);
       }).join('')}</div>`;
       tools = `${cloud ? b(`${icon('hand')} 구름 걷기`, 'clear-cloud', 'secondary') : choices}
         ${feedback('planet-feedback', { tone: 'hint', text: '' })}

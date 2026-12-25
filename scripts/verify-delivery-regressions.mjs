@@ -52,15 +52,22 @@ try{
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions[14].original=null;s.drafts.phases.predictions[14].reflection='이전의 부분 기록';});
     assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,'partial legacy prediction has no fabricated comparison');
 
-    await seed(page,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='mars';});
+    await seed(page,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='earth';});
     assert.match(await page.locator('.planet-exhibit .model-note').innerText(),/8개 중.*6개/);
     // 2026-11-30부터 입체 모형이 기본이다. WebGL이 꺼진 기기에서는 누르지 않아도 같은 행성 그림으로 바뀌고 구름 없이 바로 보인다.
     await page.locator('.planet-portrait').waitFor();assert.equal(await page.locator('.planet-fog').count(),0);
-    assert.match(await page.locator('.planet-portrait').getAttribute('alt'),/화성/);
+    assert.match(await page.locator('.planet-portrait').getAttribute('alt'),/지구/);
     await input(page,'planet-zoom',1.4);await input(page,'planet-rotation',45);
     assert.match(await page.locator('.planet-portrait').getAttribute('style'),/scale\(1.4\) rotate\(45deg\)/);
     await page.screenshot({path:join(output,`webgl-fallback-${width}.png`)});
-    await learn(page,'feature-3');assert.equal((await stored(page)).drafts.planets.records.mars.mode,'illustration');
+    await learn(page,'feature-2');assert.equal((await stored(page)).drafts.planets.records.earth.mode,'illustration');
+    // 이름표 없는 행성(12-25): 그림으로 바뀌어도 이름이 새지 않고, 누를 자리 셋이 그림과 함께 커지고 돌아간다.
+    await seed(page,'s3a',2,s=>{const {mercury,venus,earth}=s.drafts.planets.records;s.drafts.planets.records={mercury,venus,earth};s.drafts.planets.selected='mars';});
+    await page.locator('.planet-marks .planet-spot').first().waitFor();assert.equal(await page.locator('.planet-marks .planet-spot').count(),3);
+    assert.match(await page.locator('.planet-portrait').getAttribute('alt'),/이름 모를 행성/);
+    await input(page,'planet-zoom',1.4);await input(page,'planet-rotation',45);
+    assert.match(await page.locator('.planet-marks .planet-spots').getAttribute('style'),/scale\(1.4\) rotate\(45deg\)/);
+    await learn(page,'find-0');await learn(page,'name-mars');assert.equal((await stored(page)).drafts.planets.records.mars.mode,'illustration');
     results.push({width,test:'WebGL disabled same-planet 2D fallback without fog, view controls, observation saved'});
 
     await seed(page,'s4a',3,s=>s.drafts.classification=freshState().drafts.classification);
@@ -120,9 +127,9 @@ try{
 const gpu=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,args:['--mute-audio','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
   const p=await gpu.newPage({viewport:{width:1280,height:800}});
-  await seed(p,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='mars';});await p.locator('#planet-viewer canvas').waitFor();
+  await seed(p,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='earth';});await p.locator('#planet-viewer canvas').waitFor();
   await p.locator('#planet-viewer canvas').evaluate(canvas=>canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-  await p.locator('.planet-portrait').waitFor();assert.match(await p.locator('.planet-portrait').getAttribute('alt'),/화성/);
+  await p.locator('.planet-portrait').waitFor();assert.match(await p.locator('.planet-portrait').getAttribute('alt'),/지구/);
   await writeFile(join(output,'context-loss.json'),JSON.stringify({samePlanet2D:true,selected:(await stored(p)).drafts.planets.selected}));
   console.log('PASS real WebGL context loss -> same-planet 2D');
 }finally{await gpu.close();}

@@ -161,6 +161,9 @@ export const planets = [
 ];
 // size: 지구의 지름을 1로 둔 상대적인 크기(교과서식 어림값).
 export const requiredPlanets = ["mercury", "venus", "earth", "mars", "jupiter", "saturn"];
+// 3a: 앞의 셋은 조사하고 뒤의 셋은 이름표 없이 나온다(12-25). 태양계 순서대로 나오면 자리만 보고 이름을 알 수 있어서 순서를 바꿨다.
+export const unnamedPlanets = ["jupiter", "mars", "saturn"];
+export const surveyOrder = ["mercury", "venus", "earth", ...unnamedPlanets];
 export const planetGroups = [
   { id: "rock", name: "땅이 단단한 행성", info: "암석으로 된 단단한 땅이 있어. 지구보다 작거나 지구와 비슷해." },
   { id: "gas", name: "기체로 된 행성", info: "단단한 땅이 없고 두꺼운 기체로 덮여 있어. 지구보다 훨씬 커." },

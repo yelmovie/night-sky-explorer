@@ -3,7 +3,8 @@ import { pathToFileURL } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { freshState, SAVE_KEY } from '../src/state.js';
-import { planets, bodies, labBodies, solarOrder, patternRegions } from '../src/data.js';
+import { planets, unnamedPlanets, bodies, labBodies, solarOrder, patternRegions } from '../src/data.js';
+import { planetSpots, suspects } from '../src/planet-spots.js';
 import { phase } from '../src/drawing.js';
 import { pathDays } from '../src/moon-path.js';
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
@@ -218,7 +219,7 @@ try {
   assert.equal((await stored()).scene, 'home');
   assert.equal((await stored()).drafts.planets.selected, 'mercury');
   await click('home-continue'); await scene('s3a');
-  for (const planet of planets.slice(1, 6)) {
+  for (const planet of planets.slice(1, 3)) {
     await learn('planet-' + planet.id);
     await wipeFog();
     await learn('feature-' + planets.indexOf(planet));
@@ -226,6 +227,24 @@ try {
     assert.equal((await stored()).drafts.planets.records[planet.id].feature, planet.feature);
     if (planet.id === 'venus') await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).drafts.planets.selected === 'earth', SAVE_KEY);
   }
+  // 뒤의 세 행성은 이름표 없이 나온다(12-25). 특징이 모자라면 맞는 이름을 눌러도 기록되지 않고, 이름은 화면 어디에도 먼저 나오지 않는다.
+  for (const id of unnamedPlanets) {
+    const planet = planets.find(item => item.id === id), spots = planetSpots[id], proof = spots.findIndex(spot => spot.proof), other = spots.findIndex(spot => spot.xy && !spot.proof);
+    await page.waitForFunction(([key, id]) => JSON.parse(localStorage.getItem(key)).drafts.planets.selected === id, [SAVE_KEY, id]);
+    await wipeFog();
+    const exhibit = await page.locator('.planet-exhibit').evaluate(el => el.innerText + [...el.querySelectorAll('[alt],[aria-label]')].map(node => node.alt || node.getAttribute('aria-label')));
+    assert.ok(!exhibit.includes(planet.name), `${id}: the name is not given away`);
+    await learn('find-' + other); await learn('name-' + id);
+    assert.match(await page.locator('#planet-feedback').innerText(), /하나 더 찾아봐요/);
+    await learn('find-' + proof); await learn('name-' + suspects(id, [other, proof]).find(name => name !== id));
+    assert.match(await page.locator('#planet-feedback').innerText(), /견주어/);
+    assert.equal((await stored()).drafts.planets.records[id], undefined);
+    await learn('name-' + id);
+    assert.deepEqual(Object.keys((await stored()).drafts.planets.records[id]).sort(), ['candidate', 'feature', 'mode', 'view']);
+    assert.equal((await stored()).drafts.planets.records[id].feature, planet.feature);
+    assert.equal(await page.locator('.planet-plate').innerText(), planet.name);
+  }
+  pass('Three unnamed planets: clues narrow the names, too few clues is not a mistake, and the record keeps its shape');
   assert.equal(Object.keys((await stored()).drafts.planets.records).length, 6);
   assert.equal(await page.locator('#planet-candidate').count(), 0);
   pass('Planet feature mistakes remain editable; correct evidence records once and advances; leaving cancels advance');

@@ -386,6 +386,24 @@ export const voiceLines = [
     "src": "/assets/audio/voices/el-hint-s3a-2-v2.mp3"
   },
   {
+    "id": "hint-s3a-who",
+    "speaker": "달토끼 기록원 루미",
+    "text": "특징을 찾을 때마다 아닌 이름이 흐려져요. 두 이름이 남으면 참고 자료와 견주어 봐요.",
+    "src": "/assets/audio/voices/el-hint-s3a-who.mp3"
+  },
+  {
+    "id": "s3a-more",
+    "speaker": "달토끼 기록원 루미",
+    "text": "아직 정할 수 없어요. 하나 더 찾아봐요.",
+    "src": "/assets/audio/voices/el-s3a-more.mp3"
+  },
+  {
+    "id": "s3a-mismatch",
+    "speaker": "달토끼 기록원 루미",
+    "text": "찾은 특징과 맞지 않아요. 참고 자료에서 겉모습을 견주어 봐요.",
+    "src": "/assets/audio/voices/el-s3a-mismatch.mp3"
+  },
+  {
     "id": "hint-s3b-2",
     "speaker": "달토끼 기록원 루미",
     "text": "순서를 완성하면 연구 기록을 받을 수 있어요. 더 알아보고 싶으면 ‘선택 · 특징 묶기’를 열어요.",

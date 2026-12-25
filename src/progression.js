@@ -1,6 +1,6 @@
-import { bodies, labBodies, chapters, patternRegions, solarOrder } from './data.js';
+import { bodies, labBodies, chapters, patternRegions, solarOrder, unnamedPlanets } from './data.js';
 import { firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
-import { spotsLeft } from './planet-spots.js';
+import { planetSpots, spotsLeft } from './planet-spots.js';
 import { cloudyDays, isCloudy, discoveryProgress } from './discovery-route.js';
 import { needsShield } from './learning-flow.js';
 
@@ -196,6 +196,12 @@ export function getLearningGuide(state, ui) {
         : { target: ui.predictionAdjusted?.[round] ? '[data-learning="reveal-phase"]' : '.prediction-adjust', text: ui.predictionAdjusted?.[round] ? '예상을 저장하고 관측 자료와 비교해요.' : `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };
+      if (unnamedPlanets.includes(d.planets.selected)) {
+        const found = ui.spots?.[d.planets.selected] || [];
+        if (d.planets.records[d.planets.selected]) return { target: '#planet-names', text: '이 행성의 이름을 찾았어요.' };
+        return found.some(index => planetSpots[d.planets.selected][index].proof) ? { target: '#planet-names', text: '찾은 특징과 맞는 이름을 골라요.' }
+          : ui.three ? { target: '#planet-viewer', text: '이리저리 돌려 반짝이는 곳을 찾아요.' } : { target: '.planet-marks', text: '반짝이는 곳을 눌러 특징을 찾아요.' };
+      }
       if (ui.three && !d.planets.records[d.planets.selected] && spotsLeft(d.planets.selected, ui.spots?.[d.planets.selected]) > 0) return { target: '#planet-viewer', text: '옆으로, 위아래로 돌려 반짝이는 곳 세 군데를 찾아요.' };
       return { target: '#planet-feature', text: '행성 그림에서 보이는 특징을 골라요.' };
     case 's3b':

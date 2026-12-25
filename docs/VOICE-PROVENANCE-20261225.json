@@ -108,6 +108,45 @@
       "asr": "표지판에 적힌 날의 달을 떠올려요. 밝은 쪽과 밝은 부분의 크기가 같은 달을 들고 가요.",
       "file": "public/assets/audio/voices/el-hint-s2b-path-v2.mp3",
       "sha256": "ad498cf6348863e333b2d9a5fbe8175961afd67d263a0f58efe6b163c52c7843"
+    },
+    {
+      "id": "hint-s3a-who",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "ZD9v2gAHizV3Dt0dgNn4",
+      "text": "특징을 찾을 때마다 아닌 이름이 흐려져요. 두 이름이 남으면 참고 자료와 견주어 봐요.",
+      "prompt": "[friendly] 특징을 찾을 때마다 아닌 이름이 흐려져요. 두 이름이 남으면 참고 자료와 견주어 봐요.",
+      "asr": "특징을 찾을 때마다 아닌 이름이 흐려져요. 두 이름이 남으면 참고자료와 견주어봐요.",
+      "file": "public/assets/audio/voices/el-hint-s3a-who.mp3",
+      "sha256": "98bdfe804fc72d5c93e5324cc3f38e3ff2c81c5f92a723b1a28010c2cd72cf39"
+    },
+    {
+      "id": "s3a-more",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "fDBre6U71Hrd72etr7Hg",
+      "text": "아직 정할 수 없어요. 하나 더 찾아봐요.",
+      "prompt": "[friendly] 아직 정할 수 없어요. 하나 더 찾아봐요.",
+      "asr": "아직 정할 수 없어요. 하나 더 찾아봐요.",
+      "file": "public/assets/audio/voices/el-s3a-more.mp3",
+      "sha256": "3f7f7362a85b23af7b5800441088523c436fcef497f9aabdd47bcb8f8a1168d4"
+    },
+    {
+      "id": "s3a-mismatch",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "YF76pDS2qsRNcVpk3VuV",
+      "text": "찾은 특징과 맞지 않아요. 참고 자료에서 겉모습을 견주어 봐요.",
+      "prompt": "[friendly] 찾은 특징과 맞지 않아요. 참고 자료에서 겉모습을 견주어 봐요.",
+      "asr": "찾은 특징과 맞지 않아요. 참고자료에서 겉모습을 견주어봐요.",
+      "file": "public/assets/audio/voices/el-s3a-mismatch.mp3",
+      "sha256": "00065b9293dd8df505f083cd33be3b2c7fef9afc8add9ffbf82ffc3f127257d2"
     }
   ]
 }

@@ -226,10 +226,7 @@ body.reduce-motion .learning-v2[data-scene='s4a'] .light-flow { animation: none;
   .planet-viewer .spot-caption.is-shown { animation: none; opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* 3a: a recorded feature card and its planet tab share the planet's colour. */
-#app .learning-v2 .toolbox .feature-choices .choice-card.is-used { background: var(--planet); background: color-mix(in srgb, var(--planet) 55%, #fffdf7); border-color: var(--planet); border-color: color-mix(in srgb, var(--planet) 75%, #24394c); box-shadow: 0 3px 0 color-mix(in srgb, var(--planet) 60%, #24394c); color: #1c2c3c; }
-#app .learning-v2 .toolbox .feature-choices .choice-card.is-used { position: relative; }
-#app .learning-v2 .toolbox .feature-choices .choice-card .card-planet { position: absolute; left: -8px; top: -10px; width: 20px; height: 20px; filter: drop-shadow(0 1px 2px #0009); }
+/* 3a: a recorded planet tab wears its planet's colour. */
 #app .learning-v2[data-scene='s3a'] .planet-choice.is-recorded { border-color: var(--planet); box-shadow: inset 0 -5px 0 var(--planet); }
 
 /* 4a: after the child picks where each group's light comes from, the conclusion names the two kinds. */
@@ -360,3 +357,25 @@ body.reduce-motion .polaris-guess .guess-flag.is-planted { animation: none; }
 /* 3차(12-22): 칸 근거를 맞히면 그 칸의 빛 표식(스스로 빛남 / 태양빛 반사)이 나타난다. 고르기 전엔 숨겨 답을 미리 알리지 않는다. */
 .learning-v2[data-scene='s4b'] .bin-emblem { width: 44px; height: 44px; align-self: center; margin: -6px 0; animation: sort-bounce .5s ease; }
 @media (prefers-reduced-motion: reduce) { .learning-v2[data-scene='s4b'] .bin-emblem { animation: none; } }
+
+/* 이름표 없는 행성(12-25): 행성 이름표, 찾은 특징 칸, 남은 이름, 「그림 보기」에서 누르는 자리 */
+.learning-v2[data-scene='s3a'] .planet-plate { position: absolute; z-index: 1; left: 8px; top: 8px; padding: 4px 16px; border-radius: 999px; border: 1px solid #ffe7b366; background: #0a1830d0; color: #ffe7b3; font-size: var(--classroom-button); line-height: 1.35; pointer-events: none; transform-origin: 0 0; }
+.learning-v2[data-scene='s3a'] .planet-plate.is-new { transform: scale(1.5); animation: plate-pop .6s cubic-bezier(.2, 1.5, .4, 1); }
+.learning-v2[data-scene='s3a'] .clue-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.learning-v2[data-scene='s3a'] .clue-slot { min-height: 56px; display: grid; place-items: center; padding: 4px 6px; border: 2px dashed #ffe7b380; border-radius: 12px; color: #ffe7b3; font-size: var(--classroom-small); font-weight: 700; line-height: 1.25; text-align: center; word-break: keep-all; }
+.learning-v2[data-scene='s3a'] .clue-slot.is-on { border-style: solid; background: #ffe7b3; color: #24394c; animation: plate-pop .45s cubic-bezier(.2, 1.5, .4, 1); }
+.learning-v2 .feature-choices.name-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#app .learning-v2[data-scene='s3a'] .toolbox .name-choices .choice-card { justify-content: center; padding-inline: 4px; text-align: center; transition: opacity .5s ease; }
+#app .learning-v2[data-scene='s3a'] .toolbox .name-choices .choice-card:disabled { opacity: .3; text-decoration: line-through; }
+#app .learning-v2[data-scene='s3a'] .toolbox .name-choices .choice-card.is-right { opacity: 1; text-decoration: none; }
+.planet-viewport > .planet-marks { container-type: size; }
+.planet-marks .planet-spots { margin: auto; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+.planet-marks .planet-spot { padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+@keyframes plate-pop { from { transform: scale(.4); } }
+/* 세로 폰: 이름 단추 두 줄이 들어오면 행성 볼 자리가 60px만 남는다. 확대·회전 막대를 빼고(끌어 돌리기와 「그림 보기」는 그대로) 특징 칸을 낮춘다. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .learning-v2[data-scene='s3a'] .toolbox:has(.name-choices) .viewer-settings { display: none; }
+  .learning-v2[data-scene='s3a'] .clue-slot { min-height: 40px; }
+  .learning-v2[data-scene='s3a'] .planet-plate { top: auto; bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .learning-v2[data-scene='s3a'] :is(.planet-plate, .clue-slot) { animation: none; } .planet-marks .planet-spot i { animation: none; } }

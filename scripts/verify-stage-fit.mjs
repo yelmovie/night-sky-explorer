@@ -24,6 +24,8 @@ for (const scene of Array.from({ length: 5 }, (_, i) => [`s${i + 1}a`, `s${i + 1
 for (const round of [0, 1]) scenarios.push({ scene: 's2b', draft: 'filled', round, variant: 'overlay' });
 scenarios.push({ scene: 's4a', draft: 'filled', round: 0, variant: 'blocked' });
 for (const variant of ['zoom2x', 'three']) scenarios.push({ scene: 's3a', draft: 'filled', round: 0, variant });
+// 12-25 이름표 없는 행성: 특징을 하나 찾고 이름을 일찍 눌러 되묻는 글까지 나온 화면.
+scenarios.push({ scene: 's3a', draft: 'filled', round: 0, variant: 'unnamed' });
 // 12-22 흐린 날: 처음 만나 어떻게 적을지 묻는 화면, 기록 단추로 바로 적는 화면, 구름 칸 둘이 띠에 낀 화면.
 for (const variant of ['cloud-ask', 'cloud-next', 'cloud-all']) scenarios.push({ scene: 's2a', draft: 'filled', round: 0, variant });
 const cases = scenarios.filter(item => !allowed || allowed.includes(item.scene));
@@ -39,6 +41,7 @@ function fixture({ scene, draft, variant }) {
       if (scene === 's5b') state.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
     }
   }
+  if (variant === 'unnamed') { delete state.drafts.planets.records.mars; state.drafts.planets.selected = 'mars'; }
   if (variant === 'cloud-ask') Object.assign(state.drafts.phases, { captures: [3, 7, 10], cloudy: [], day: 13 });
   if (variant === 'cloud-next') Object.assign(state.drafts.phases, { cloudy: [13], day: 27 });
   if (variant === 'cloud-all') Object.assign(state.drafts.phases, { cloudy: [13, 27], day: 13 });
@@ -163,6 +166,7 @@ try {
         if (item.variant === 'overlay') await click('[data-learning="overlay-phase"]');
         if (item.variant === 'blocked') await page.locator('[data-shield]').click(); // the shield is SVG: a real tap, not el.click()
         if (item.variant === 'three') { if (!await page.locator('#planet-viewer').count()) await click('[data-learning="toggle-three"]'); await page.locator('#planet-viewer canvas').waitFor(); }
+        if (item.variant === 'unnamed') { if (await page.locator('#planet-viewer').count()) await click('[data-learning="toggle-three"]'); if (await page.locator('.planet-fog').count()) await click('[data-learning="clear-cloud"]'); for (const action of ['find-1', 'name-mars']) await click(`[data-learning="${action}"]`); }
         if (item.variant === 'zoom2x' && !await page.locator('#planet-zoom').count()) await click('[data-learning="toggle-three"]');
         if (item.variant === 'zoom2x') await page.locator('#planet-zoom').evaluate(input => { input.value = '2'; input.dispatchEvent(new Event('input', { bubbles: true })); });
         await page.evaluate(settleMedia);

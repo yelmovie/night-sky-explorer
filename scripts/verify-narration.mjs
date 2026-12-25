@@ -80,6 +80,10 @@ const results=await Promise.allSettled([
  session('map-retry',async({page,seed,click,listen})=>{
   await seed('map',0);await page.locator('#map-companion').click();await listen('map-1');await click('more-hint');await listen('map-2');await click('more-hint');await listen('map-3');await click('close-modal');
   await seed('s3a',2);await page.locator(wrongFeature).click();await listen('retry-planet');
+  // 이름표 없는 행성: 특징이 모자랄 때와 틀렸을 때 다른 말이 나온다(12-25). 2D 그림에서 눌러 찾는다.
+  await seed('s3a',2,s=>{const {mercury,venus,earth}=s.drafts.planets.records;s.drafts.planets.records={mercury,venus,earth};s.drafts.planets.selected='mars';});
+  for(const a of ['toggle-three','clear-cloud','find-1','name-mars'])await page.locator(`[data-learning="${a}"]`).click();await listen('s3a-more');
+  for(const a of ['find-0','name-earth'])await page.locator(`[data-learning="${a}"]`).click();await listen('s3a-mismatch');
   // 분류판: 두 번째로 틀리면 가림판을 다시 끼워 보자는 음성이 나온다(12-25).
   await seed('s4b',3,s=>{s.drafts.classification.answers={};});for(const id of ['venus','mars']){await page.locator(`[data-learning="sortpick-${id}"]`).click();await page.locator('[data-learning="sortbin-star"]').click();}await listen('retry-light');
  }),
@@ -119,8 +123,8 @@ const results=await Promise.allSettled([
  }),
 ]);
 const failed=results.flatMap(result=>result.status==='rejected'?[result.reason.message]:[]);
-// voice-lines.js에는 이 검사가 부르지 않는 대사(task-*, villain-*, 개념영상 자막 등)도 있다. 여기서 부르는 28줄이 모두 끝까지 나왔는지 본다.
-if(!failed.length&&heard.size!==28)failed.push(`heard ${heard.size} of 28 lines: ${[...heard].join(', ')}`);
+// voice-lines.js에는 이 검사가 부르지 않는 대사(task-*, villain-*, 개념영상 자막 등)도 있다. 여기서 부르는 30줄이 모두 끝까지 나왔는지 본다.
+if(!failed.length&&heard.size!==30)failed.push(`heard ${heard.size} of 30 lines: ${[...heard].join(', ')}`);
 const report={lines:heard.size,checks,errors,failed,scope:'fixture-based line connections and actual playback, not a full learning completion or human listening assessment'};
 await writeFile(out+'/result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
 // 크롬이 닫히기를 기다리지 않는다. 크롬이 켜고 20초쯤 뒤에 띄우는 업데이트 프로그램이 출력 통로를 쥐고 있으면 browser.close()가 몇 분씩 안 끝난다(2026-12-24). 크롬은 나갈 때 Playwright가 끈다.
