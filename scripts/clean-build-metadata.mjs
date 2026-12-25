@@ -30,6 +30,8 @@ const unusedOriginals = [
     // 2026-12-25: 4장 물음을 줄이고, 5장에 깃발 꽂기를, 달빛 길에 달 들기를, 코어에 틀린 말 바로잡기를 넣으며 다시 녹음한 대사의 앞 판.
     'el-retry-light-v2.mp3', 'el-hint-s4a-2-v2.mp3',
     'el-task-s5a-polaris.mp3', 'el-hint-s5a-polaris.mp3', 'el-hint-s5a-polaris-2.mp3',
-    'el-task-s2b-path.mp3', 'el-hint-s2b-path.mp3', 'el-hint-s2b-path-2.mp3', 'el-report.mp3'].map(name => `assets/audio/voices/${name}`)];
+    'el-task-s2b-path.mp3', 'el-hint-s2b-path.mp3', 'el-hint-s2b-path-2.mp3', 'el-report.mp3',
+    // 같은 날 말투를 존댓말로 맞추며 다시 녹음한 대사의 앞 판.
+    'el-retry-planet.mp3'].map(name => `assets/audio/voices/${name}`)];
 await writeFile(join(dist, '.assetsignore'), ['**/._*', '**/.DS_Store', ...unusedOriginals].join('\n') + '\n');
 console.log(`Build metadata: ${removed} generated sidecars removed; deployment exclusions written.`);

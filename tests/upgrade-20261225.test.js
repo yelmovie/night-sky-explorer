@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { bodies, labBodies, planets, requiredPlanets, unnamedPlanets, surveyOrder } from '../src/data.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { bodies, labBodies, planets, requiredPlanets, unnamedPlanets, surveyOrder, solarOrder, planetGroups } from '../src/data.js';
 import { freshState, firstReady, stageReady, restore } from '../src/state.js';
-import { getLearningGuide, getStageAction } from '../src/progression.js';
-import { sortBody, sortFeedback, needsShield, bodyName, nextPlanet, recordPlanet } from '../src/learning-flow.js';
+import { getLearningGuide, getStageAction, stageGuesses } from '../src/progression.js';
+import { sortBody, sortFeedback, needsShield, bodyName, nextPlanet, recordPlanet, solarFeedback } from '../src/learning-flow.js';
+import { zoomChoices, moonSurfaceChoices, phaseChangeChoices, cloudChoices, dayCompareChoices, phaseChoices, lightChoices, shapeChoices, patternChoices, choiceFeedback } from '../src/reflection-chips.js';
 import { planetSpots, isUnnamed, planetTabs, suspects, judgeName } from '../src/planet-spots.js';
 import { nextTask, hints } from '../src/companion.js';
-import { voiceForText } from '../src/voice-lines.js';
+import { voiceForText, voiceLines } from '../src/voice-lines.js';
 import { starChart, projectedStars, polarisGap, plantFlag } from '../src/drawing.js';
 
 // 2026-12-25 고도화. 할 일: _shared/cross-analysis-prompts/13.md
@@ -243,4 +244,23 @@ test('3a: 이름표 없는 행성의 이름은 안내·힌트·화면 어디에�
   }
   assert.doesNotMatch(source('space-stages.js') + source('space-stages.css'), /card-planet|is-used/);
   for (const text of ['아직 정할 수 없어요. 하나 더 찾아봐요.', ...hints(s).slice(1)]) assert.ok(voiceForText(text), text);
+});
+
+test('활동 화면의 되묻는 말과 참고 자료는 모두 존댓말이다', () => {
+  const groups = [zoomChoices(), moonSurfaceChoices([{ x: 30, y: 30 }, { x: 60, y: 60 }]), phaseChangeChoices(), cloudChoices(), dayCompareChoices([3, 14]),
+    phaseChoices(14, { amount: 50, side: 'right' }), lightChoices(), shapeChoices('cassiopeia'), shapeChoices('dipper'), patternChoices('cassiopeia')].flat();
+  const order = [...solarOrder]; [order[1], order[2]] = [order[2], order[1]];
+  const said = [...groups.flatMap(group => group.options.map(option => option.hint).filter(Boolean)), choiceFeedback([]).text, ...planetGroups.map(group => group.info),
+    solarFeedback({ order, groups: {} }, 0).text, solarFeedback({ order: solarOrder, groups: {} }, 0).text, solarFeedback({ order: [], groups: { mars: 'gas' } }, 1).text, ...Object.values(stageGuesses).flatMap(guess => [guess.question, ...guess.options, guess.found])];
+  assert.ok(said.length > 40);
+  for (const text of said) for (const sentence of text.split(/(?<=[.?!])\s+/)) assert.match(sentence, /요[.?!]$/, text);
+  // 코드 안에 바로 적은 말도 같다.
+  assert.doesNotMatch(source('learning.js'), /[^'`]*(봐|줘|야|었어|았어|있어|까워)[.!?]['`]/);
+});
+
+test('화면 글을 바꾸면 녹음도 함께 바꾼다', () => {
+  const flat = text => text.replace(/\s+/g, ' ');
+  const screen = flat(readdirSync(new URL('../src/', import.meta.url)).filter(file => /^[^.].*\.js$/.test(file) && file !== 'voice-lines.js').map(source).join(' '));
+  // 화면 글이 없는 환영 음성과 이제 쓰지 않는 도입 대사만 뺀다.
+  assert.deepEqual(voiceLines.filter(line => !screen.includes(flat(line.text))).map(line => line.id), ['welcome', 'intro-alert']);
 });

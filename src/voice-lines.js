@@ -100,8 +100,8 @@ export const voiceLines = [
   {
     "id": "retry-planet",
     "speaker": "달토끼 기록원 루미",
-    "text": "무늬·표면·고리를 그림과 다시 비교해 봐.",
-    "src": "/assets/audio/voices/el-retry-planet.mp3"
+    "text": "무늬·표면·고리를 그림과 다시 비교해 봐요.",
+    "src": "/assets/audio/voices/el-retry-planet-v2.mp3"
   },
   {
     "id": "retry-light",

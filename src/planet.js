@@ -39,7 +39,7 @@ export function mountPlanet(host, planet, { spots = [], found = [], onFind, onUn
   host.appendChild(renderer.domElement);
   renderer.domElement.setAttribute(
     "aria-label",
-    `${planet.name} 3D 모형. 드래그로 회전하고 두 손가락으로 확대할 수 있어.`,
+    `${planet.name} 3D 모형. 드래그로 회전하고 두 손가락으로 확대할 수 있어요.`,
   );
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);

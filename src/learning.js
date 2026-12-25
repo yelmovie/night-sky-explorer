@@ -121,7 +121,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     const shot=$('#capture-moon');if(shot)shot.disabled=!ready; // 비교 질문이 떠 있는 동안에는 촬영 버튼이 없다
   }
   function pan(dx,dy){d.moon.x=Math.max(-80,Math.min(80,d.moon.x+dx));d.moon.y=Math.max(-80,Math.min(80,d.moon.y+dy));updateScope();commit();}
-  function spot(x,y){const c=d.moon.comparisons[round()];if(Math.hypot(x-50,y-50)>48)return;if(d.moon.comparisons.some(other=>other.spots.some(p=>Math.hypot(x-p.x,y-p.y)<10)))return notify('앞서 고른 곳과 조금 떨어진 다른 표면을 골라 봐.');if(c.spots.length===2)c.spots.shift();c.spots.push({x,y});track(s,'observations');redraw();}
+  function spot(x,y){const c=d.moon.comparisons[round()];if(Math.hypot(x-50,y-50)>48)return;if(d.moon.comparisons.some(other=>other.spots.some(p=>Math.hypot(x-p.x,y-p.y)<10)))return notify('앞서 고른 곳과 조금 떨어진 다른 표면을 골라 봐요.');if(c.spots.length===2)c.spots.shift();c.spots.push({x,y});track(s,'observations');redraw();}
   // 같은 곳에서 틀린 횟수. 1번째 다시 볼 곳 → 2번째 비교할 단서 → 3번째 절반을 함께 푼다(벌점 없음).
   const miss=key=>{const m=(learningUI.misses||={}),n=m[key]=(m[key]||0)+1;noteHelp(s,n);return n;};
   const lightBlocked=()=>d.classification.lightTrial?.blocked??learningUI.lightBlocked;
@@ -147,7 +147,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   function chooseFeature(value){
     if(advancing)return;
     const correct=recordPlanet(d.planets,value,{rotation:learningUI.rotation,zoom:learningUI.zoom},learningUI.three?'3d':'illustration');
-    if(!correct){track(s,'retries');sound?.play('retry');const n=miss('planet-'+d.planets.selected);redraw();showFeedback('planet-feedback',{tone:'hint',text:n>=3?'보기를 절반으로 줄였어. 남은 것 가운데에서 골라 봐.':n===2?(learningUI.three?'행성을 돌려 찾은 곳을 다시 자세히 봐.':'행성의 색과 겉모습을 보기와 하나씩 견주어 봐.'):'무늬·표면·고리를 그림과 다시 비교해 봐.'});return;}
+    if(!correct){track(s,'retries');sound?.play('retry');const n=miss('planet-'+d.planets.selected);redraw();showFeedback('planet-feedback',{tone:'hint',text:n>=3?'보기를 절반으로 줄였어요. 남은 것 가운데에서 골라 봐요.':n===2?(learningUI.three?'행성을 돌려 찾은 곳을 다시 자세히 봐요.':'행성의 색과 겉모습을 보기와 하나씩 견주어 봐요.'):'무늬·표면·고리를 그림과 다시 비교해 봐요.'});return;}
     sound?.play('discover');
     if(nextPlanet(d.planets))queueNext('planet',d.planets.selected);else redraw();
   }
@@ -279,7 +279,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a!=='capture-phase'&&!a.startsWith('day-'))sound?.play(a.startsWith('capture-')?'capture':a.startsWith('record-')?'discover':'click');
     if(a.startsWith('round-')){learningUI.round=+a.at(-1);learningUI.body=0;learningUI.selectedStar=null;learningUI.inspectedBody=null;learningUI.piece=null;learningUI.overlayVisible=false;redraw();return;}
     if(a.startsWith('pan-')){pan(...{up:[0,-8],down:[0,8],left:[-8,0],right:[8,0]}[a.slice(4)]);return;}
-    if(a==='capture-moon'){const m=d.moon;if(!photoReady(m))return;if(round()===1&&!m.photos[0])return notify('먼저 전체 모습 사진을 한 장 담아 줘.');if(m.photos.some((p,j)=>j!==round()&&Math.abs(p.zoom-m.zoom)<.09))return notify('이번에는 배율을 조금 바꾸어서 촬영해 줘.');m.photos[round()]={x:m.x,y:m.y,zoom:m.zoom,focus:m.focus};track(s,'observations');if(round()===0)learningUI.round=1;redraw();return;}
+    if(a==='capture-moon'){const m=d.moon;if(!photoReady(m))return;if(round()===1&&!m.photos[0])return notify('먼저 전체 모습 사진을 한 장 담아요.');if(m.photos.some((p,j)=>j!==round()&&Math.abs(p.zoom-m.zoom)<.09))return notify('이번에는 배율을 조금 바꾸어서 찍어요.');m.photos[round()]={x:m.x,y:m.y,zoom:m.zoom,focus:m.focus};track(s,'observations');if(round()===0)learningUI.round=1;redraw();return;}
     if(a.startsWith('spot-')){const [,x,y]=a.split('-');spot(+x,+y);return;}
     if(a.startsWith('seek-day-')){const value=Number(a.split('-').at(-1));d.phases.day=value;captureDay(value);return;}
     if(a.startsWith('day-')){d.phases.day=Number(a.split('-').at(-1));redraw();return;}
@@ -315,7 +315,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a.startsWith('predict-light-')){d.classification.lightTrial ||= freshLightTrial();predictLight(d.classification.lightTrial,a.slice(14));redraw();return;}
     if(a.startsWith('body-')){const id=a.slice(5);learningUI.inspectedBody=id;if(id!=='sun')learningUI.lightTarget=id;observeBody();redraw();return;}
     if(a.startsWith('sortpick-')){learningUI.sortPick=a.slice(9);learningUI.sortTest=null;redraw();return;}
-    if(a.startsWith('sortbin-')){if(!learningUI.sortPick)return notify('아래에서 천체를 먼저 골라 줘.');dropSort(learningUI.sortPick,a.slice(8));return;}
+    if(a.startsWith('sortbin-')){if(!learningUI.sortPick)return notify('아래에서 천체를 먼저 골라요.');dropSort(learningUI.sortPick,a.slice(8));return;}
     if(a.startsWith('bodytab-')){const index=+a.slice(8);learningUI.round=Math.floor(index/4);learningUI.body=index%4;render();return;}
     if(a.startsWith('kind-')){answer().kind=a.slice(5);judgeClassification();return;}
     if(a.startsWith('reason-')){answer().reason=a.slice(7);judgeClassification();return;}
@@ -391,7 +391,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   if(scene==='s3b'){
     function selectPiece(id){if(id&&id!==learningUI.piece)sound?.mapCue?.('piecePick');learningUI.piece=id;$$('[data-piece]').forEach(element=>{const selected=element.dataset.piece===id;element.classList.toggle('selected',selected);element.setAttribute('aria-pressed',selected);});guide();}
     function place(slot,group){
-      if(!learningUI.piece){if(slot!==undefined){d.planets.order[slot]=null;redraw();}else notify('아래에서 행성을 먼저 골라 줘.');return;}
+      if(!learningUI.piece){if(slot!==undefined){d.planets.order[slot]=null;redraw();}else notify('아래에서 행성을 먼저 골라요.');return;}
       const id=learningUI.piece;
       if(group)d.planets.groups[id]=group;else{d.planets.order=d.planets.order.map(value=>value===id?null:value);d.planets.order[slot]=id;}
       const correct=group?planets.find(p=>p.id===id).group===group:solarOrder[slot]===id;
@@ -400,8 +400,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       if(correct)sound?.mapCue?.('pieceDrop');else sound?.play('retry');learningUI.lastSlot=slot;redraw();learningUI.lastSlot=null;
       if(!group&&!correct){
         const n=miss('order'),name=planets.find(p=>p.id===id).name;
-        if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:`조사 자료에서 ${name}보다 숫자가 작은 행성이 몇 개인지 세어 봐. 그다음 자리야.`});
-        else if(n===2)showFeedback('solar-feedback',{tone:'hint',text:'‘조사 자료’를 열어 봐. 숫자가 작을수록 태양과 가까워.'});
+        if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:`조사 자료에서 ${name}보다 숫자가 작은 행성이 몇 개인지 세어 봐요. 그다음 자리예요.`});
+        else if(n===2)showFeedback('solar-feedback',{tone:'hint',text:'‘조사 자료’를 열어 봐요. 숫자가 작을수록 태양과 가까워요.'});
       }
       if(group&&learningUI.piece)showFeedback('solar-feedback',{...solarFeedback(d.planets,1),text:`${solarFeedback(d.planets,1).text} · 선택: ${planets.find(p=>p.id===learningUI.piece).name}`});
     }

@@ -429,7 +429,7 @@ export function load(storage) {
     } catch {}
     return {
       state: freshState(),
-      warning: "저장된 기록을 읽지 못했어. 가능한 원본은 복구용으로 보관했어. 새 연구는 계속할 수 있어.",
+      warning: "저장된 기록을 읽지 못했어요. 가능한 원본은 복구용으로 보관했어요. 새 연구는 계속할 수 있어요.",
     };
   }
 }

@@ -477,7 +477,7 @@ function enterSite(number) {
   // 1·3·5장 처음 들어갈 때 먼저 예상(이미 시작한 옛 저장은 묻지 않는다).
   const guess = stageGuesses[number];
   if (guess && !state.settings.adminUnlock && !state.evidence[number] && !firstReady(state, number) && !state.visited.includes(number) && state.guesses[number] === undefined)
-    return dialog('먼저 예상해 봐요', `<p class="guess-question">${guess.question}</p><p class="guess-note">맞고 틀림은 없어. 관찰한 뒤에 내 예상과 비교해 보자.</p>`, null, guess.options.map((text, index) => `<button class="btn secondary is-next guess-option" data-action="guess-${number}-${index}">${text}</button>`).join(''));
+    return dialog('먼저 예상해 봐요', `<p class="guess-question">${guess.question}</p><p class="guess-note">맞고 틀림은 없어요. 관찰한 뒤에 내 예상과 비교해 봐요.</p>`, null, guess.options.map((text, index) => `<button class="btn secondary is-next guess-option" data-action="guess-${number}-${index}">${text}</button>`).join(''));
   if (!state.settings.adminUnlock && (!number || !state.evidence[number])) return go(number ? `s${number}${firstReady(state, number) ? 'b' : 'a'}` : 'core');
   const chapter = chapters[number - 1];
   dialog(chapter ? chapter.place : '중앙 관측 코어', `<p>${chapter ? chapter.goal : '코어가 하는 틀린 말을 내 기록으로 바로잡고 연구소를 다시 켜요.'}</p>`, element => {

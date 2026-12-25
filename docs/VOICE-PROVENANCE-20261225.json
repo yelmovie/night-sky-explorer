@@ -160,6 +160,19 @@
       "asr": "다섯 기록이 다 모였어. 그런데 코어가 자꾸 틀린 말을 해. 네가 남긴 기록으로 바로 잡아줘.",
       "file": "public/assets/audio/voices/el-report-v2.mp3",
       "sha256": "9f2fb80412f99b68671b6fd22c7a861432a103d78878efd9e7a8da7159b1463b"
+    },
+    {
+      "id": "retry-planet",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "vki2yM8eiFcYK0ZmQO2p",
+      "text": "무늬·표면·고리를 그림과 다시 비교해 봐요.",
+      "prompt": "[friendly] 무늬·표면·고리를 그림과 다시 비교해 봐요.",
+      "asr": "무늬, 표면, 고리를 그림과 다시 비교해봐요.",
+      "file": "public/assets/audio/voices/el-retry-planet-v2.mp3",
+      "sha256": "0d3d95e0377fe028fe53a13038201622b424a1758229b8f2966d7083d0217c7a"
     }
   ]
 }

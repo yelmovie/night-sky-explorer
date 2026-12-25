@@ -165,8 +165,8 @@ export const requiredPlanets = ["mercury", "venus", "earth", "mars", "jupiter", 
 export const unnamedPlanets = ["jupiter", "mars", "saturn"];
 export const surveyOrder = ["mercury", "venus", "earth", ...unnamedPlanets];
 export const planetGroups = [
-  { id: "rock", name: "땅이 단단한 행성", info: "암석으로 된 단단한 땅이 있어. 지구보다 작거나 지구와 비슷해." },
-  { id: "gas", name: "기체로 된 행성", info: "단단한 땅이 없고 두꺼운 기체로 덮여 있어. 지구보다 훨씬 커." },
+  { id: "rock", name: "땅이 단단한 행성", info: "암석으로 된 단단한 땅이 있어요. 지구보다 작거나 지구와 비슷해요." },
+  { id: "gas", name: "기체로 된 행성", info: "단단한 땅이 없고 두꺼운 기체로 덮여 있어요. 지구보다 훨씬 커요." },
 ];
 export const solarOrder = ["sun", ...planets.map((p) => p.id)];
 export const bodies = [

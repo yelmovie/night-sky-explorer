@@ -31,7 +31,7 @@ function sitePin(state, { id, place }, next) {
 export function worldMarkup(state, fresh = []) {
   const next = chapters.find(chapter => !state.evidence[chapter.id])?.id ?? 0;
   const destination = state.core.restored ? '중앙 코어 보기' : `${sites[next].place}로 가기`;
-  return `<main class="world-screen" id="world" tabindex="0" aria-label="별빛 연구소 지도. 관측소 메달을 누르면 걸어가고, 방향키나 WASD로도 움직일 수 있어.">
+  return `<main class="world-screen" id="world" tabindex="0" aria-label="별빛 연구소 지도. 관측소 메달을 누르면 걸어가고, 방향키나 WASD로도 움직일 수 있어요.">
     ${moonBandMarkup(state)}
     <div class="activity-action">
       <button type="button" class="btn primary${state.settings.reducedMotion || state.core.restored ? '' : ' map-next-cue'}" id="next-destination" data-site="${next}"><span>${destination}</span>${icon('arrow')}</button>
@@ -49,7 +49,7 @@ export function worldMarkup(state, fresh = []) {
         <button type="button" class="map-companion" id="map-companion" aria-label="달토끼에게 다음 목표 묻기" aria-haspopup="dialog">${chatIcon}</button>
       </div>
     </div>
-    <div id="world-loading" class="world-loading" role="status">숲길을 준비하고 있어…</div>
+    <div id="world-loading" class="world-loading" role="status">숲길을 준비하고 있어요…</div>
   </main>`;
 }
 
@@ -185,7 +185,7 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
     if(dest!==null&&route.length)paintRoute(ctx,player,route);
     [ {id:'student',p:player}, {id:'rabbit-walk',p:rabbit} ].sort((a,b)=>a.p.y-b.p.y).forEach(({id,p})=>{ctx.fillStyle='#06112466';ctx.beginPath();ctx.ellipse(p.x,p.y+1,id==='student'?14:12,5,0,0,Math.PI*2);ctx.fill();const main=id==='student';if(!drawEncounterActor(ctx,main?heroPose:allyPose,p,main?87:67,main?reactions.hero:reactions.ally,{native:-1}))drawSprite(id,p,time,walking);});companion.style.left=(rabbit.x/WORLD.width*100)+'%';companion.style.top=((rabbit.y-62)/WORLD.height*100)+'%';frame++;raf=requestAnimationFrame(tick);}
   on(window,'keydown',e=>{if(document.hidden||document.querySelector('dialog[open]')||root.querySelector('.map-repair[open]')||root.closest('[inert]')||e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;const k=mapKeyDirection(e);if(k){e.preventDefault();if(dest!==null||route.length)cancelMovement();follow();heldCodes.add(e.code);updateKeys();}if(e.code==='Enter'&&!e.repeat&&!e.target.closest('button,a')){const n=doorAt(player,45);if(n>=0)onSite(n);}});on(window,'keyup',e=>{if(keyDirections[e.code]){heldCodes.delete(e.code);updateKeys();}});on(window,'blur',cancelMovement);on(document,'visibilitychange',cancelMovement);
-  root.querySelectorAll('[data-site]').forEach(el=>on(el,'click',()=>travel(+el.dataset.site,el===nextButton)));on(companion,'click',()=>{cancelMovement();onHint();});on(canvas,'click',e=>{if(camera.mode==='hand'||blocked())return;const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*WORLD.width,y:(e.clientY-r.top)/r.height*WORLD.height},near=nearestEdgePoint(p);if(near.dist>70)return onStatus('흙길을 따라 걸어가 보자. 건물을 눌러도 안내해 줄게.');cancelMovement();follow();route=routeBetween(nearestNode(player),nearestNode(near)).map(id=>nodes[id]);});raf=requestAnimationFrame(tick);
+  root.querySelectorAll('[data-site]').forEach(el=>on(el,'click',()=>travel(+el.dataset.site,el===nextButton)));on(companion,'click',()=>{cancelMovement();onHint();});on(canvas,'click',e=>{if(camera.mode==='hand'||blocked())return;const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*WORLD.width,y:(e.clientY-r.top)/r.height*WORLD.height},near=nearestEdgePoint(p);if(near.dist>70)return onStatus('흙길을 따라 걸어가 봐요. 건물을 눌러도 안내해 줄게요.');cancelMovement();follow();route=routeBetween(nearestNode(player),nearestNode(near)).map(id=>nodes[id]);});raf=requestAnimationFrame(tick);
 
   const afterGesture=()=>{apply();syncTools();};
   const clearPointer=bindMapCameraPointer(viewport,{camera,player:()=>player,blocked,control:el=>!!el.closest('#map-companion'),onStart:cancelMovement,onMove:afterGesture,signal:events.signal});
