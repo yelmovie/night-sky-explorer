@@ -35,6 +35,8 @@ const shot = (page, file) => page.screenshot({ path: `${out}/${file}.png` });
 const covered = page => page.evaluate(() => [...document.querySelectorAll('#world .world-pin, .floating-controls button, #next-destination, .sky-band')].filter(el => {
   const r = el.getBoundingClientRect(); if (!r.width || el.hasAttribute('data-map-label-covered') || getComputedStyle(el).opacity === '0') return false;
   if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return false;
+  // 지도가 밀려 가운데가 화면 밖에 있는 건물 표시는 재지 않는다. 표시가 흔들려서 끝점은 순간마다 다르게 나온다.
+  if (el.matches('.world-pin') && (r.left + r.width / 2 < 0 || r.top + r.height / 2 < 0 || r.left + r.width / 2 > innerWidth || r.top + r.height / 2 > innerHeight)) return false;
   const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)), top = document.elementFromPoint(x, y);
   return el.matches('.sky-band') ? false : !(top && (el === top || el.contains(top)));
 }).map(el => el.getAttribute('aria-label') || el.className));
