@@ -111,7 +111,7 @@
   box-shadow: none;
 }
 
-#app .learning-v2 :is(.reflection-choices, .feature-choices, .reason-choices, .prediction-adjust, .light-predictions, .claim-tray).is-next {
+#app .learning-v2 :is(.reflection-choices, .feature-choices, .prediction-adjust, .light-predictions, .claim-tray).is-next {
   outline-offset: 4px;
   border-radius: var(--ui-radius-sm);
 }
@@ -291,7 +291,6 @@ button.distance-row[aria-expanded='true'] { border-color: var(--ui-gold-1); back
   #app .learning-v2[data-scene='s3a'] .toolbox .feature-choices .choice-card { min-height: 44px; padding-block: 4px; }
   #app .learning-v2[data-scene='s4a'] .light-lab { display: block; }
   #app .learning-v2[data-scene='s4a'] .light-lab .light-lab-art { max-height: 174px; }
-  #app .learning-v2[data-scene='s4b'] .reason-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* s4a(2026-12-01): 빛 실험이 화면의 주인공이고, 놓아 볼 천체는 아래 한 줄이다. */

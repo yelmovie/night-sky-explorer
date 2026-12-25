@@ -255,5 +255,11 @@ Google Flow 영상에는 계정 지역 설정상 필수인 작은 「Veo」 표�
 - 두 원본 모두 **CC0 1.0**이고 과학34 공용 효과음 라이브러리(`_shared/sfx-library-20261117`, 2026-11-17 라이선스 재확인)의 `sfx/attack-swing-01.mp3`, `sound-unit/su-glockenspiel-01.mp3`를 썼다.
 - 가공: FFmpeg로 휙 위에 글로켄슈필을 0.09초 뒤 1.6배로 겹치고, 0.5초로 자른 뒤 끝 0.18초 페이드, 피크 -3.5 dBTP로 맞춰 모노 44.1 kHz MP3 112 kbps.
 - earshot으로 고름: 「a short magical sparkle whoosh」 등 세 표현에서 1위(z +4.35 / +2.99 / +3.55), 대체 설명(새 지저귐·유리 끽끽·성공 차임·초인종)과 비교해 97%, AudioSet에 새 소리 없음. 이전 파일 `twinkle-02.mp3`는 AudioSet Bird 0.29로 새 지저귐처럼 들려서 바꿨다(파일은 지우지 않음).
-- `generated/sort-bin-star.webp`(스스로 빛나는 별 표식), `generated/sort-bin-planet.webp`(태양빛을 반사하는 행성 표식): 2026-12-22 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen`)로 이 프로젝트를 위해 한 장(두 표식)을 생성해 반씩 잘랐다. 참고 그림은 이 프로젝트의 `generated/light-shield.webp`, `generated/sun-v3.webp`다. 원본 PNG는 `references/generated/round3-20261222/sort-bins.png`. 글자·로고·실제 인물·타사 캐릭터 없음. 4b에서 칸 근거를 맞힌 뒤에만 보인다.
+- `generated/sort-bin-star.webp`(스스로 빛나는 별 표식), `generated/sort-bin-planet.webp`(태양빛을 반사하는 행성 표식): 2026-12-22 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen`)로 이 프로젝트를 위해 한 장(두 표식)을 생성해 반씩 잘랐다. 참고 그림은 이 프로젝트의 `generated/light-shield.webp`, `generated/sun-v3.webp`다. 원본 PNG는 `references/generated/round3-20261222/sort-bins.png`. 글자·로고·실제 인물·타사 캐릭터 없음. 4b에서 칸을 다 채운 뒤에만 보인다.
 - SHA-256: `sort-bin-star.webp` `fb8ecd6e8ad6151aeb250f2bb0b84817d31876d989c0b15787980ea55c1a47ba`, `sort-bin-planet.webp` `6121e682cba55c4b921d8fdb31803da675d4398489915d77577788f1fe4b04b7`
+
+## 2026-12-25 활동 고도화 (그림 · 음성)
+
+- `generated/sky-light-yellow.webp`, `sky-light-blue.webp`, `sky-light-dark.webp`(4b의 처음 보는 빛: 망원경 속 노란 빛·푸른 빛, 가림판을 끼워 빛이 꺼진 모습): 2026-12-25 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen`)로 이 프로젝트를 위해 한 장을 생성해 ImageMagick으로 둥글게 잘라 내고 색만 바꿔 세 장으로 만들었다(셋의 모양이 같아 생김새로 답이 보이지 않는다). 색은 한국천문연구원 자료의 베가(푸른색)와 토성(노란색 구름 띠)을 따랐다. 원본 PNG는 `references/generated/upgrade-20261225/sky-light.png`. 글자·로고·실제 인물·타사 캐릭터 없음.
+- SHA-256: `sky-light-yellow.webp` `681008f5cb73d251dcd0bfb8004b172cbc104df122c7b69a60864f21f65b483e`, `sky-light-blue.webp` `cf88973fef6248a8b611c5009842061c72d707dc252ad487587ac35cfbcd4234`, `sky-light-dark.webp` `b057df5749ff6238441c8820459f539bf6f397cfc810e2944d0325026ff60744`
+- 음성: 글이 바뀐 달토끼 기록원 루미의 대사를 기존과 같은 `Aria – Bright & Youthful Korean`(ID `O2KReOFLpoR65nz6C9Se`), `eleven_v4`로 다시 만들었다(ElevenLabs 공식 API, Creator 요금제). 파일별 글·요청 번호·받아쓰기·SHA-256은 `docs/VOICE-PROVENANCE-20261225.json`에 있다.

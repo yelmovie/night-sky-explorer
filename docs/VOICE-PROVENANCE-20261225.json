@@ -1,0 +1,35 @@
+{
+  "project": "13 nightsky",
+  "purpose": "2026-12-25 고도화(_shared/cross-analysis-prompts/13.md)로 글이 바뀌거나 새로 생긴 대사를 같은 인물의 같은 목소리로 만듦.",
+  "createdAt": "2026-12-25",
+  "asrCheck": "_shared/voice-fill-20261118/vf.py asr·check (Whisper)",
+  "normalize": "vf.py norm (-16 LUFS, 피크 -1.5 dBTP, 모노 44.1kHz 96kbps)",
+  "lines": [
+    {
+      "id": "retry-light",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "6dPXauoqNRp0RPY5UnCT",
+      "text": "가림판을 다시 끼워 볼까요?",
+      "prompt": "[friendly] 가림판을 다시 끼워 볼까요?",
+      "asr": "가림판을 다시 끼워볼까요?",
+      "file": "public/assets/audio/voices/el-retry-light-v3.mp3",
+      "sha256": "012662698b7ee0b1a447cbbfe05320dc88b24672b7998e2cb34dacb925834f2c"
+    },
+    {
+      "id": "hint-s4a-2",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "0XwYJobkSd8Yq5XHsIhS",
+      "text": "가림판으로 태양빛을 막은 채 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.",
+      "prompt": "[friendly] 가림판으로 태양빛을 막은 채 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.",
+      "asr": "가림판으로 태양빛을 막은 채 천체를 하나씩 눌러봐요 빛나는지 어두워지는지 살펴봐요",
+      "file": "public/assets/audio/voices/el-hint-s4a-2-v3.mp3",
+      "sha256": "4ea99424ae2fd775ff2e35c37d0b94d8bf31ded805a331f99dd0df53095b1502"
+    }
+  ]
+}

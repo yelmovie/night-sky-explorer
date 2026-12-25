@@ -1,6 +1,6 @@
 import { firstReady, stageReady, completedCount } from './state.js';
 import { icon } from './drawing.js';
-import { planets, solarOrder, bodies } from './data.js';
+import { planets, solarOrder, bodies, labBodies } from './data.js';
 import { isCloudy } from './discovery-route.js';
 import { learningUI } from './learning-ui.js';
 
@@ -25,7 +25,7 @@ export function nextTask(state) {
     case 's2b': return '내 예상을 만들어 저장해요. 그다음 관측 자료와 나란히 놓고 비교해요.';
     case 's3a': return `${planets.find(planet => planet.id === drafts.planets.selected)?.name || '행성'}의 특징을 골라요. 근거가 맞으면 다음 행성이 이어져요.`;
     case 's3b': return solarOrder.every((id, index) => drafts.planets.order[index] === id) ? '행성을 특징별로 묶어요. 놓을 때마다 근거를 확인해 줘요.' : '행성을 끌거나, 고른 뒤 자리를 눌러요. 배치는 바로 확인돼요.';
-    case 's4a': return `가려 본 천체 ${drafts.classification.viewed.length}/8 · 가림판으로 태양빛을 막고, 천체를 하나씩 눌러 봐요.`;
+    case 's4a': return `가려 본 천체 ${labBodies.filter(body => drafts.classification.viewed.includes(body.id)).length}/6 · 가림판으로 태양빛을 막고, 천체를 하나씩 눌러 봐요.`;
     case 's4b': return `${bodies.filter(body => drafts.classification.answers[body.id]?.kind === body.kind && drafts.classification.answers[body.id]?.reason === body.evidence).length}/8 판별 · 가림판 실험으로 별과 행성을 나눠요.`;
     case 's5a': return polarisPhase(state) ? '국자 끝 두 별에서 노란 손잡이를 끌어 북극성을 찾아요.' : '두 구역의 별을 하나씩 눌러 살펴보고, 별들이 놓인 모양을 골라요.';
     case 's5b': return '별을 차례로 누르면 선이 이어져요. 두 패턴을 만들고 기준과 비교해요.';
@@ -42,7 +42,7 @@ export function hints(state) {
     s2b: ['앞서 모은 사진에서 밝은 부분이 커지는지 작아지는지 봐요.', '예상을 저장하면 관측 자료가 옆에 나와요. 크기와 방향을 비교해 맞는 문장을 골라요.'],
     s3a: ['모형을 돌리고 확대해서 무늬나 고리를 살펴봐요.', '행성을 돌려 반짝이는 곳 세 군데를 찾은 뒤 맞는 특징을 골라요. 수성부터 토성까지 조사해요.'],
     s3b: ['행성을 고르고 자리를 눌러도, 끌어 놓아도 돼요. 배치 뒤 안내를 보고 수정해요.', '순서를 완성하면 연구 기록을 받을 수 있어요. 더 알아보고 싶으면 ‘선택 · 특징 묶기’를 열어요.'],
-    s4a: ['먼저 예상을 고른 뒤, 가림판을 끌어 태양빛이 가는 길을 막아 봐요.', '가림판으로 태양빛을 막은 채 여덟 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.'],
+    s4a: ['먼저 예상을 고른 뒤, 가림판을 끌어 태양빛이 가는 길을 막아 봐요.', '가림판으로 태양빛을 막은 채 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.'],
     s4b: ['아주 밝게 보인다는 말만으로 별이라고 정할 수 있을까요?', '관측 기록을 열어 봐요. 가림판 실험에서 그 천체는 어떻게 됐나요?'],
     s5a: ['별을 번호 순서대로 눈으로 따라가요. 꺾이는 곳과 길게 뻗은 곳을 찾아봐요.', '위쪽과 아래쪽 별 무리 탭을 바꿔 가며 모두 관찰해요.'],
     s5b: ['별을 차례로 누르면 마지막 별에서 계속 이어져요. 새 연결 시작으로 끊을 수 있어요.', '두 선 이상 만든 뒤 패턴을 저장해요. 기준과 다른 선도 좋아요. 기준선과 비교해 맞는 문장을 골라요.'],

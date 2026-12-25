@@ -106,8 +106,8 @@ export const voiceLines = [
   {
     "id": "retry-light",
     "speaker": "달토끼 기록원 루미",
-    "text": "밝기나 색만으로는 알 수 없어. 가림판 실험에서 어떻게 됐는지 떠올려 봐.",
-    "src": "/assets/audio/voices/el-retry-light-v2.mp3"
+    "text": "가림판을 다시 끼워 볼까요?",
+    "src": "/assets/audio/voices/el-retry-light-v3.mp3"
   },
   {
     "id": "retry-half",
@@ -394,8 +394,8 @@ export const voiceLines = [
   {
     "id": "hint-s4a-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "가림판으로 태양빛을 막은 채 여덟 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.",
-    "src": "/assets/audio/voices/el-hint-s4a-2-v2.mp3"
+    "text": "가림판으로 태양빛을 막은 채 천체를 하나씩 눌러 봐요. 빛나는지 어두워지는지 살펴봐요.",
+    "src": "/assets/audio/voices/el-hint-s4a-2-v3.mp3"
   },
   {
     "id": "hint-s4b-2",

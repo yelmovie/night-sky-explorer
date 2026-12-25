@@ -6,7 +6,7 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { freshState, SAVE_KEY } from '../src/state.js';
 import { completedState } from './shot-fixture.mjs';
-import { bodies, patternRegions } from '../src/data.js';
+import { labBodies, patternRegions } from '../src/data.js';
 import { patternChoices } from '../src/reflection-chips.js';
 const output=resolve(process.env.DELIVERY_QA_DIR||'.cache/review13-after/regressions');
 await mkdir(join(output,'browser-tmp'),{recursive:true});
@@ -64,8 +64,8 @@ try{
     results.push({width,test:'WebGL disabled same-planet 2D fallback without fog, view controls, observation saved'});
 
     await seed(page,'s4a',3,s=>s.drafts.classification=freshState().drafts.classification);
-    // 2026-12-01: 가리지 않은 채 누른 천체는 기록되지 않고, 가린 채로 여덟 천체를 놓아 본 뒤 치워야 끝난다.
-    for(const b of bodies)await learn(page,'body-'+b.id);
+    // 2026-12-01: 가리지 않은 채 누른 천체는 기록되지 않고, 가린 채로 여섯 천체를 놓아 본 뒤 치워야 끝난다.
+    for(const b of labBodies)await learn(page,'body-'+b.id);
     assert.deepEqual((await stored(page)).drafts.classification.viewed,[]);
     assert.equal(await page.locator('#stage-next').isDisabled(),true);
     await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
@@ -74,8 +74,8 @@ try{
     assert.deepEqual((await stored(page)).drafts.classification.lightTrial.observations,['covered']);
     await page.reload();await page.locator('[data-shield][aria-pressed="true"]').waitFor();
     assert.equal(await page.locator('#stage-next').isDisabled(),true);
-    for(const b of bodies)await learn(page,'body-'+b.id);
-    assert.equal((await stored(page)).drafts.classification.viewed.length,8);
+    for(const b of labBodies)await learn(page,'body-'+b.id);
+    assert.equal((await stored(page)).drafts.classification.viewed.length,6);
     assert.equal(await page.locator('#stage-next').isDisabled(),true);
     await page.locator('[data-shield]').focus();await page.keyboard.press('Enter');
     assert.deepEqual((await stored(page)).drafts.classification.lightTrial.observations,['covered','uncovered']);

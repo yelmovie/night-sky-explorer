@@ -1,8 +1,8 @@
-import { bodies, chapters, patternRegions, solarOrder } from './data.js';
+import { bodies, labBodies, chapters, patternRegions, solarOrder } from './data.js';
 import { firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
 import { spotsLeft } from './planet-spots.js';
 import { cloudyDays, isCloudy, discoveryProgress } from './discovery-route.js';
-import { binReasoned } from './learning-flow.js';
+import { needsShield } from './learning-flow.js';
 
 const regions = ['cassiopeia', 'dipper'];
 const hasFinal = word => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
@@ -23,8 +23,8 @@ const lockedReasons = {
   s2b: '달 모양을 예상하고, 관측과 비교한 문장을 고르면 열려요.',
   s3a: '여섯 행성의 특징을 모두 찾아 기록하면 열려요.',
   s3b: '행성을 태양에서 가까운 순서대로 모두 놓으면 열려요.',
-  s4a: '태양빛을 가린 채 여덟 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
-  s4b: '여덟 천체를 칸에 나누고 칸마다 까닭을 고르면 열려요.',
+  s4a: '태양빛을 가린 채 여섯 천체를 모두 놓아 보고, 가림판을 치우면 열려요.',
+  s4b: '여덟 천체를 별·행성 칸에 모두 나누면 열려요.',
   s5b: '선을 두 개 이상 이어 저장하고, 기준선과 비교하면 열려요.',
 };
 // 2a: 몇 번 더 담으면 되는지, 어느 쪽 날이 빠졌는지 지금 기록으로 말한다(state.js firstReady와 같은 조건).
@@ -204,22 +204,22 @@ export function getLearningGuide(state, ui) {
         ? { target: round ? '.group-targets' : '.orbit-board', text: round ? '어울리는 무리를 골라요.' : '태양과의 거리를 비교해 놓을 자리를 골라요.' }
         : { target: '.piece-tray', text: '아래에서 놓을 행성을 골라요.' };
     case 's4a': {
-      // 예상 → 가림판으로 가리기 → 가린 채 여덟 천체를 하나씩 → 가림판 치우기
+      // 예상 → 가림판으로 가리기 → 가린 채 여섯 천체를 하나씩 → 가림판 치우기
       const trial = d.classification.lightTrial, blocked = trial?.blocked ?? !!ui.lightBlocked;
       if (lightConclusionPending(state)) return { target: '.reflection-choices', text: '두 무리는 빛이 어디서 올까요? 골라 봐요.' };
       if (trial && !trial.prediction) return { target: '.light-predictions', text: '가림판으로 태양빛을 막으면 어떻게 될까요? 먼저 예상해요.' };
-      const body = bodies.find(item => !d.classification.viewed.includes(item.id));
+      const body = labBodies.find(item => !d.classification.viewed.includes(item.id));
       if (body && !blocked) return { target: '[data-shield]', text: '가림판을 끌어 태양빛이 가는 길을 막아요.' };
       if (body) return { target: `[data-learning="body-${body.id}"]`, text: '가린 채로 천체를 하나씩 눌러요. 빛나나요, 어두워지나요?' };
       return { target: '[data-shield]', text: blocked ? '이제 가림판을 치워요. 행성은 어떻게 될까요?' : '가림판으로 한 번 가렸다가 치워 봐요.' };
     }
     case 's4b': {
-      const answers = d.classification.answers, left = bodies.filter(body => answers[body.id]?.kind !== body.kind);
-      if (left.length) return ui.sortPick
-        ? { target: '.sort-bins', text: '별일까요, 행성일까요? 칸을 골라요.' }
-        : { target: '.sort-tray', text: '천체를 별·행성 칸에 끌어 놓아요.' };
-      // 12-22: 어느 칸을 묻는지 제목에 적고, 고르기 상자 안의 같은 질문은 지웠다(같은 뜻 안내 두 번).
-      return { target: '.bin-reason', text: `${['star', 'planet'].find(kind => !binReasoned(answers, kind)) === 'planet' ? '행성' : '별'} 칸의 천체들은 왜 밝게 보일까요?` };
+      const c = d.classification, left = bodies.filter(body => c.answers[body.id]?.kind !== body.kind), picked = left.find(body => body.id === ui.sortPick);
+      if (needsShield(c, picked)) return { target: '.shield-spot', text: '처음 보는 빛이에요. 가림판 자리에 먼저 놓아 봐요.' };
+      // 두 번째로 틀리면 가림판을 다시 끼워 볼 곳을 짚어 준다. 다시 가려 본 뒤에는 칸 고르기로 돌아간다.
+      if (picked && ui.sortTest?.ok === false && ui.misses?.sort >= 2 && ui.shieldTest !== picked.id) return { target: '.shield-spot', text: '가림판 자리를 눌러 다시 가려 봐요.' };
+      if (picked) return { target: '.sort-bins', text: '별일까요, 행성일까요? 칸을 골라요.' };
+      return { target: '.sort-tray', text: left.every(body => body.mystery) ? '처음 보는 빛이 남았어요. 하나를 골라요.' : '천체를 별·행성 칸에 끌어 놓아요.' };
     }
     case 's5a':
       return shapePending(state, regions[round])

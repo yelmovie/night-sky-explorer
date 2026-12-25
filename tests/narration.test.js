@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createNarration } from '../src/narration.js';
 import { voiceLines, voiceForText } from '../src/voice-lines.js';
+import { bodies } from '../src/data.js';
+import { sortFeedback } from '../src/learning-flow.js';
 function fixture(firstPlay) {
  const doc=new EventTarget(),page=new EventTarget();doc.hidden=false;
  let muted=false;const audios=[],duck=[];
@@ -50,8 +52,10 @@ test('모든 대사 음성 파일의 출처·SHA와 화면 대사 카탈로그�
  const v1211=read('VOICE-PROVENANCE-20261211.json');
  // 2026-12-24: 3편 끝 대사에서 모형 안내 문장을 잘라 냈고(lines), 달 모형 안내 대사는 없앴다(retired).
  const v1224=read('VOICE-PROVENANCE-20261224.json');
+ // 2026-12-25: 고도화로 글이 바뀌거나 새로 생긴 대사.
+ const v1225=read('VOICE-PROVENANCE-20261225.json');
  // 같은 줄을 다시 만들면 나중 기록이 앞 기록을 대신한다(12-11 4b 힌트 2).
- const renewed=[...new Map([...read('VOICE-PROVENANCE-20261201.json').lines,...v1211.lines,...v1211.swapped,...v1224.lines].map(line=>[line.id,line])).values()].filter(line=>!v1224.retired.some(x=>x.id===line.id));
+ const renewed=[...new Map([...read('VOICE-PROVENANCE-20261201.json').lines,...v1211.lines,...v1211.swapped,...v1224.lines,...v1225.lines].map(line=>[line.id,line])).values()].filter(line=>!v1224.retired.some(x=>x.id===line.id));
  for(const line of renewed){const wired=voiceLines.find(x=>x.id===line.id);assert.equal(wired.text,line.text,line.id);assert.equal('public'+wired.src,line.file,line.id);assert.equal(createHash('sha256').update(readFileSync(new URL('../'+line.file,import.meta.url))).digest('hex'),line.sha256,line.id);}
  const isRenewed=id=>renewed.some(line=>line.id===id);
  assert.equal(voiceLines.length,new Set(voiceLines.map(line=>line.id)).size);
@@ -91,8 +95,8 @@ test('안내 음성은 재생 중인 악당 대사를 끊지 않고 끝난 뒤�
 });
 test('4b 되묻기: 앞 목소리를 먼저 거두고, 다시 그리면서 튼 목소리는 건드리지 않는다',()=>{
  const learning=readFileSync(new URL('../src/learning.js',import.meta.url),'utf8');
- const branch=learning.split('\n').find(line=>line.includes("if(a.startsWith('binreason-'))"));
- assert.match(branch,/\)\{ctx\.onFeedback\?\.\(\);/,'효과음·판정보다 먼저 거둔다');
+ const drop=learning.slice(learning.indexOf('function dropSort('),learning.indexOf('function choosePlanet('));
+ assert.ok(drop.indexOf('ctx.onFeedback?.()')>0&&drop.indexOf('ctx.onFeedback?.()')<drop.indexOf('sound?.'),'효과음·판정보다 먼저 거둔다');
  assert.doesNotMatch(learning,/redraw\(\);ctx\.onFeedback/,'다시 그린 뒤에 부르면 방금 튼 목소리가 꺼진다');
- assert.equal(voiceForText(branch)?.id,'retry-light','되묻는 글에 이어진 녹음이 있다');
+ assert.equal(voiceForText(sortFeedback(bodies[0],'planet',false,2).text)?.id,'retry-light','되묻는 글에 이어진 녹음이 있다');
 });

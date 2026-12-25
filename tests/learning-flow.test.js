@@ -99,7 +99,7 @@ test('천체 자동 탐색은 맞힌 항목을 건너뛰고 다른 묶음과 앞
   assert.equal(nextBody(draft.answers, bodies[7].id), 0);
   assert.equal(nextBody(draft.answers, bodies[0].id), 0, '다른 항목이 모두 끝나도 현재 오답을 완료 처리하지 않는다');
   draft.answers[bodies[0].id] = matchingAnswer(bodies[0]);
-  draft.viewed.pop();
+  draft.viewed = draft.viewed.filter(id => id !== 'mars');
   assert.equal(nextBody(draft.answers, bodies[0].id), -1);
   assert.equal(stageReady(state, 4), false, '판별 정답만으로 읽지 않은 자료를 대신하지 않는다');
 });

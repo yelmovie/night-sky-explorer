@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { freshState, SAVE_KEY } from '../src/state.js';
-import { planets, bodies, solarOrder, patternRegions } from '../src/data.js';
+import { planets, bodies, labBodies, solarOrder, patternRegions } from '../src/data.js';
 import { phase } from '../src/drawing.js';
 import { pathDays } from '../src/moon-path.js';
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
@@ -254,7 +254,7 @@ try {
   assert.deepEqual((await stored()).drafts.planets.groups, Object.fromEntries(planets.map(planet => [planet.id, planet.group])));
   pass('All nine solar pieces and eight groups use pointer drag, including a touch drag');
   await complete(3);
-  // 2026-12-01: 예상 → 가림판으로 가리기 → 가린 채 여덟 천체를 하나씩 → 가림판 치우기
+  // 2026-12-01: 예상 → 가림판으로 가리기 → 가린 채 여섯 천체를 하나씩 → 가림판 치우기
   await learn('body-jupiter');
   assert.deepEqual((await stored()).drafts.classification.viewed, [], 'a body is recorded only while the sunlight is blocked');
   assert.doesNotMatch(await page.locator('.light-observation').innerText(), /스스로|반사/, 'the observation line does not give the conclusion away');
@@ -269,8 +269,8 @@ try {
   assert.deepEqual((await stored()).drafts.classification.lightTrial.observations,['covered']);
   assert.deepEqual((await stored()).drafts.classification.viewed, ['jupiter'], 'the body in the light path is recorded when the shield goes in');
   assert.match(await page.locator('.light-observation').innerText(), /목성이 어두워졌어요/);
-  assert.equal(await page.locator('.lab-body').count(), 8);
-  for (const body of bodies) {
+  assert.equal(await page.locator('.lab-body').count(), 6);
+  for (const body of labBodies) {
     await learn('body-' + body.id);
     assert.equal(await page.locator('dialog[open]').count(), 0);
     assert.ok((await stored()).drafts.classification.viewed.includes(body.id));
@@ -294,7 +294,7 @@ try {
   assert.equal(await page.locator('#stage-next').textContent(), '별·행성 나누기로');
   await nextActivity();
   await scene('s4b');
-  // 2차(12-22) 분류판: 틀린 칸에 놓으면 돌아오고, 맞는 칸이면 남는다. 다 나눈 뒤 칸마다 근거를 한 번 고른다.
+  // 2차(12-22) 분류판: 틀린 칸에 놓으면 돌아오고, 맞는 칸이면 남는다. 12-25: 처음 보는 빛 둘은 가림판 자리에 먼저 놓아 봐야 칸에 들어간다.
   const firstBody = bodies[0];
   await drag(page.locator(`[data-sort-body="${firstBody.id}"]`), page.locator(`[data-sort-bin="${firstBody.kind === 'star' ? 'planet' : 'star'}"]`), true);
   assert.ok(!(await stored()).drafts.classification.answers[firstBody.id]?.kind, 'a wrong bin keeps nothing');
@@ -303,17 +303,22 @@ try {
   assert.equal(await page.locator('dialog[open]').count(), 1);
   await page.keyboard.press('Escape');
   for (const [index, body] of bodies.entries()) {
+    if (body.mystery) {
+      assert.doesNotMatch(await page.locator(`[data-sort-body="${body.id}"]`).innerText(), new RegExp(body.name));
+      await learn('sortpick-' + body.id); await learn('sortbin-' + body.kind);
+      assert.ok(!(await stored()).drafts.classification.answers[body.id]?.kind, 'an unknown light needs the shield first');
+      if (index % 2) await drag(page.locator(`[data-sort-body="${body.id}"]`), page.locator('[data-sort-bin="shield"]'), true); else await learn('sortbin-shield');
+      assert.match(await page.locator('.spot-result').innerText(), body.kind === 'star' ? /빛나요/ : /어두워졌어요/);
+      await page.waitForTimeout(400);
+    }
     if (index % 2) await drag(page.locator(`[data-sort-body="${body.id}"]`), page.locator(`[data-sort-bin="${body.kind}"]`), true);
     else { await learn('sortpick-' + body.id); await learn('sortbin-' + body.kind); }
     await page.waitForTimeout(150);
     assert.equal((await stored()).drafts.classification.answers[body.id].kind, body.kind);
   }
-  await learn('binreason-star-color');
-  assert.ok(!(await stored()).drafts.classification.answers.sun.reason);
-  await learn('binreason-star-own'); await learn('binreason-planet-reflect');
   for (const body of bodies) assert.deepEqual((await stored()).drafts.classification.answers[body.id], { kind: body.kind, reason: body.evidence });
   pass('Dragging the screen into the sunbeam blocks reflected light');
-  pass('Inline science cards, correction after a wrong claim, no advance behind settings, rapid reason input, all eight automatic checks');
+  pass('Correction after a wrong bin, no advance behind settings, two unknown lights checked with the shield, all eight sorted');
   await complete(4);
   for (const [round, region] of Object.values(patternRegions).entries()) {
     for (const [index, id] of region.stars.slice(0, 3).entries()) {

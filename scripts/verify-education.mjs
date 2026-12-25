@@ -66,9 +66,9 @@ try {
   assert.ok((await stored()).evidence[3]);
   checks.push('Planet placement has unsorted distance evidence, completes without optional sorting, and survives reload');
   await seed('s4b', state => { state.drafts.classification.answers = {}; });
-  // 2차(12-22) 분류판: 처음엔 나눌 천체 줄이 다음 할 일이고, 근거 고르기는 모두 나눈 뒤에만 나온다.
+  // 분류판: 처음엔 나눌 천체 줄이 다음 할 일이고, 까닭은 따로 묻지 않는다(12-25).
   assert.equal(await page.locator('.sort-tray.is-next').count(), 1);
-  assert.equal(await page.locator('.reason-choices button').count(), 0);
+  assert.equal(await page.locator('.shield-spot').count(), 1);
   await learn('sortpick-venus');
   assert.equal(await page.locator('.sort-bins.is-next').count(), 1);
   await learn('sortbin-star');

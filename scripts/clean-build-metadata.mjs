@@ -26,6 +26,8 @@ const unusedOriginals = [
   // 2026-11-21: el- 대사로 바뀌기 전 옛 음성 29개(2026-11-10). 앱은 voice-lines.js의 el-*.mp3만 부른다.
   ...['ending.mp3', 'hint-s1a.mp3', 'hint-s1b.mp3', 'hint-s2a.mp3', 'hint-s2b.mp3', 'hint-s3a.mp3', 'hint-s3b.mp3', 'hint-s4a.mp3', 'hint-s4b.mp3', 'hint-s5a.mp3', 'hint-s5b.mp3', 'intro-fox.mp3', 'intro-lumi.mp3', 'kit-progress.mp3', 'kit-ready.mp3', 'kit-restored.mp3', 'map-1.mp3', 'map-2.mp3', 'map-3.mp3', 'report.mp3', 'retry-half.mp3', 'retry-light.mp3', 'retry-planet.mp3', 'reward-1.mp3', 'reward-2.mp3', 'reward-3.mp3', 'reward-4.mp3', 'reward-5.mp3', 'welcome.mp3',
     // 2026-12-24: 모형 안내를 설정으로 모으며 더는 부르지 않는 대사.
-    'el-model-phase-scope.mp3', 'el-model-phase-scope-v2.mp3', 'el-concept-3-4.mp3'].map(name => `assets/audio/voices/${name}`)];
+    'el-model-phase-scope.mp3', 'el-model-phase-scope-v2.mp3', 'el-concept-3-4.mp3',
+    // 2026-12-25: 4장 물음을 줄이며 다시 녹음한 대사의 앞 판.
+    'el-retry-light-v2.mp3', 'el-hint-s4a-2-v2.mp3'].map(name => `assets/audio/voices/${name}`)];
 await writeFile(join(dist, '.assetsignore'), ['**/._*', '**/.DS_Store', ...unusedOriginals].join('\n') + '\n');
 console.log(`Build metadata: ${removed} generated sidecars removed; deployment exclusions written.`);

@@ -80,8 +80,8 @@ const results=await Promise.allSettled([
  session('map-retry',async({page,seed,click,listen})=>{
   await seed('map',0);await page.locator('#map-companion').click();await listen('map-1');await click('more-hint');await listen('map-2');await click('more-hint');await listen('map-3');await click('close-modal');
   await seed('s3a',2);await page.locator(wrongFeature).click();await listen('retry-planet');
-  // 2차(12-22) 분류판: 모두 나눈 뒤 칸 근거를 밝기로 고르면 retry-light 음성이 나온다.
-  await seed('s4b',3,s=>{for(const b of bodies)s.drafts.classification.answers[b.id]={kind:b.kind,reason:''};});await page.locator('[data-learning="binreason-star-bright"]').click();await listen('retry-light');
+  // 분류판: 두 번째로 틀리면 가림판을 다시 끼워 보자는 음성이 나온다(12-25).
+  await seed('s4b',3,s=>{s.drafts.classification.answers={};});for(const id of ['venus','mars']){await page.locator(`[data-learning="sortpick-${id}"]`).click();await page.locator('[data-learning="sortbin-star"]').click();}await listen('retry-light');
  }),
  session('hint-1',hints(['s1a','s1b','s2a','s2b','s3a'])),
  session('hint-2',hints(['s3b','s4a','s4b','s5a','s5b'])),

@@ -219,6 +219,7 @@ export const bodies = [
     evidence: "own",
     info: "태양처럼 스스로 빛을 내는 별이야. 지구에서 멀리 떨어져 있어.",
     look: "밤하늘에서 푸른빛이 도는 밝은 점으로 보여.",
+    mystery: "푸른 빛",
     color: "#e0edff",
   },
   {
@@ -237,19 +238,13 @@ export const bodies = [
     evidence: "reflect",
     info: "태양 주위를 도는 행성이야. 눈으로 보는 빛은 태양빛을 반사한 것이야.",
     look: "밤하늘에서는 작고 노르스름한 빛의 점으로 보여.",
+    mystery: "노란 빛",
     color: "#ead7a1",
   },
 ];
-export const reasons = [
-  ["own", "가림판과 상관없이 스스로 빛났어요"],
-  ["reflect", "태양빛을 받아야 밝게 보였어요"],
-  ["bright", "밝게 보였어요"],
-  ["color", "푸르거나 노랗게 보였어요"],
-];
-// 태양이 태양빛을 받는다는 말은 맞지 않아 태양만 다른 문구를 쓴다(2026-12-17 사용자 지적).
-export const reasonsFor = (body) => body.id === "sun"
-  ? reasons.map(([id, label]) => [id, id === "reflect" ? "다른 천체의 빛을 받아야 밝게 보였어요" : label])
-  : reasons;
+// mystery(12-25): 4a 가림판 실험에 나오지 않고, 4b 분류판에 이름 없이 「처음 보는 빛」으로 섞이는 천체.
+// 색은 천문연 자료(베가: 푸른색의 0등성, 토성: 노란색 구름 띠)로 확인했다.
+export const labBodies = bodies.filter((body) => !body.mystery);
 export const starNames = {
   Polaris: "북극성",
   Caph: "카프",

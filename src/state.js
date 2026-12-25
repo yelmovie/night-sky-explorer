@@ -1,6 +1,6 @@
 import { freshLightTrial, normalizeLightTrial, lightTrialReady } from './light-trial.js';
 import { normalizeMapHits } from "./map-encounter-progress.js";
-import { solarOrder, requiredPlanets, planets, bodies, patternRegions, starNames } from "./data.js";
+import { solarOrder, requiredPlanets, planets, bodies, labBodies, patternRegions, starNames } from "./data.js";
 import { noteTry, normalizeAchievement } from "./achievement.js";
 import { cloudyDays } from "./discovery-route.js";
 
@@ -140,7 +140,7 @@ export function firstReady(s, n) {
     case 3:
       return requiredPlanets.every((id) => recordReady(planets.find((p) => p.id === id), d.planets.records[id]));
     case 4:
-      return bodies.every((b) => d.classification.viewed.includes(b.id)) && lightTrialReady(d.classification.lightTrial);
+      return labBodies.every((b) => d.classification.viewed.includes(b.id)) && lightTrialReady(d.classification.lightTrial);
     case 5: {
       const observed = observedStars(d.pattern.observed);
       const regionStars = Object.values(patternRegions).flatMap((r) => r.stars);
@@ -270,10 +270,11 @@ function normalizeDrafts(s, legacyShapes = false) {
     .map((p) => [p.id, d.planets.groups[p.id] === "ice" ? "gas" : d.planets.groups[p.id]]));
   d.classification.lightTrial = normalizeLightTrial(d.classification.lightTrial);
   d.classification.viewed = [...new Set(d.classification.viewed.filter((id) => bodies.some((b) => b.id === id)))];
-  d.classification.answers = Object.fromEntries(bodies.map((b) => [b.id, {
-    kind: ["star", "planet"].includes(d.classification.answers?.[b.id]?.kind) ? d.classification.answers[b.id].kind : "",
-    reason: ["own", "reflect", "bright", "color"].includes(d.classification.answers?.[b.id]?.reason) ? d.classification.answers[b.id].reason : "",
-  }]));
+  // 칸마다 까닭을 고르던 물음은 없앴다(12-25). 맞는 칸에 든 천체는 가림판으로 확인한 것을 까닭으로 적어, 고르던 중에 멈춘 옛 저장도 이어진다.
+  d.classification.answers = Object.fromEntries(bodies.map((b) => {
+    const kind = ["star", "planet"].find((k) => k === d.classification.answers?.[b.id]?.kind) || "";
+    return [b.id, { kind, reason: kind === b.kind ? b.evidence : "" }];
+  }));
   d.pattern.observed = observedStars(d.pattern.observed);
   {
     const raw = d.pattern.polaris, steps = ["Merak", "Dubhe"];

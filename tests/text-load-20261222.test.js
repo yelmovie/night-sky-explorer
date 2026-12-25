@@ -25,14 +25,3 @@ test('같은 순간에 효과음이나 대사를 겹쳐 내지 않는다', () =>
   assert.match(source('application.js'), /showConcept\(number, \(\) => \{ reward\(number\); narration\.stop\(\); \}, '완료 화면으로'\)/, '영상에서 돌아오면 보상 대사를 다시 틀지 않는다');
 });
 
-test('4b 근거 묻기: 제목이 어느 칸인지 말하고, 고르기 상자에는 같은 질문을 또 쓰지 않는다', async () => {
-  const { freshState } = await import('../src/state.js');
-  const { bodies } = await import('../src/data.js');
-  const { getLearningGuide } = await import('../src/progression.js');
-  const s = freshState(); s.scene = 's4b';
-  s.drafts.classification.answers = Object.fromEntries(bodies.map(body => [body.id, { kind: body.kind }]));
-  assert.equal(getLearningGuide(s, { round: 0 }).text, '별 칸의 천체들은 왜 밝게 보일까요?');
-  for (const body of bodies.filter(body => body.kind === 'star')) s.drafts.classification.answers[body.id].reason = body.evidence;
-  assert.equal(getLearningGuide(s, { round: 0 }).text, '행성 칸의 천체들은 왜 밝게 보일까요?');
-  assert.doesNotMatch(source('space-stages.js'), /칸의 천체들은 왜 밝게 보일까요\?<\/p>/);
-});

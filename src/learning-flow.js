@@ -79,30 +79,22 @@ export function connectStars(pattern, from, to) {
 export function sortedKinds(answers = {}) {
   return Object.fromEntries(bodies.filter(body => answers[body.id]?.kind === body.kind).map(body => [body.id, body.kind]));
 }
-// 그 칸 천체 모두에 근거가 바르게 붙었는지.
-export function binReasoned(answers = {}, kind) {
-  return bodies.filter(body => body.kind === kind).every(body => answers[body.id]?.kind === kind && answers[body.id]?.reason === body.evidence);
-}
+// 처음 보는 빛(12-25): 맞는 칸에 들어가기 전에는 이름을 말하지 않고, 가림판 자리에 놓아 봐야 칸에 넣을 수 있다.
+export const bodyName = (body, answers = {}) => body.mystery && answers[body.id]?.kind !== body.kind ? body.mystery : body.name;
+export const needsShield = (classification, body) => !!body?.mystery && !classification.viewed.includes(body.id);
 // 천체를 칸에 놓는다. 맞으면 이름표를 남기고, 틀리면 아무것도 바꾸지 않는다(바로 다시 하기, 벌점 없음).
 export function sortBody(answers, id, kind) {
   const body = bodies.find(item => item.id === id);
   if (!body) return null;
   const ok = body.kind === kind;
-  if (ok) answers[id] = { kind, reason: answers[id]?.kind === kind ? answers[id].reason || '' : '' };
+  if (ok) answers[id] = { kind, reason: body.evidence };
   return { ok, body };
 }
-// 칸 근거 고르기. 맞으면 그 칸 천체 모두에 같은 근거를 붙인다.
-export function reasonBin(answers, kind, reason) {
-  const ok = reason === (kind === 'star' ? 'own' : 'reflect');
-  if (ok) for (const body of bodies.filter(item => item.kind === kind)) if (answers[body.id]?.kind === kind) answers[body.id].reason = reason;
-  return ok;
-}
-// 칸에 놓을 때 다시 해 보는 가림판 실험 한 줄. 틀린 칸이면 「어?」가 생기게 실제로 본 것을 말한다.
-const topic = word => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0 ? '은' : '는');
+// 맞는 칸이면 가림판으로 본 것을 말한다. 틀린 칸이면 답도 규칙도 말하지 않고 다시 볼 곳만 묻는다(misses: 이 판에서 틀린 횟수).
+const hasFinal = word => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
 export function sortFeedback(body, kind, ok, misses = 0) {
-  const seen = body.id === 'sun' ? '태양은 그대로 빛나요' : body.kind === 'star' ? `${topic(body.name)} 가려도 그대로 빛나요` : `${topic(body.name)} 태양빛을 가리니 어두워졌어요`;
-  if (ok) return { tone: 'success', text: `${seen}. ${kind === 'star' ? '별' : '행성'} 칸이 맞아요!` };
-  return { tone: 'hint', text: misses >= 2
-    ? `어? ${seen}. 가려도 빛나면 별, 가리면 어두워지면 행성이에요.`
-    : `어? ${seen}. 그렇다면 어느 칸일까요?` };
+  const name = body.mystery ? '이 빛' : body.name, topic = name + (hasFinal(name) ? '은' : '는');
+  if (!ok) return { tone: 'hint', text: misses >= 2 ? '가림판을 다시 끼워 볼까요?' : `어? 가림판 실험에서 ${topic} 어땠나요?` };
+  const seen = body.id === 'sun' ? '태양은 그대로 빛나요' : body.kind === 'star' ? `${topic} 가려도 그대로 빛나요` : `${topic} 태양빛을 가리니 어두워졌어요`;
+  return { tone: 'success', text: `${seen}. ${kind === 'star' ? '별' : '행성'} 칸이 맞아요!${body.mystery ? ` 알고 보니 ${body.name}${hasFinal(body.name) ? '이에요' : '예요'}!` : ''}` };
 }

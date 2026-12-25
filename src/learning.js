@@ -16,7 +16,7 @@ import { planetSpots, spotsLeft } from './planet-spots.js';
 import { moonSurfaceChoices, phaseChoices, patternChoices, zoomChoices, phaseChangeChoices, cloudChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
 import { routeDays, isCloudy, discoveryStopLabel, discoveryProgress } from './discovery-route.js';
-import { recordPhase, recordCloudy, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars ,sortBody,reasonBin,sortFeedback,binReasoned} from './learning-flow.js';
+import { recordPhase, recordCloudy, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars ,sortBody,sortFeedback,bodyName,needsShield} from './learning-flow.js';
 import './activity-design.css';
 
 const round=()=>learningUI.round;
@@ -124,8 +124,16 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   function showFeedback(id,status){const element=$('#'+id);if(element){element.textContent=status.text;element.dataset.tone=status.tone;ctx.onFeedback?.(element);}}
   function queueNext(kind,id){learningUI.pendingAdvance={scene,kind,id};redraw();}
   function judgeClassification(){const body=selectedBody(),status=classificationFeedback(body,answer());if(!status.correct&&answer().kind&&answer().reason){track(s,'retries');miss('body-'+body.id);}if(status.correct){sound?.play('success');if(nextBody(d.classification.answers,body.id)!==-1)return queueNext('body',body.id);}else if(answer().kind&&answer().reason)sound?.play('retry');redraw();}
-  // 4b 분류판: 칸에 놓으면 그 천체로 가림판 실험을 한 번 더 보여 주고, 맞는 칸이면 남고 아니면 돌아온다.
-  function dropSort(id,kind){if(advancing)return;const result=sortBody(d.classification.answers,id,kind);if(!result)return;const n=result.ok?0:miss('body-'+id);if(!result.ok)track(s,'retries');learningUI.sortPick=null;learningUI.sortTest={id,ok:result.ok};learningUI.sortStreak=result.ok?(learningUI.sortStreak||0)+1:0;learningUI.sortFeedback=sortFeedback(result.body,kind,result.ok,n);sound?.play(result.ok?'place':'retry');redraw();}
+  // 4b 분류판: 칸에 놓으면 그 천체로 가림판 실험을 한 번 더 보여 주고, 맞는 칸이면 남고 아니면 돌아온다. 가운데 「가림판」 자리에서는 칸에 넣기 전에 가려 볼 수 있다.
+  function dropSort(id,kind){
+    if(advancing)return;
+    const c=d.classification,body=bodies.find(item=>item.id===id);if(!body)return;
+    ctx.onFeedback?.(); // 되묻기 목소리는 redraw()가 튼다. 앞 목소리는 여기서 먼저 거둬야 효과음이 묻히지 않고, 같은 되묻기도 처음부터 다시 나온다.
+    if(kind==='shield'){learningUI.sortPick=learningUI.shieldTest=id;learningUI.sortTest=learningUI.sortFeedback=null;sound?.mapCue?.('shieldIn');if(!c.viewed.includes(id)){c.viewed.push(id);track(s,'observations');}redraw();return;}
+    if(needsShield(c,body)){learningUI.sortPick=id;learningUI.sortTest={id,ok:false};learningUI.sortFeedback=null;sound?.play('retry');redraw();return;}
+    const {ok}=sortBody(c.answers,id,kind),n=ok?0:miss('sort');if(!ok)track(s,'retries');
+    learningUI.sortPick=ok?null:id;learningUI.shieldTest=null;learningUI.sortTest={id,ok};learningUI.sortStreak=ok?(learningUI.sortStreak||0)+1:0;learningUI.sortFeedback=sortFeedback(body,kind,ok,n);sound?.play(ok?'place':'retry');redraw();
+  }
   function choosePlanet(id){d.planets.selected=id;d.planets.feature=d.planets.records[id]?.feature||'';d.planets.candidate=id;learningUI.zoom=1;learningUI.rotation=0;}
   function chooseFeature(value){
     if(advancing)return;
@@ -250,7 +258,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a==='phase-compare'){openPhaseCompare();return;}
     if(a==='body-note'){
       // 4a 가림판 실험에서 내가 본 것을 한 번에 보여 준다(분류판의 근거).
-      dialog('가림판 실험 · 관측 기록',`<ul class="light-record">${bodies.map(body=>`<li><b>${body.name}</b> · ${d.classification.viewed.includes(body.id)?(body.id==='sun'?'그대로 빛났어요':body.kind==='star'?'가려도 그대로 빛났어요':'가리니 어두워졌어요'):'아직 안 가려 봤어요'}</li>`).join('')}</ul><p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
+      dialog('가림판 실험 · 관측 기록',`<ul class="light-record">${bodies.map(body=>`<li><b>${bodyName(body,d.classification.answers)}</b> · ${d.classification.viewed.includes(body.id)?(body.id==='sun'?'그대로 빛났어요':body.kind==='star'?'가려도 그대로 빛났어요':'가리니 어두워졌어요'):'아직 안 가려 봤어요'}</li>`).join('')}</ul><p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
       return;
     }
     if(a==='solar-note'){track(s,'reviews');commit();dialog('태양계 조사 자료',solarReference(d.planets.records),element=>mountPlanetInfo(element,d.planets.records));return;}
@@ -259,10 +267,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a==='lift-shield'){setShield(false);return;}
     if(a.startsWith('predict-light-')){d.classification.lightTrial ||= freshLightTrial();predictLight(d.classification.lightTrial,a.slice(14));redraw();return;}
     if(a.startsWith('body-')){const id=a.slice(5);learningUI.inspectedBody=id;if(id!=='sun')learningUI.lightTarget=id;observeBody();redraw();return;}
-    if(a.startsWith('sortpick-')){const id=a.slice(9);learningUI.sortPick=learningUI.sortPick===id?null:id;learningUI.sortTest=null;redraw();return;}
+    if(a.startsWith('sortpick-')){learningUI.sortPick=a.slice(9);learningUI.sortTest=null;redraw();return;}
     if(a.startsWith('sortbin-')){if(!learningUI.sortPick)return notify('아래에서 천체를 먼저 골라 줘.');dropSort(learningUI.sortPick,a.slice(8));return;}
-    // 되묻기 목소리는 redraw()가 튼다. 앞 목소리는 여기서 먼저 거둬야 효과음이 묻히지 않고, 같은 되묻기도 처음부터 다시 나온다.
-    if(a.startsWith('binreason-')){ctx.onFeedback?.();const [,kind,reason]=a.split('-');if(reasonBin(d.classification.answers,kind,reason)){sound?.play('success');learningUI.sortFeedback={tone:'success',text:kind==='star'?'맞아요! 별은 가림판과 상관없이 스스로 빛을 내요.':'맞아요! 행성은 태양빛을 받아 반사해서 밝게 보여요.'};}else{track(s,'retries');sound?.play('retry');const n=miss('bin-'+kind);learningUI.sortFeedback={tone:'hint',text:reason==='bright'||reason==='color'?'밝기나 색만으로는 알 수 없어. 가림판 실험에서 어떻게 됐는지 떠올려 봐.':n>=2?(kind==='star'?'가림판으로 태양빛을 막아도 계속 빛났어요. 빛이 어디서 올까요?':'태양빛을 막으니 어두워졌어요. 빛이 어디서 올까요?'):'칸에 놓을 때 본 가림판 실험을 떠올려 봐요.'};}redraw();return;}
     if(a.startsWith('bodytab-')){const index=+a.slice(8);learningUI.round=Math.floor(index/4);learningUI.body=index%4;render();return;}
     if(a.startsWith('kind-')){answer().kind=a.slice(5);judgeClassification();return;}
     if(a.startsWith('reason-')){answer().reason=a.slice(7);judgeClassification();return;}

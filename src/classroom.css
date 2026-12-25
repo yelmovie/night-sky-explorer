@@ -25,8 +25,6 @@ button { white-space: normal; word-break: keep-all; }
 .learning-v2 .toolbox .progress-hint, .learning-v2 .toolbox small { font-size: var(--classroom-small); }
 .learning-v2 textarea { min-height: 92px; height: 96px; resize: vertical; }
 .learning-v2 .toolbox .tool-title { margin-bottom: 12px; padding-bottom: 8px; }
-.learning-v2 .reason-choices { gap: 8px; margin-bottom: 12px; }
-.learning-v2 .reason-choices .choice-card { min-height: 50px; margin-bottom: 0; padding-block: 9px; }
 .learning-v2[data-scene="s3a"] .toolbox .field-label { margin: 8px 0 4px; }
 .learning-v2[data-scene="s3a"] .toolbox .progress-hint { margin-bottom: 0; }
 .learning-v2 .model-note { margin-top: 10px; }
