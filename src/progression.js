@@ -1,5 +1,6 @@
 import { bodies, labBodies, chapters, patternRegions, solarOrder, unnamedPlanets } from './data.js';
-import { firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
+import { freshState, firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
+import { createChoiceLock } from './choice-lock.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
 import { cloudyDays, isCloudy, discoveryProgress } from './discovery-route.js';
 import { needsShield } from './learning-flow.js';
@@ -64,6 +65,37 @@ export function shapePending(state, region) {
   const p = state.drafts.pattern;
   return !hasText(p.shapes?.[region]) && patternRegions[region].stars.filter(id => p.observed.includes(id)).length >= 2;
 }
+// 틀리면 잠그고 근거를 한 번 다시 보면 여는 자리(12-26). 저장하지 않고 횟수도 세지 않는다.
+// 기록(state)마다 따로 두어서, 지도로 나갔다 와도 풀리지 않고 새로 시작·다시 도전·교사 시연에는 넘어가지 않는다.
+const locks = new WeakMap();
+export function lockOf(state, key) {
+  if (!locks.has(state)) locks.set(state, {});
+  return locks.get(state)[key] ||= createChoiceLock({ pick: ['pick'], look: ['look'] });
+}
+// 물음마다 다시 볼 곳. 답은 말하지 않는다. still: 눌러도 바뀌는 것이 없는 그림이라 learning.js가 잠긴 동안만 누를 수 있게 만든다.
+const lookAgain = {
+  s1a: { target: '.zoom-compare', text: '두 사진을 눌러 달의 무늬를 다시 견주어 봐요.', still: true },
+  s1b: { target: '.comparison-grid', text: '확대 그림을 눌러 두 곳을 다시 견주어 봐요.', still: true },
+  cloud: { target: '#phase-moon', text: '하늘 그림을 눌러 무엇이 보이는지 다시 봐요.', still: true },
+  s2a: { target: '#capture-strip', text: '모은 달 그림을 눌러 처음부터 차례로 다시 봐요.', still: true },
+  s2b: { target: '[data-learning="overlay-phase"]', text: '‘겹쳐서 비교’를 눌러 두 달을 다시 견주어 봐요.' },
+  s3b: { target: '[data-learning="solar-note"]', text: '‘조사 자료’를 열어 태양까지 거리를 다시 봐요.' },
+  s4a: { target: '[data-shield]', text: '가림판을 다시 움직여 천체가 어떻게 되는지 봐요.' },
+  s5a: { target: '#star-view', text: '별을 눌러 어떻게 놓여 있는지 다시 봐요.' },
+  s5b: { target: '[data-learning="toggle-reference"]', text: '‘기준선 보기’를 눌러 선과 별을 다시 봐요.' },
+};
+// 다 마친 뒤 복습(evidence), 북극성 찾기, 선택 탐구에는 걸지 않는다.
+const questionKey = (state, round) => state.evidence[+state.scene[1]] || state.scene === 's3b' && round === 1 || state.scene === 's5a' && round === 2 ? ''
+  : state.scene === 's2a' && cloudAsking(state.drafts.phases) ? 'cloud' : lookAgain[state.scene] ? state.scene : '';
+export function questionLock(state, round = 0) {
+  const key = questionKey(state, round);
+  return key ? lockOf(state, ['s1b', 's2b', 's5a', 's5b'].includes(key) ? `${key}-${round}` : key) : null; // 묶음이 둘인 활동은 묶음마다 따로
+}
+// 2b: 예상을 한 번이라도 만졌는지. 새로고침하면 만진 표시는 사라지므로 처음 모양과 달라졌는지도 본다.
+export function predictionTouched(state, ui, round) {
+  const [mine, start] = [state, freshState()].map(s => s.drafts.phases.predictions[round ? 24 : 14]);
+  return !!ui.predictionAdjusted?.[round] || mine.amount !== start.amount || mine.side !== start.side;
+}
 // 활동을 마쳤을 때, 방금 본 것을 한 문장으로 되짚는다.
 // 12-12 T1(조작 화면 80자): 2a·3b·4a는 화면에 남은 그림·이름표와 겹치는 말을 빼고 짧게 둔다.
 const recaps = {
@@ -101,6 +133,7 @@ export function getStageAction(state, round = 0) {
   else if (state.scene === 's2a') result.reason = moonReason(drafts.phases.captures);
   else if (state.scene === 's5a') result.reason = round === 2 ? '북극성을 찾으면 열려요.' : '별을 하나씩 눌러 살펴보면 열려요.';
   else result.reason = lockedReasons[state.scene];
+  if (questionLock(state, round)?.locked) result.reason = lookAgain[questionKey(state, round)].text; // 잠긴 동안에는 빛나는 곳과 같은 말(12-26)
   let done, labels;
   switch (state.scene) {
     case 's1b':
@@ -139,11 +172,18 @@ export function getStageAction(state, round = 0) {
   return result;
 }
 
+// 지도에서 장에 들어갈 화면. 첫 활동의 「다음」이 열려 있을 때만 둘째 활동으로 간다(문장을 고르지 않고 지도로 나갔다 와서 넘어가지 않게).
+export function entryScene(state, number) {
+  const next = getStageAction({ ...state, scene: `s${number}a` });
+  return `s${number}${next.action === 'next' && !next.disabled ? 'b' : 'a'}`;
+}
+
 // 화면의 「다음」 단추. 인증서의 「달 다시 관측」으로 들어온 2a에서는 인증서로 돌아가는 단추가 된다.
 export const stageNext = (state, ui) => ui.moonAgain && state.scene === 's2a' ? { label: '인증서로 돌아가기', action: 'results', disabled: false } : getStageAction(state, ui.round);
 
 export function getLearningGuide(state, ui) {
   const round = ui.round || 0, d = state.drafts;
+  if (questionLock(state, round)?.locked) return lookAgain[questionKey(state, round)];
   const next = getStageAction(state, round);
   if (state.scene === 's2a') {
     // 흐린 날 질문은 2장을 이미 마친 저장에서도 먼저 안내한다(다음 단추가 열려 있어도).
@@ -193,7 +233,8 @@ export function getLearningGuide(state, ui) {
     case 's2b':
       return d.phases.predictions[round ? 24 : 14].revealed
         ? { target: '.reflection-choices', text: '두 그림을 비교해 맞는 문장을 골라요.' }
-        : { target: ui.predictionAdjusted?.[round] ? '[data-learning="reveal-phase"]' : '.prediction-adjust', text: ui.predictionAdjusted?.[round] ? '예상을 저장하고 관측 자료와 비교해요.' : `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
+        : predictionTouched(state, ui, round) ? { target: '[data-learning="reveal-phase"]', text: '예상을 저장하고 관측 자료와 비교해요.' }
+          : { target: '.prediction-adjust', text: `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };
       if (unnamedPlanets.includes(d.planets.selected)) {
@@ -223,8 +264,8 @@ export function getLearningGuide(state, ui) {
     case 's4b': {
       const c = d.classification, left = bodies.filter(body => c.answers[body.id]?.kind !== body.kind), picked = left.find(body => body.id === ui.sortPick);
       if (needsShield(c, picked)) return { target: '.shield-spot', text: '처음 보는 빛이에요. 가림판 자리에 먼저 놓아 봐요.' };
-      // 두 번째로 틀리면 가림판을 다시 끼워 볼 곳을 짚어 준다. 다시 가려 본 뒤에는 칸 고르기로 돌아간다.
-      if (picked && ui.sortTest?.ok === false && ui.misses?.sort >= 2 && ui.shieldTest !== picked.id) return { target: '.shield-spot', text: '가림판 자리를 눌러 다시 가려 봐요.' };
+      // 방금 틀린 천체는 가림판 자리에서 다시 가려 본 뒤에 칸 고르기로 돌아간다.
+      if (picked && lockOf(state, 's4b-' + picked.id).locked) return { target: '.shield-spot', text: '가림판 자리를 눌러 다시 가려 봐요.' };
       if (picked) return { target: '.sort-bins', text: '별일까요, 행성일까요? 칸을 골라요.' };
       return { target: '.sort-tray', text: left.every(body => body.mystery) ? '처음 보는 빛이 남았어요. 하나를 골라요.' : '천체를 별·행성 칸에 끌어 놓아요.' };
     }

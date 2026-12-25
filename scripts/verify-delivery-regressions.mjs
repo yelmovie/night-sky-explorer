@@ -42,6 +42,9 @@ try{
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;});
     await input(page,'prediction-amount',25);await learn(page,'side-left');await learn(page,'reveal-phase');
     await learn(page,'pick-size-smaller');assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
+    // 12-26: 틀린 뒤에는 다음 보기가 잠기고, 「겹쳐서 비교」를 다시 보면 열린다.
+    await page.locator('[data-learning="pick-size-bigger"]').click({force:true});assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
+    await learn(page,'overlay-phase');await page.locator('[data-learning="pick-size-bigger"]:not([disabled],[aria-disabled="true"])').waitFor();
     await learn(page,'pick-size-bigger');await page.waitForTimeout(1700); // 14일째(거의 보름)는 밝은 쪽 방향을 묻지 않는다(2026-11-30)
     assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('[data-learning="pick-size-bigger"]').getAttribute('aria-pressed'),'true'); // 2026-12-12: 고른 문장 단추가 결과로 남는다

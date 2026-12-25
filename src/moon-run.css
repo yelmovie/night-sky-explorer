@@ -67,6 +67,16 @@ body.reduce-motion :is(.moon-run-moon.is-wrong svg, .moon-run-lantern.is-wrong, 
 .moon-run-switch { position: absolute; right: 22px; bottom: calc(26px + clamp(92px, 9vw, 120px) + 16px); min-height: 52px; }
 .moon-run-switch[hidden] { display: none; }
 
+/* 12-26: after a wrong moon the lanterns dim, and opening the record of the six moons wakes them. It never stops the run, so it can stay open beside the path. */
+.moon-run[data-locked] :is(.moon-run-lantern, .moon-run-moon:not(.is-open)) { opacity: .45; filter: saturate(.35); }
+.moon-run-game .moon-run-look { position: absolute; z-index: 1; left: 16px; top: 26px; width: clamp(208px, 25%, 384px); padding: 0; border: 0; text-align: center; }
+.moon-run-game .moon-run-look[hidden] { display: none; }
+.moon-run-look summary { box-sizing: border-box; height: 52px; min-height: 0; padding: 0 18px; line-height: 48px; text-align: left; white-space: nowrap; border: 2px solid #f2c266; border-radius: 16px; background: #0b1d2de6; color: #fff2c4; font-weight: 800; }
+.moon-run[data-locked] .moon-run-look summary { box-shadow: 0 0 0 4px #f2c26666, 0 0 22px #f2c266aa; }
+.moon-run-look .moon-run-record { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.moon-run-look .moon-run-record figure { padding: 6px 4px; background: #0b1d2df2; }
+.moon-run-look .moon-run-record svg { width: min(80px, 100%); }
+
 /* Card way: the same gate without walking. Take a moon lantern, then press the door. */
 .moon-run-cards { position: absolute; inset: 150px 16px 24px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 24px clamp(20px, 6vw, 90px); }
 .moon-run-lanterns { display: flex; gap: clamp(8px, 2vw, 28px); }
@@ -112,6 +122,14 @@ body.reduce-motion .moon-run-panel::before { transition: none; }
   .moon-run-switch { right: 12px; bottom: 104px; min-height: 44px; }
   .moon-run[data-view='intro'] > .moon-run-intro, .moon-run[data-view='done'] > .moon-run-done { gap: 6px; padding: 4px 16px 12px; }
   .moon-run-record svg { width: min(64px, 100%); }
+  /* The open record hangs below the hint line and stays above the arrow buttons. */
+  .moon-run-game .moon-run-look { left: 10px; top: 22px; width: 186px; }
+  .moon-run-look summary { height: 44px; padding: 0 14px; border-radius: 12px; line-height: 40px; }
+  .moon-run-look .moon-run-record { position: absolute; top: 62px; left: 0; width: 214px; gap: 4px; margin: 0; }
+  .moon-run[data-view='run'] .moon-run-look .moon-run-record { width: 414px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .moon-run-look .moon-run-record figure { padding: 4px 2px; }
+  .moon-run-look .moon-run-record figcaption { margin: 0; white-space: nowrap; }
+  .moon-run-look .moon-run-record svg { width: 40px; }
   .moon-run-art { height: 36dvh; }
   .moon-run-cards { inset: 76px 10px 8px; gap: 8px 6vw; }
 }

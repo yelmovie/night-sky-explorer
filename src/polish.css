@@ -22,7 +22,7 @@ html, body, #app { min-height: 100%; }
 body { min-width: 320px; line-height: 1.6; overflow-x: hidden; }
 button, input, select, textarea { font: inherit; }
 button { touch-action: manipulation; }
-button:disabled { opacity: .5; filter: saturate(.35); cursor: not-allowed; }
+button:disabled, :is(.sentence-chip, .planet-chip)[aria-disabled='true'] { opacity: .5; filter: saturate(.35); cursor: not-allowed; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [tabindex]:focus-visible {
   outline: 3px solid #fff4b9;

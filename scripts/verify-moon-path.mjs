@@ -60,6 +60,11 @@ async function moonsOf(page, gate) {
   assert.ok(right >= 0, `${pathDays[gate]}일째 달이 화면에 있다`);
   return { right, wrong: (right + 1) % counts[gate], xs: lanternXs(counts[gate]) };
 }
+/** After a wrong moon no lantern can be taken until the record of the six moons was opened again (12-26). */
+async function lookAtRecord(page) {
+  await page.click('.moon-run-look summary');
+  await page.locator('.moon-run:not([data-locked])').waitFor({ timeout: 5000 });
+}
 /** Card way: waits for that gate, takes its right moon and presses the door. */
 async function openGate(page, gate) {
   await page.locator(`.moon-run-door[data-day="${pathDays[gate]}"]:not(.is-open)`).waitFor({ timeout: 5000 });
@@ -71,7 +76,7 @@ const ground = s => slabAt(s) || stones.find(stone => s >= stone.s0 && s <= ston
     bump: runs straight into the door without ever taking a moon. */
 async function drive(page, hands, { until = state => state.arrived, wrongAt = -1, wrongTimes = 0, bump = false, limit = 240000 } = {}) {
   const started = Date.now(), tips = new Set();
-  let misses = 0, last = null;
+  let misses = 0, last = null, lockedAt = 0;
   while (Date.now() - started < limit) {
     const state = await page.evaluate(() => window.__moonRun?.state || null);
     if (!state) break;
@@ -96,6 +101,23 @@ async function drive(page, hands, { until = state => state.arrived, wrongAt = -1
     await hands.steer({ left: state.x - targetX > 0.25, right: targetX - state.x > 0.25, up, down: state.s - targetS > 0.25 });
     if (up && state.onFloor && here && (!next || next.top > here.top + 0.1)) await hands.jump();
     tips.add(await tipText(page));
+    // 12-26: a wrong moon locks the lanterns. She keeps walking into them and gets none, then opens the record of the six moons.
+    const locked = await page.evaluate(() => (document.querySelector('.moon-run')?.hasAttribute('data-locked') && window.__moonRun ? window.__moonRun.state.held : null));
+    if (locked !== null) {
+      assert.equal(locked, -1, '잠긴 동안에는 등불을 들 수 없다');
+      lockedAt ||= Date.now();
+      if (Date.now() - lockedAt > 3000) {
+        await hands.steer({}); await shot(page, `locked-${misses}-1280x800`);
+        assert.equal(await tipText(page), '‘내가 관측한 달’을 먼저 펴 봐요.', '잠긴 동안 안내 줄은 빛나는 기록을 말한다');
+        await lookAtRecord(page); await shot(page, `record-${misses}-1280x800`);
+        // Standing still afterwards moves nothing and locks nothing, and the line keeps saying what to compare.
+        const place = () => page.evaluate(() => { const { s, passed } = window.__moonRun.state; return [Math.round(s * 5), passed, document.querySelector('.moon-run').hasAttribute('data-locked')]; });
+        await sleep(600); const stood = await place(); await sleep(5000);
+        assert.deepEqual(await place(), [...stood.slice(0, 2), false], '다시 연 뒤 가만히 있으면 그대로다');
+        assert.match(await tipText(page), /어느 쪽이 밝았는지|보름 전후|커졌는지|밝은 부분만 비교/);
+        lockedAt = 0;
+      }
+    }
     // Each wrong moon shows a new hint line, so the hint lines seen so far count the misses.
     if (gate === wrongAt) misses = [...tips].filter(text => /어느 쪽이 밝았는지|보름 전후|커졌는지|밝은 부분만 비교/.test(text)).length;
     await sleep(25);
@@ -232,12 +254,29 @@ if (process.env.TEST_ONLY !== 'live') {
     const first = await moonsOf(page, 0);
     await page.click('.moon-run-door');
     assert.match(await tipText(page), /먼저 달 등불/);
-    for (let i = 0; i < 3; i++) { await page.click(`[data-moon="${first.wrong}"]`); assert.equal(await page.locator('[data-moon][aria-pressed="true"]').count(), 1); await page.click('.moon-run-door'); }
-    assert.match(await tipText(page), /보름 전후/);
+    for (let i = 0; i < 3; i++) {
+      await page.click(`[data-moon="${first.wrong}"]`); assert.equal(await page.locator('[data-moon][aria-pressed="true"]').count(), 1); await page.click('.moon-run-door');
+      assert.match(await tipText(page), /‘내가 관측한 달’을 먼저/);
+      await page.locator(`[data-moon="${first.right}"]`).click({ force: true });
+      assert.equal(await page.locator('[data-moon][aria-pressed="true"]').count(), 0, '잠긴 동안에는 등불을 들 수 없다');
+      if (!i) await shot(page, 'cards-locked-1280x800');
+      await lookAtRecord(page);
+      assert.match(await tipText(page), i ? /보름 전후/ : /어느 쪽이 밝았는지/); // 무엇을 견줄지는 기록을 펴 본 뒤에 말한다
+    }
     assert.equal(await page.locator('[data-moon][aria-pressed="true"]').count(), 0, '틀린 달은 손에서 내려놓는다');
     assert.equal(await page.locator(`[data-moon="${first.right}"]`).getAttribute('class'), 'moon-run-lantern', '맞는 달을 따로 표시하지 않는다');
     assert.equal((await stored(page)).bonus.path, '');
     await shot(page, 'cards-1280x800');
+    // 창을 닫았다 열어도, 기록을 펴자마자 닫아도 잠금은 그대로다.
+    await page.click(`[data-moon="${first.wrong}"]`); await page.click('.moon-run-door');
+    for (const flash of [false, true]) {
+      if (flash) await page.click('.moon-run-look summary');
+      await page.click('.dialog-heading [data-action="close-modal"]'); await sleep(1500);
+      await page.click('[data-action="bonus-path"]'); await page.click('[data-run-start="cards"]');
+      assert.equal(await page.locator('.moon-run[data-locked]').count(), 1, flash ? '기록을 펴자마자 닫으면 잠긴 채' : '창을 닫았다 열어도 잠긴 채');
+      assert.match(await tipText(page), /‘내가 관측한 달’을 먼저/);
+    }
+    await lookAtRecord(page);
     for (let gate = 0; gate < 6; gate++) await openGate(page, gate);
     await page.locator('.moon-run[data-view="done"]').waitFor({ timeout: 5000 });
     assert.equal((await stored(page)).bonus.path, 'done');

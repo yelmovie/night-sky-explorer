@@ -119,12 +119,16 @@ dialog.story-dialog .dialog-body { padding-top: 0; }
 .proof-trial > .is-shaded { filter: brightness(.4) saturate(.4); }
 .claim-proof .proof-shots { --shot: clamp(34px, 8dvh, 66px); gap: 8px; }
 .claim-proof .proof-shots:has(> :nth-child(3)) { --shot: clamp(34px, 7.2dvh, 58px); }
-.proof-card.is-missed { opacity: .5; animation: claim-shake .32s ease; }
+/* 12-26: 아니었던 기록만 빛나고, 크게 펴 볼 때까지 다른 카드는 흐리다. */
+.core-claim .proof-card.is-look { border-color: var(--ui-gold-1); outline: 2px solid var(--ui-gold-1); animation: claim-shake .32s ease; }
+.proof-look { position: absolute; left: 50%; top: -15px; translate: -50%; padding: 2px 14px; border-radius: 999px; background: var(--ui-gold-1); color: #20354c; font-style: normal; font-weight: 800; white-space: nowrap; }
+.proof-card[aria-disabled='true'] { opacity: .45; }
 .proof-card.is-used { opacity: .62; }
+.classroom-dialog .proof-shots.is-large { --shot: min(150px, 19vw, 30dvh); gap: 14px; }
 .proof-used { position: absolute; right: 6px; top: 6px; color: var(--quest-mint); }
 @keyframes claim-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.reduce-motion .proof-card.is-missed { animation: none; }
-@media (prefers-reduced-motion: reduce) { .proof-card.is-missed { animation: none; } }
+.reduce-motion .proof-card.is-look { animation: none; }
+@media (prefers-reduced-motion: reduce) { .core-claim .proof-card.is-look { animation: none; } }
 @media (max-width: 900px) and (orientation: portrait) {
   .proof-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .proof-card { grid-column: span 2; }

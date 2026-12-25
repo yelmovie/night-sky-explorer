@@ -70,6 +70,16 @@ async function drag(source, target, touchscreen = false) {
   await page.mouse.down(); await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 12 }); await page.mouse.up();
   await page.waitForTimeout(90);
 }
+// 12-26: 틀리면 보기가 잠긴다. 다음 보기를 눌러도 아무 일도 없고, 근거를 다시 보면 열린다.
+async function lookAgain(next, evidence) {
+  const chip = page.locator(`[data-learning="${next}"]`), before = JSON.stringify((await stored()).drafts);
+  assert.equal(await chip.getAttribute('aria-disabled'), 'true', `${next} waits until the evidence is seen again`);
+  await chip.click({ force: true });
+  assert.equal(JSON.stringify((await stored()).drafts), before, `${next} does nothing while locked`);
+  assert.equal(await page.locator('#toast').textContent(), await page.locator('.activity-instruction').innerText(), 'the notice says where to look');
+  if (evidence === '[data-shield]') { await page.locator(evidence).focus(); await page.keyboard.press('Enter'); } else await page.locator(evidence).click();
+  await page.locator(`[data-learning="${next}"]:not([disabled], [aria-disabled="true"])`).waitFor();
+}
 // 2026-12-01: 1·3·5장은 처음 들어갈 때 「먼저 예상해 봐요」 창이 뜬다(맞고 틀림 없음). 고르면 저장되고 바로 들어간다.
 async function guess(number) {
   await page.locator('.guess-option').first().waitFor({ timeout: 20000 }); await page.locator('.guess-option').first().click();
@@ -109,6 +119,7 @@ try {
   await learn('pick-zoom-grow');
   assert.equal((await stored()).drafts.moon.zoomNote, '');
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
+  await lookAgain('pick-zoom-look', '.zoom-compare');
   await learn('pick-zoom-look');
   assert.ok((await stored()).drafts.moon.zoomNote.length > 3);
   pass('Two zoom photos are followed by a judged size-versus-appearance sentence');
@@ -122,6 +133,7 @@ try {
   for (const point of ['26-27', '69-65']) await tapMoon(point);
   await learn('pick-dark-second');
   assert.equal((await stored()).drafts.moon.comparisons[0].observation, '', 'a wrong sentence is not recorded');
+  await lookAgain('pick-dark-first', '.comparison-grid');
   await learn('pick-dark-first');
   const firstComparison = (await stored()).drafts.moon.comparisons[0];
   await page.reload(); await scene('s1b');
@@ -162,7 +174,7 @@ try {
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
   await learn('pick-change-grow');
   assert.equal((await stored()).drafts.phases.changeNote, '', 'a wrong sentence is not recorded');
-  await page.locator('[data-learning="pick-change-wax-wane"]:not([disabled])').waitFor();
+  await lookAgain('pick-change-wax-wane', '#capture-strip');
   await learn('pick-change-wax-wane');
   assert.match((await stored()).drafts.phases.changeNote, /커졌다가 작아졌어요/);
   await learn('seek-day-3');
@@ -171,6 +183,7 @@ try {
   await nextActivity(); await scene('s2b');
   for (const round of [0, 1]) {
     const day = round ? 24 : 14;
+    assert.equal(await page.locator('[data-learning="reveal-phase"]').isDisabled(), true, 'the prediction is saved only after the model was touched');
     await setRange('prediction-amount', round ? 40 : 95); await learn(round ? 'side-left' : 'side-right');
     await learn('reveal-phase');
     const firstPrediction = (await stored()).drafts.phases.predictions[day].original;
@@ -178,7 +191,7 @@ try {
     await setRange('prediction-amount', round ? 45 : 90);
     await learn('overlay-phase'); await learn('overlay-phase');
     assert.deepEqual((await stored()).drafts.phases.predictions[day].original, firstPrediction);
-    if (!round) { await learn('pick-size-bigger'); assert.equal((await stored()).drafts.phases.predictions[day].reflection, ''); }
+    if (!round) { await learn('pick-size-bigger'); assert.equal((await stored()).drafts.phases.predictions[day].reflection, ''); await lookAgain('pick-size-similar', '[data-learning="overlay-phase"]'); }
     // 2026-11-30: 14일째(거의 보름)는 그림에서 밝은 쪽을 가릴 수 없어 방향 문장을 묻지 않는다.
     await learn('pick-size-similar'); if (round) await learn('pick-side-same-side'); else assert.equal(await page.locator('[data-learning^="pick-side-"]').count(), 0);
     assert.ok((await stored()).drafts.phases.predictions[day].reflection.length > 3);
@@ -310,8 +323,7 @@ try {
   assert.doesNotMatch(await page.locator('.light-lab .reflection-choices').innerText(), /별|행성/);
   await learn('pick-lit-sun');
   assert.equal(await page.locator('#reflection-feedback').isVisible(), true);
-  assert.equal(await page.locator('[data-learning="pick-lit-self"]').isDisabled(), true, 'chips rest while the hint is read');
-  await page.locator('[data-learning="pick-lit-self"]:not([disabled])').waitFor();
+  await lookAgain('pick-lit-self', '[data-shield]');
   await learn('pick-lit-self'); await learn('pick-dim-sun');
   assert.ok((await stored()).drafts.classification.lightTrial.conclusion.length > 5);
   assert.match(await page.locator('.light-conclusion').innerText(), /반사/);
@@ -326,6 +338,10 @@ try {
   await click('settings'); await page.waitForTimeout(1200);
   assert.equal(await page.locator('dialog[open]').count(), 1);
   await page.keyboard.press('Escape');
+  // 12-26: 방금 틀린 천체는 가림판 자리에 다시 놓아 봐야 칸이 열린다.
+  await learn('sortpick-' + firstBody.id); await learn('sortbin-' + firstBody.kind);
+  assert.ok(!(await stored()).drafts.classification.answers[firstBody.id]?.kind, 'the other bin stays shut until the shield is used again');
+  await learn('sortbin-shield'); await page.waitForTimeout(400);
   for (const [index, body] of bodies.entries()) {
     if (body.mystery) {
       assert.doesNotMatch(await page.locator(`[data-sort-body="${body.id}"]`).innerText(), new RegExp(body.name));
@@ -353,6 +369,7 @@ try {
     const key = Object.keys(patternRegions)[round];
     await learn('pick-shape-line');
     assert.equal((await stored()).drafts.pattern.shapes[key], '');
+    await lookAgain(round ? 'pick-shape-ladle' : 'pick-shape-zigzag', `[data-star="${region.stars[0]}"]`);
     await learn(round ? 'pick-shape-ladle' : 'pick-shape-zigzag');
     assert.ok((await stored()).drafts.pattern.shapes[key].length > 3);
     if (!round) await roundOpens(1);
@@ -394,6 +411,7 @@ try {
     assert.equal((await stored()).drafts.pattern.cases[key].lines.length, 2);
     await learn('compare-pattern');
     await learn('pick-idea-move'); assert.equal((await stored()).drafts.pattern.cases[key].reflection, '');
+    await lookAgain('pick-match-all', '[data-learning="toggle-reference"]');
     await learn('pick-match-all'); await learn('pick-idea-stay');
     if (!round) await roundOpens(1);
   }
@@ -404,10 +422,22 @@ try {
   if (await page.locator('dialog[open]').count()) await page.locator('dialog[open] .dialog-footer [data-action="close-modal"]').click();
   await page.locator('.core-claim').waitFor();
   assert.equal(await page.locator('.proof-card').count(), 5);
+  // 12-26: 아니었던 기록은 지워지지 않는다. 그 기록만 눌러 크게 펴 볼 수 있고, 본 뒤에 다시 고른다.
+  const claimLine = () => page.locator('#claim-status').innerText();
+  const lookBig = async record => {
+    assert.match(await claimLine(), /빛나는 기록을 눌러 크게 봐요/);
+    assert.deepEqual(await page.locator('.proof-card:not([aria-disabled="true"])').evaluateAll(cards => cards.map(card => card.dataset.action)), [`proof-${record}`]);
+    await page.locator('[data-action="proof-2"]').click({ force: true });
+    assert.deepEqual((await stored()).core.connections, {});
+    await click(`proof-${record}`); await page.locator('dialog[open] .proof-shots.is-large svg, dialog[open] .proof-shots.is-large img').first().waitFor();
+    await page.screenshot({ path: resolve(output, `core-look-${record}.png`) });
+    await page.locator('dialog[open] .dialog-footer [data-action="close-modal"]').click();
+    assert.equal(await page.locator('.proof-card[aria-disabled="true"]').count(), 0);
+  };
   await click('proof-1');
-  assert.match(await page.locator('#claim-status').innerText(), /알 수 없어요/);
+  await lookBig(1); assert.match(await claimLine(), /알 수 없어요/);
   await click('proof-5');
-  assert.match(await page.locator('#claim-status').innerText(), /날짜가 다른 달을 견준 기록/);
+  await lookBig(5); assert.match(await claimLine(), /날짜가 다른 달을 견준 기록/);
   assert.deepEqual((await stored()).core.connections, {});
   for (const record of [2, 3, 4]) {
     await click(`proof-${record}`);

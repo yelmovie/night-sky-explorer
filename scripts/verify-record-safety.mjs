@@ -21,6 +21,16 @@ const foreign=await page.evaluate(k=>{let s=JSON.parse(localStorage.getItem(k));
 await click('sound');assert.equal(await stored(),foreign);await page.locator('#save-warning').waitFor();
 assert.match(await page.locator('#save-warning').textContent(),/다른 창/);
 await page.evaluate(k=>localStorage.setItem(k,'{broken'),SAVE_KEY);await page.reload();await click('sound');assert.equal(await stored(),'{broken');
+// 12-26: 다시 도전을 한 번 더 해도 지난번에 고른 문장이 미리 눌려 있지 않다.
+{const f=completedState(5);f.scene=f.resume='map';f.settings.reducedMotion=true;f.visited=[1,2,3,4,5];
+await page.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[SAVE_KEY,f]);await page.reload();
+for(const time of [1,2]){
+  await page.locator('.world-pin[data-site="2"]').click();await click('replay-2');
+  for(const day of [3,7,10,13,17,21,25]){await page.locator(`[data-learning="seek-day-${day}"]:not([disabled])`).click();if(day===13)await page.locator('[data-learning="pick-cloud-none"]').click();}
+  await page.locator('[data-learning="pick-change-wax-wane"]').waitFor();
+  assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,`replay ${time} starts with nothing chosen`);
+  await page.locator('[data-learning="pick-change-wax-wane"]').click();await click('map');
+}}
 await mkdir('.cache/series13',{recursive:true});
 const sizes=[[1280,800],[1920,1080],[1024,768],[915,412],[830,515],[375,812]];
 const measurements=[];

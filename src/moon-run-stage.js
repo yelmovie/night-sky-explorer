@@ -385,13 +385,13 @@ export async function createMoonRun({ host, labels, gates, start = 0, reduced = 
     runner.flinch(); putLantern(carried, carried.home.x, carried.home.y, carried.home.z);
     carried.item.el.classList.remove('is-wrong'); void carried.item.el.offsetWidth; carried.item.el.classList.add('is-wrong');
   }
-  /** Touching a lantern takes it; touching another one swaps them. The one in her hands moves with her. */
+  /** Touching a lantern takes it, unless onHold says no; touching another one swaps them. The one in her hands moves with her. */
   function carry() {
     const p = runner.position;
     const near = runner.stunned === 0 && course[current]?.lanterns.find(item => item !== held && Math.hypot(p.x - item.home.x, p.z - item.home.z) < REACH);
-    if (near) {
+    if (near && onHold(current, near.index) !== false) {
       if (held) { putLantern(held, held.home.x, held.home.y, held.home.z); held.item.el.classList.remove('is-held'); }
-      held = near; held.item.el.classList.add('is-held'); onHold(current, held.index);
+      held = near; held.item.el.classList.add('is-held');
     }
     if (held) putLantern(held, p.x, p.y + CARRY, p.z - 0.05);
   }

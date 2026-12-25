@@ -21,10 +21,10 @@ import './screen-loading.css';
 import { createSound } from './sound.js';
 import { concepts, mountConcept } from './concepts.js';
 import { nextTask, hints } from './companion.js';
-import { getStageAction, stageNext, stageGuesses } from './progression.js';
+import { getStageAction, stageNext, stageGuesses, entryScene } from './progression.js';
 import { startActivity, noteHelp, achievementMarkup, printSheet, replaySandbox, replaySolo } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
-import { coreClaims, currentClaim, claimMarkup, claimHint } from './core-claims.js';
+import { coreClaims, currentClaim, claimMarkup, evidenceCard } from './core-claims.js';
 import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, introPanel, movieMarkup, mountMovie } from './quest.js';
 import { mountNpcDialogue } from './npc-dialogue.js';
 import { films, filmMarkup, mountFilm } from './films.js';
@@ -50,8 +50,10 @@ const loaded = session;
 let studentSnapshot = null;
 // 다시 도전 중인 장 번호. 교사 시연처럼 studentSnapshot에 학생 기록을 두고 복사본에서 하므로 자동저장되지 않는다.
 let replayStage = null;
+// 다른 기록으로 바꾼다(새로 시작·다시 도전·교사 시연). 앞 기록에서 고른 문장과 찾은 곳이 화면에 남으면 답이 미리 보인다(12-26).
+function useRecord(next) { state = next; Object.assign(learningUI, { picks: {}, spots: {}, revealed: {} }); }
 function endReplay(solo = false) {
-  const n = replayStage; state = studentSnapshot; studentSnapshot = null; replayStage = null;
+  const n = replayStage; useRecord(studentSnapshot); studentSnapshot = null; replayStage = null;
   if (solo) state.replayStars[n] = true;
 }
 let pendingRestoration = [];
@@ -64,7 +66,7 @@ if (retryScene) {
   if (canAccess(state, retryScene)) state.scene = retryScene;
 }
 let previewCore = { connections: {}, angle: 15, restored: false };
-let claimTurn = { missed: [], solved: 0 }; // 코어의 틀린 말 하나를 바로잡는 동안만 쓴다. 저장은 바로잡은 기록(core.connections)만 한다.
+let claimTurn = { missed: [], solved: 0 }; // 코어의 틀린 말 하나를 바로잡는 동안만 쓴다. look: 방금 아니어서 크게 펴 볼 기록 번호(12-26). 저장은 바로잡은 기록(core.connections)만 한다.
 const sound = createSound(() => state.settings);
 // 목소리(대사·내레이션·악당 음성·개념 자막 음성)는 효과음과 따로 「목소리」 스위치를 따른다. 꺼져 있으면 글만 보이고 「음성 없음」 시간으로 돈다.
 const voiceOff = () => state.settings.muted || !state.settings.voice;
@@ -186,7 +188,12 @@ function refresh() {
   if ($('#companion-task')) $('#companion-task').textContent = nextTask(state);
 }
 // 잠긴 「다음」도 눌러 볼 수 있다: 넘어가지 않고, 무엇을 하면 열리는지 알려 준다(12-24).
-function tellLock() { sound.start(); sound.play('click'); notify(stageNext(state, learningUI).reason); }
+// 코어에서는 크게 펴 볼 기록을 두고 다른 카드를 눌렀을 때 알려 준다. 이미 쓴 카드는 알려 줄 것이 없다.
+function tellLock() {
+  sound.start(); sound.play('click');
+  const reason = state.scene === 'core' ? claimTurn.look && '빛나는 기록을 먼저 크게 봐요.' : stageNext(state, learningUI).reason;
+  if (reason) notify(reason);
+}
 function bindActions(root) { root.querySelectorAll('[data-action]').forEach(element => on(element, 'click', () => element.getAttribute('aria-disabled') === 'true' ? tellLock() : action(element.dataset.action))); }
 function closeModal(returnToParent = true) {
   const element = $('#dialog');
@@ -352,7 +359,7 @@ function go(scene, { fromHistory = false } = {}) {
   // 브라우저 뒤로 가기가 앱 안 앞 화면으로 가도록 화면을 옮길 때마다 기록에 쌓는다(뒤로 가기로 온 이동은 쌓지 않는다).
   if (!fromHistory && scene !== state.scene) history.pushState({ ...history.state, starlightScene: scene }, '');
   if (scene !== 's2a') learningUI.moonAgain = false;
-  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.enteredS1a = false; learningUI.sortPick = null; learningUI.sortTest = null; learningUI.sortFeedback = null; learningUI.sortStreak = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
+  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.enteredS1a = false; learningUI.sortPick = null; learningUI.sortTest = null; learningUI.sortFeedback = null; learningUI.sortStreak = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.predictionAdjusted = {}; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
   state.scene = scene;
   if (/^s[1-5][ab]$/.test(scene)) {
     startActivity(state, scene);
@@ -365,14 +372,14 @@ function go(scene, { fromHistory = false } = {}) {
 // 기록을 지우고 처음 상태로(소리 설정은 남김). 시연 중이거나 복구용 보관에 실패하면 지우지 않는다.
 function resetRecords() {
   if (studentSnapshot || !session.backup()) { showSaveWarning(); notify(session.warning || '먼저 시연을 끝내 주세요.'); return false; }
-  const settings = { ...state.settings, adminUnlock: false }; state = freshState(); state.settings = settings; lastSite = null; pendingRestoration = []; persist(); return true;
+  const settings = { ...state.settings, adminUnlock: false }; useRecord(freshState()); state.settings = settings; claimTurn = { missed: [], solved: 0 }; lastSite = null; pendingRestoration = []; persist(); return true;
 }
 function action(name) {
   sound.start();
   if (!name.startsWith('concept-') && !name.startsWith('reward-video-')) sound.play(name === 'complete' ? 'success' : name.includes('hint') ? 'hint' : 'click');
   if (name === 'close-modal') return closeModal();
   if (replayStage && (name === 'unlock' || name === 'reset')) endReplay();
-  if (name.startsWith('replay-')) { const number = +name.split('-')[1]; if (!state.evidence[number] || studentSnapshot) return; studentSnapshot = clone(state); state = replaySandbox(state, number); replayStage = number; return go(`s${number}a`); }
+  if (name.startsWith('replay-')) { const number = +name.split('-')[1]; if (!state.evidence[number] || studentSnapshot) return; studentSnapshot = state; useRecord(replaySandbox(state, number)); replayStage = number; return go(`s${number}a`); }
   if (name === 'retry-map-assets') { screenFailure = null; return renderAndFocus(); }
   if (name === 'retry-screen-code') {
     history.replaceState({ ...history.state, starlightRetryScene: state.scene }, '');
@@ -430,17 +437,21 @@ function action(name) {
   if (name.startsWith('reward-video-')) { const number = +name.split('-').at(-1); return showConcept(number, () => { reward(number); narration.stop(); }, '완료 화면으로'); } // 영상에서 돌아오면 이미 들은 보상 대사를 또 틀지 않는다(「다시 듣기」는 남는다)
   if (name.startsWith('library-')) return showConcept(+name.split('-')[1], () => settings(true), '영상 목록으로');
   if (name.startsWith('concept-')) return showConcept(+name.split('-')[1], state.scene === 'results' ? null : kit, state.scene === 'results' ? '내 연구 결과로' : '연구 키트로');
-  if (name === 'unlock') { if (studentSnapshot) { state = studentSnapshot; studentSnapshot = null; } else { studentSnapshot = clone(state); state = clone(state); state.settings.adminUnlock = true; previewCore = { connections: {}, angle: 15, restored: false }; } if (!canAccess(state, state.scene)) state.scene = 'map'; if (!canAccess(state, state.resume)) state.resume = 'map'; persist(); render(); return settings(); }
+  if (name === 'unlock') { claimTurn = { missed: [], solved: 0 }; if (studentSnapshot) { useRecord(studentSnapshot); studentSnapshot = null; } else { studentSnapshot = state; useRecord(clone(state)); state.settings.adminUnlock = true; previewCore = { connections: {}, angle: 15, restored: false }; } if (!canAccess(state, state.scene)) state.scene = 'map'; if (!canAccess(state, state.resume)) state.resume = 'map'; persist(); render(); return settings(); }
   if (name === 'reset' && studentSnapshot) return notify('시연을 끝낸 뒤 학생 기록을 초기화할 수 있어요.');
   if (name === 'reset') return dialog('연구 기록을 초기화할까요?', '<p>별명·진행·보상·관찰 기록이 새로 시작해요. 이전 기록은 이 브라우저에 복구용으로 보관하고 소리 설정은 남아요.</p>', element => element.querySelector('[data-action="close-modal"]').focus(), `${button('취소', 'close-modal', 'primary')}${button('기록 지우기', 'confirm-reset', 'danger')}`);
   if (name === 'confirm-reset') { if (resetRecords()) render(); return; }
   if (name.startsWith('proof-')) {
     const core = activeCore(), claim = currentClaim(core), record = +name.split('-')[1], card = $(`[data-action="${name}"]`);
-    if (!claim || claimTurn.solved || claimTurn.missed.includes(record) || core.connections[record] === record) return;
+    if (!claim || claimTurn.solved) return;
+    const redraw = () => { persist(); render(); $(`[data-action="${name}"]`).focus({ preventScroll: true }); };
+    // 아니었던 기록은 지우지 않는다(남은 카드로 답이 드러나지 않게). 그 기록을 크게 펴 본 뒤에 다시 고른다(12-26).
+    if (claimTurn.look) {
+      claimTurn.look = 0; track(state, 'reviews'); redraw();
+      return dialog(chapters[record - 1].record, `<p>코어의 말 · “${claim.wrong}”</p><div class="proof-shots is-large">${evidenceCard(record, state.evidence[record]?.data)}</div>`, null, button('다시 고르기', 'close-modal', 'primary'));
+    }
     if (record !== claim.record) {
-      track(state, 'retries'); claimTurn.missed.push(record); persist();
-      card.classList.add('is-missed'); card.setAttribute('aria-disabled', 'true');
-      $('#claim-status').textContent = claimHint(claim, record, claimTurn.missed.length);
+      track(state, 'retries'); claimTurn.missed.push(record); claimTurn.look = record; redraw();
       return sound.play('retry');
     }
     const from = card.getBoundingClientRect();
@@ -478,7 +489,7 @@ function enterSite(number) {
   const guess = stageGuesses[number];
   if (guess && !state.settings.adminUnlock && !state.evidence[number] && !firstReady(state, number) && !state.visited.includes(number) && state.guesses[number] === undefined)
     return dialog('먼저 예상해 봐요', `<p class="guess-question">${guess.question}</p><p class="guess-note">맞고 틀림은 없어요. 관찰한 뒤에 내 예상과 비교해 봐요.</p>`, null, guess.options.map((text, index) => `<button class="btn secondary is-next guess-option" data-action="guess-${number}-${index}">${text}</button>`).join(''));
-  if (!state.settings.adminUnlock && (!number || !state.evidence[number])) return go(number ? `s${number}${firstReady(state, number) ? 'b' : 'a'}` : 'core');
+  if (!state.settings.adminUnlock && (!number || !state.evidence[number])) return go(number ? entryScene(state, number) : 'core');
   const chapter = chapters[number - 1];
   dialog(chapter ? chapter.place : '중앙 관측 코어', `<p>${chapter ? chapter.goal : '코어가 하는 틀린 말을 내 기록으로 바로잡고 연구소를 다시 켜요.'}</p>`, element => {
     on(element.querySelector('#enter-room'), 'click', () => { if (number && !state.visited.includes(number)) state.visited.push(number); go(number ? `s${number}a` : 'core'); });
@@ -538,7 +549,7 @@ function render() {
       updateAfterLoad(signal);
     });
   }
-  if (scene !== 'core') claimTurn = { missed: [], solved: 0 };
+  if (scene !== 'core' && !claimTurn.look) claimTurn = { missed: [], solved: 0 };
   if (!waiting && learning) sound.preloadActivity?.();
   if (!waiting && learning) cleanup = observationScreen.mountLearning(app, { state, save: persist, render, notify, quiet: dismissNotice, dialog, on, refresh, sound, narration, onFeedback: syncFeedbackVoice });
   if (!waiting && map) {

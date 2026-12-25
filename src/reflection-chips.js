@@ -117,14 +117,15 @@ export function dayCompareChoices([first, second]) {
 // 2026-12-11: 「비슷해요」 여유 15 → 10, 「더 커요/작아요」는 6 넘게 차이 날 때. 두 크기 문장이 함께 맞는 구간을 좁혀 아무거나 골라 넘어가지 않게.
 export function phaseChoices(day, original) {
   const actual = phase(day), diff = actual.amount - (original?.amount ?? 0);
+  const inTurn = options => day === 14 ? options.reverse() : options; // 14일째는 거의 보름이라 늘 「더 커요」가 맞는다. 첫 자리에 두지 않는다
   return [{
     key: 'size',
     title: '관측 자료의 밝은 부분은 내 예상보다?',
-    options: [
-      { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 6, hint: '두 그림을 나란히 봐요. 관측 자료의 밝은 부분이 정말 더 클까요?' },
+    options: inTurn([
+      { id: 'bigger', label: '더 커요', text: '밝은 부분이 내 예상보다 컸어요.', ok: diff > 6, hint: '두 그림을 다시 봐요. 관측 자료의 밝은 부분이 정말 더 클까요?' },
       { id: 'similar', label: '비슷해요', text: '밝은 부분의 크기가 예상과 비슷했어요.', ok: Math.abs(diff) <= 10, hint: '두 그림의 밝은 부분 넓이를 다시 비교해 봐요.' },
-      { id: 'smaller', label: '더 작아요', text: '밝은 부분이 내 예상보다 작았어요.', ok: diff < -6, hint: '두 그림을 나란히 봐요. 관측 자료의 밝은 부분이 정말 더 작을까요?' },
-    ],
+      { id: 'smaller', label: '더 작아요', text: '밝은 부분이 내 예상보다 작았어요.', ok: diff < -6, hint: '두 그림을 다시 봐요. 관측 자료의 밝은 부분이 정말 더 작을까요?' },
+    ]),
   }, {
     key: 'side',
     title: '밝은 쪽 방향은 내 예상과?',
@@ -151,8 +152,8 @@ export function patternChoices(region, lines = []) {
     key: 'idea',
     title: '선을 다르게 이으면?',
     options: [
-      { id: 'stay', label: '별은 그대로예요', text: '선이 달라도 별의 위치는 그대로예요.', ok: true },
       { id: 'move', label: '별이 옮겨져요', text: '선을 다르게 이으면 별의 위치도 바뀌어요.', ok: false, hint: '선을 지워도 별은 같은 자리에 있었어요. 다시 생각해 봐요.' },
+      { id: 'stay', label: '별은 그대로예요', text: '선이 달라도 별의 위치는 그대로예요.', ok: true },
     ],
   }];
 }

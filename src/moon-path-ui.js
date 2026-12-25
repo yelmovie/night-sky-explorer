@@ -3,11 +3,13 @@ import { moonSVG, dayMoon, icon } from './drawing.js';
 import { button } from './ui.js';
 import { bindDirectionPad, mapKeyDirection, MAP_VECTORS } from './map-controls.js';
 import { pathDays, pathSections, pathGates, judgeDoor, finishPath, pathHelpAfter } from './moon-path.js';
+import { lockOf } from './progression.js';
 
 // Screen layer of "달빛 길 따라가기": start card, HUD, buttons, the card fallback and the reward.
 // Both ways of playing (running in 3D, or pressing cards) hold a moon first, then ask judgeDoor() at the door.
 // state.pathPassed keeps the gates already passed, so leaving and coming back goes on from there.
 const idle = { x: 0, y: 0, jump: false };
+const lookFirst = '‘내가 관측한 달’을 먼저 펴 봐요.';
 const typing = target => !!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
 
 /** The on-screen pad, the jump button and the keyboard become one steering state. */
@@ -36,7 +38,7 @@ function bindRunInput(root, blocked, signal) {
   jumpButton.addEventListener('pointerdown', event => { if (!blocked() && event.button <= 0) { jump = true; event.preventDefault(); } }, { signal });
   jumpButton.addEventListener('click', event => { if (!blocked() && event.detail === 0) jump = true; }, { signal });
   // After a tap the button gives focus back, so Space jumps instead of pressing it again.
-  root.addEventListener('click', event => { const item = event.target.closest('.moon-run-pad button, .moon-run-jump'); if (item && event.detail > 0) root.querySelector('.moon-run-stage').focus({ preventScroll: true }); }, { signal });
+  root.addEventListener('click', event => { const item = event.target.closest('.moon-run-pad button, .moon-run-jump, .moon-run-look summary'); if (item && event.detail > 0) root.querySelector('.moon-run-stage').focus({ preventScroll: true }); }, { signal });
   return {
     clear,
     read() {
@@ -71,6 +73,7 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
         <figure class="moon-run-prev" hidden><div></div><figcaption></figcaption></figure>
       </div>
       <p class="moon-run-tip" role="status" aria-live="polite"></p>
+      <details class="moon-run-reference moon-run-look" hidden><summary>내가 관측한 달</summary><div class="moon-run-record">${moons()}</div></details>
       <div class="moon-run-pad" role="group" aria-label="루미 움직이기">${arrows.map(([direction, label, glyph]) => `<button type="button" data-run-dir="${direction}" aria-label="${label}">${glyph}</button>`).join('')}</div>
       <button type="button" class="moon-run-jump" data-run="jump" aria-label="점프">점프</button>
       <button type="button" class="btn secondary moon-run-switch" hidden>걷지 않고 달 고르기</button>
@@ -89,12 +92,22 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
     const host = find('.moon-run-stage'), cards = find('.moon-run-cards'), tipLine = find('.moon-run-tip'), switchButton = find('.moon-run-switch');
     // The start picture is decoration: if it cannot load, the card simply has none.
     find('.moon-run-art').addEventListener('error', event => event.target.remove(), { once: true });
-    let gates = pathGates(), current = 0, held = -1, misses = 0, view = 'intro', stage = null, input = null, timer = 0, tipTimer = 0;
+    let gates = pathGates(), current = 0, held = -1, misses = 0, view = 'intro', stage = null, input = null, timer = 0, tipTimer = 0, lookTimer = 0, advice = '';
+    // A wrong moon locks the lanterns until the child has opened the record of the six moons again (12-26).
+    // Running the path once more after finishing it is review, so nothing locks then.
+    const lock = lockOf(state, 'path'), record = find('.moon-run-look');
+    function showLock() {
+      root.toggleAttribute('data-locked', lock.locked);
+      record.hidden = !lock.locked && !misses;
+      if (record.hidden) record.open = false;
+      cards.querySelectorAll('[data-moon]').forEach(item => item.setAttribute('aria-disabled', String(lock.locked)));
+    }
     const show = next => { view = next; root.dataset.view = next; if (next === 'intro') find('.bonus-lead').textContent = state.pathPassed ? `지난번에 문을 ${state.pathPassed}개 열었어요. 거기서 이어 가요.` : '표지판 날짜와 같은 달을 들고 문으로 가요.'; };
     /** The goal lives once, in the target pill above. This line only carries hints and remarks: hints stay until
-        the next event, passing remarks clear themselves after a few seconds. */
+        the next event, passing remarks clear themselves after a few seconds. While the lanterns are locked it is
+        never empty: it names the record that glows (12-26). */
     function tip(text, tone = 'hint', passing = false) {
-      clearTimeout(tipTimer); tipLine.textContent = text; tipLine.dataset.tone = tone;
+      clearTimeout(tipTimer); tipLine.textContent = text || (lock.locked ? lookFirst : ''); tipLine.dataset.tone = tone;
       if (passing) tipTimer = setTimeout(() => { if (view === 'run') tip(''); }, 4200);
     }
     function hud() {
@@ -109,26 +122,34 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       prev.hidden = !current;
       if (current) { prev.firstElementChild.innerHTML = dayMoon(gates[current - 1].day); prev.lastElementChild.textContent = `지난 문 · ${gates[current - 1].day}일째`; }
     }
-    /** Lumi takes a moon: from the path in 3D, or by pressing its card. */
-    function hold(index) { held = index; sound.play('place'); tip(current ? '' : '달을 들었어요. 이제 문으로 가요.', 'hint', true); }
+    /** Lumi takes a moon: from the path in 3D, or by pressing its card. False while the lanterns are locked. */
+    function hold(index) {
+      if (lock.locked) { if (tipLine.textContent !== lookFirst) tip(lookFirst); return false; }
+      held = index; sound.play('place'); tip(advice || (current ? '' : '달을 들었어요. 이제 문으로 가요.'), 'hint', !advice);
+      return true;
+    }
     /** The one place a door is judged, for the 3D path and for the cards: only the moon in her hands counts. */
     function tryDoor(gateIndex) {
       const gate = gates[gateIndex];
       if (gateIndex !== current || !gate) return { ok: false };
       const result = judgeDoor(gate, held, misses);
       held = -1;
-      if (result.reason === 'empty') tip(result.hint);
+      if (result.reason === 'empty') tip(lock.locked ? lookFirst : result.hint);
       else if (result.ok) {
-        current++; misses = 0; state.pathPassed = current; persist(); sound.play('discover'); switchButton.hidden = true; hud();
+        current++; misses = 0; advice = ''; state.pathPassed = current; persist(); sound.play('discover'); switchButton.hidden = true; hud();
         tip(`${gate.day}일째 달의 문이 열렸어요!`, 'success', view === 'run');
       } else {
-        misses++; track(state, 'retries'); persist(); sound.play('retry'); tip(result.hint);
+        misses++; track(state, 'retries'); persist(); sound.play('retry'); advice = result.hint;
         if (view === 'run' && misses >= pathHelpAfter) switchButton.hidden = false;
+        // Left open from the last time, the record closes, so looking again is one press.
+        if (state.bonus.path !== 'done') { lock.press('pick', { missed: true }); record.open = false; }
+        tip(lock.locked ? '' : advice);
       }
+      showLock();
       return result;
     }
     function stopRun() { stage?.dispose(); stage = null; input?.clear(); input = null; }
-    function cleanup() { events.abort(); clearTimeout(timer); clearTimeout(tipTimer); stopRun(); delete element.ownerDocument.defaultView.__moonRun; }
+    function cleanup() { events.abort(); clearTimeout(timer); clearTimeout(tipTimer); clearTimeout(lookTimer); stopRun(); delete element.ownerDocument.defaultView.__moonRun; }
     function finish() {
       const fresh = finishPath(state, current);
       persist();
@@ -146,12 +167,12 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
     function startCards(message = '') {
       stopRun(); held = -1; show('cards'); switchButton.hidden = true; hud();
       if (current >= gates.length) { finish(); return; }
-      drawCards();
-      tip(message);
+      drawCards(); showLock();
+      tip(lock.locked ? '' : message);
       cards.querySelector('button')?.focus({ preventScroll: true });
     }
     async function startRun() {
-      show('run'); hud(); host.dataset.ready = 'false'; tip('');
+      show('run'); hud(); showLock(); host.dataset.ready = 'false'; tip('');
       sound.preload?.(); // footsteps, jump, splash and bump arrive before Lumi's first move
       try {
         const { createMoonRun } = await loadStage();
@@ -184,7 +205,8 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       }
     }
     function begin(mode) {
-      clearTimeout(timer); stopRun(); gates = pathGates(Math.random); current = state.pathPassed; held = -1; misses = 0;
+      clearTimeout(timer); stopRun(); gates = pathGates(Math.random); current = state.pathPassed; held = -1; advice = '';
+      misses = +lock.locked; // still locked from the last visit: the record stays on screen after it is opened
       if (mode === 'run') startRun(); else startCards();
     }
     root.addEventListener('click', event => {
@@ -193,7 +215,7 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
       if (event.target.closest('[data-run-again]')) { show('intro'); find('[data-run-start]').focus({ preventScroll: true }); return; }
       if (event.target.closest('.moon-run-switch')) return startCards('달 카드로 이어 가요. 지나온 문은 그대로예요.');
       if (view !== 'cards' || cards.dataset.opening) return;
-      if (moon) { hold(+moon.dataset.moon); press(held); return; }
+      if (moon) { if (hold(+moon.dataset.moon)) press(held); return; }
       if (!door) return;
       const carried = cards.querySelector('[aria-pressed="true"]'), result = tryDoor(current);
       press(-1);
@@ -206,6 +228,13 @@ export function openMoonPath(quest, { state, dialog, persist, sound, reduced = f
         if (current >= gates.length) finish(); else { drawCards(); cards.querySelector('button').focus({ preventScroll: true }); }
       }, reduced ? 500 : 900);
     }, { signal });
+    // Either record opens the lock, on the start card or in the game. The lanterns wake once there was time to look,
+    // and only then the line says what to compare. That stays until the door opens.
+    root.addEventListener('toggle', event => {
+      if (!event.target.open || !lock.locked) return;
+      clearTimeout(lookTimer);
+      lookTimer = setTimeout(() => { lock.press('look'); showLock(); if (view !== 'intro') tip(advice || '표지판 날짜와 같은 달을 찾아 들어요.'); }, 1300);
+    }, { capture: true, signal });
     element.addEventListener('close', cleanup, { once: true });
     show('intro'); hud();
   }, button('닫기', 'close-modal', 'primary'));

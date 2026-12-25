@@ -54,7 +54,7 @@ test('화면: 다섯 기록 가운데 고르고, 바로잡기 전에는 맞는 �
   const s = completedState(5), claim = coreClaims[1], core = { connections: { 2: 2 } };
   const asking = claimMarkup(claim, core, s.evidence, { missed: [5], solved: 0 });
   assert.equal(asking.match(/data-action="proof-\d"/g).length, 5);
-  assert.equal(asking.match(/aria-disabled="true"/g).length, 2); // 이미 쓴 2번, 방금 아니었던 5번
+  assert.equal(asking.match(/aria-disabled="true"/g).length, 1); // 이미 쓴 2번만. 아니었던 5번은 크게 펴 본 뒤에 다시 고를 수 있다(pass-block-20261226.test.js)
   assert.ok(asking.includes(claim.wrong) && asking.includes(claimHint(claim, 5, 1)));
   assert.ok(!asking.includes(claim.right));
   core.connections[3] = 3;

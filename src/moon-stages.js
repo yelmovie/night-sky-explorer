@@ -5,10 +5,11 @@ import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawi
 import { learnButton as b, range, imageFor, icon } from './ui.js';
 import './moon-stages.css';
 import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, cloudChoices, choiceMarkup } from './reflection-chips.js';
-import { zoomNotePending, changeNotePending, cloudAsking } from './progression.js';
+import { zoomNotePending, changeNotePending, cloudAsking, predictionTouched } from './progression.js';
 
 const comparisonReady = card => card.spots.length >= 2 && card.observation.trim().length >= 3;
-const spotChoices = [[26, 27, '왼쪽 위'], [67, 29, '오른쪽 위'], [32, 68, '왼쪽 아래'], [69, 65, '오른쪽 아래']];
+// 시계 방향(12-26). 앞에서부터 둘씩 고르면 첫 장은 ①번, 둘째 장은 ②번이 더 어둡다. 늘 ①번만 골라서는 지나가지 못한다.
+const spotChoices = [[26, 27, '왼쪽 위'], [67, 29, '오른쪽 위'], [69, 65, '오른쪽 아래'], [32, 68, '왼쪽 아래']];
 
 // Center the selected surface coordinate in the magnifier, rather than enlarging
 // the whole disk around a transform origin that leaves the target off-center.
@@ -113,7 +114,7 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
         ? `${choices}
           <div class="phase-comparison-actions">${b(ui.overlayVisible ? '나란히 보기' : '겹쳐서 비교', 'overlay-phase', 'secondary')}${reference}</div>
           <details class="prediction-disclosure"><summary>모형 조절</summary>${adjust}</details>`
-        : `${adjust}${b('예상 저장 · 관측', 'reveal-phase', 'secondary')}${reference}`;
+        : `${adjust}${b('예상 저장 · 관측', 'reveal-phase', 'secondary', predictionTouched(s, ui, i) ? '' : 'disabled')}${reference}`;
       break;
     }
     default: return null;

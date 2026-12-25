@@ -75,9 +75,7 @@ test('4b: 되묻는 말은 답도 규칙도 말하지 않고, 두 번째에는 �
     assert.match(sortFeedback(body, body.kind, true).text, new RegExp(body.name), '맞힌 뒤에는 이름을 알려 준다');
   }
   assert.equal(voiceForText('가림판을 다시 끼워 볼까요?')?.id, 'retry-light');
-  const s = tested(), ui = { round: 0, sortPick: 'venus', sortTest: { id: 'venus', ok: false }, misses: { sort: 2 } };
-  assert.equal(getLearningGuide(s, ui).target, '.shield-spot');
-  assert.equal(getLearningGuide(s, { ...ui, shieldTest: 'venus' }).target, '.sort-bins', '다시 가려 본 뒤에는 칸으로 돌아간다');
+  // 틀린 천체를 가림판 자리에 다시 놓아야 칸이 열리는 것은 pass-block-20261226.test.js가 본다.
 });
 
 test('예전 저장: 여덟을 다 가려 보고 나누기 전에 멈춘 기록은 처음 보는 빛 둘만 다시 가려 본다', () => {

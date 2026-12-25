@@ -104,6 +104,11 @@
 #app:has(.learning-v2) ~ #toast { bottom: 10px; padding: 9px 20px; font-size: var(--classroom-small); }
 #app:has(.learning-v2[data-layout='portrait']) ~ #toast { bottom: 84px; }
 
+/* 12-26: 틀린 뒤 다시 볼 그림. 누르면 한 번 빛난다(learning.js look). */
+#app .learning-v2 [data-learning='look'] { cursor: pointer; }
+#app .learning-v2 #phase-moon[data-learning='look'] { outline-offset: -3px; } /* 아래 테두리가 「담은 달」 줄에 가리지 않게 */
+#app .learning-v2 .is-looked { animation: quest-glow .7s ease; }
+
 /* Highlight the manipulation surface or the full set of alternatives. */
 #app .learning-v2 .is-next {
   outline: 2px solid var(--ui-gold-1);
@@ -116,7 +121,7 @@
   border-radius: var(--ui-radius-sm);
 }
 
-#app .learning-v2 :is(#scope-drag, #surface-moon, #star-view, .planet-fog).is-next { outline-offset: -3px; }
+#app .learning-v2 :is(#scope-drag, #surface-moon, #star-view, .planet-fog, [data-learning='solar-note']).is-next { outline-offset: -3px; }
 #app .learning-v2 #scope-drag.is-next {
   outline: none;
   filter: drop-shadow(0 0 9px #f7d17b99);

@@ -4,6 +4,7 @@ import { planets, solarOrder, bodies, labBodies } from './data.js';
 import { isCloudy } from './discovery-route.js';
 import { isUnnamed } from './planet-spots.js';
 import { learningUI } from './learning-ui.js';
+import { getStageAction, getLearningGuide, questionLock } from './progression.js';
 
 // 2a(12-22): 처음 만난 흐린 날. 달 그림 대신 「관측 못함」으로 적는 방법을 안내한다.
 const cloudStep = state => state.scene === 's2a' && isCloudy(state.drafts.phases, state.drafts.phases.day) && !state.drafts.phases.cloudy.length;
@@ -15,6 +16,9 @@ export function nextTask(state) {
   if (!/^s[1-5][ab]$/.test(scene)) return '지도에서 빛나는 다음 시설로 함께 가요.';
   const number = +scene[1], part = scene.at(-1);
   if (scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return '날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.';
+  // 틀려서 잠겼거나 문장 고르기가 남아 「다음」이 닫혀 있으면 화면 제목 줄과 같은 말을 한다(12-26).
+  const { round } = learningUI;
+  if (questionLock(state, round)?.locked || part === 'a' && firstReady(state, number) && getStageAction(state, round).disabled) return getLearningGuide(state, learningUI).text;
   if (cloudStep(state)) return '구름에 가려 달이 보이지 않아요. 관측일지에 어떻게 적을지 골라요.';
   // 인증서의 「달 다시 관측」: 오른쪽 아래 단추가 인증서로 돌아가는 단추라 「다음 활동」이라고 하지 않는다.
   if (scene === 's2a' && learningUI.moonAgain) return '날짜가 다른 달을 다시 살펴봐요. 다 보면 오른쪽 아래에서 인증서로 돌아가요.';
