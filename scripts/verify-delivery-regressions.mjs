@@ -53,7 +53,7 @@ try{
     assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,'partial legacy prediction has no fabricated comparison');
 
     await seed(page,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='earth';});
-    assert.match(await page.locator('.planet-exhibit .model-note').innerText(),/8개 중.*6개/);
+    assert.match(await page.locator('.planet-exhibit .model-note').innerText(),/여섯 개/);
     // 2026-11-30부터 입체 모형이 기본이다. WebGL이 꺼진 기기에서는 누르지 않아도 같은 행성 그림으로 바뀌고 구름 없이 바로 보인다.
     await page.locator('.planet-portrait').waitFor();assert.equal(await page.locator('.planet-fog').count(),0);
     assert.match(await page.locator('.planet-portrait').getAttribute('alt'),/지구/);

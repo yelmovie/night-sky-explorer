@@ -14,7 +14,9 @@ import { HALF, DOOR_HALF, WALL, LANTERN_GAP, REACH, slabs, stones, gateS, arrive
 const GRAVITY = 28, JUMP = 9.5, RADIUS = 0.3, BODY = 1.1, STEPS = 5, GROUND_PUSH = 22, AIR_PUSH = 7;
 // Lumi never runs faster in the air than on the ground, so a jump always reaches the same 2.5 m.
 const TOP_SPEED = GROUND_PUSH / 6;
-const WALL_HEIGHT = 2.3, MOON_SIZE = 1.6, MOON_PX = 160, WATER_DROP = 1.15;
+const WALL_HEIGHT = 2.3, MOON_PX = 160, WATER_DROP = 1.15;
+// moon-gate.webp is 550 x 900: a doorway 364 wide below 481, a lintel from 392, and a ring whose hole is 281 wide, centred 175 from the top.
+const GATE_PX = DOOR_HALF * 2 / 364, MOON_SIZE = 281 * GATE_PX;
 // moon-lantern.webp is 351 x 640: its glass is 284 wide, centred 239 from the top. CARRY lifts the lantern into Lumi's hands.
 const LANTERN = 2.9, LANTERN_MOON = LANTERN * 284 / 640, LANTERN_GLASS = LANTERN * (1 - 239 / 640), CARRY = 0.45;
 const ART = '/assets/generated/run-stage/';
@@ -55,6 +57,13 @@ function release(root) {
   });
 }
 const cutout = map => new THREE.SpriteMaterial({ map, transparent: true, alphaTest: 0.35 });
+/** The gate picture between two of its rows, hung so that the doorway ends where the wall does. */
+function gatePiece(material, from, to, wallTop, z) {
+  const piece = new THREE.Mesh(new THREE.PlaneGeometry(550 * GATE_PX, (to - from) * GATE_PX), material), uv = piece.geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (uv.getY(i) ? from : to) / 900);
+  piece.position.set(0, wallTop + (481 - (from + to) / 2) * GATE_PX, z);
+  return piece;
+}
 /** A box whose pictures repeat every `tile` metres instead of stretching. */
 function box(width, height, depth, material, x, y, z, tile = 0) {
   const geometry = new THREE.BoxGeometry(width, height, depth);
@@ -160,11 +169,11 @@ export async function createMoonRun({ host, labels, gates, start = 0, reduced = 
     // The two walk sheets are required. The painted scenery is optional: without a file the code-drawn look is used.
     textures.push(...await Promise.all([
       picture('/assets/generated/rabbit-walk.webp', true), picture('/assets/generated/student.webp', true),
-      ...['night-grass', 'night-path', 'night-ridge', 'stone-wall', 'door', 'stream', 'observatory', 'props', 'moon-lantern'].map(name => optional(`${ART}${name}.webp`)),
+      ...['night-grass', 'night-path', 'night-ridge', 'stone-wall', 'door', 'stream', 'observatory', 'props', 'moon-lantern', 'moon-gate'].map(name => optional(`${ART}${name}.webp`)),
     ]));
     await document.fonts?.load(`800 96px ${FONT}`, '일째0123456789').catch(() => {});
   } catch (error) { renderer.dispose(); renderer.forceContextLoss(); throw error; }
-  const [walk, studentSheet, grassArt, pathArt, ridgeArt, wallArt, doorArt, streamArt, observatoryArt, propsArt, lanternArt] = textures;
+  const [walk, studentSheet, grassArt, pathArt, ridgeArt, wallArt, doorArt, streamArt, observatoryArt, propsArt, lanternArt, gateArt] = textures;
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   canvas.className = 'moon-run-canvas'; canvas.setAttribute('aria-hidden', 'true');
   const lose = event => { event.preventDefault(); stopped = true; onLost(); };
@@ -229,19 +238,17 @@ export async function createMoonRun({ host, labels, gates, start = 0, reduced = 
   const course = gates.map((gate, index) => {
     const s = gateS[index], z = -s, top = slabAt(s).top;
     const wall = new THREE.MeshLambertMaterial(stoneTexture ? { map: stoneTexture } : { color: '#4a5880' }), beam = new THREE.MeshLambertMaterial(stoneTexture ? { map: stoneTexture, color: '#c6d2ff' } : { color: '#5d6c96' });
-    const trim = new THREE.MeshLambertMaterial({ color: '#d9b25c' }), gold = new THREE.MeshBasicMaterial({ color: '#f2c266' }), plaqueBack = new THREE.MeshBasicMaterial({ color: '#0b1d2d' });
+    const arch = new THREE.MeshBasicMaterial({ map: gateArt || drawn(8, 8, () => {}), transparent: true, alphaTest: 0.35 });
     const plain = new THREE.MeshLambertMaterial({ color: '#2a3f78' }), face = new THREE.MeshLambertMaterial(doorArt ? { map: doorArt } : { color: '#2a3f78' });
     const walls = new THREE.Group(), extras = new THREE.Group(), plaques = new THREE.Group();
     for (const side of [-1, 1]) walls.add(box(HALF - DOOR_HALF, WALL_HEIGHT, WALL * 2, wall, side * (HALF + DOOR_HALF) / 2, top + WALL_HEIGHT / 2, z, 2.3));
     walls.add(box(HALF * 2 + 0.3, 0.5, WALL * 2 + 0.2, beam, 0, top + WALL_HEIGHT + 0.25, z, 2.3));
     const panel = box(DOOR_HALF * 2 - 0.06, WALL_HEIGHT - 0.04, 0.2, [plain, plain, plain, plain, face, plain], 0, top + WALL_HEIGHT / 2, z);
     extras.add(panel);
-    for (const side of [-1, 1]) extras.add(box(0.14, WALL_HEIGHT, 0.12, trim, side * (DOOR_HALF + 0.02), top + WALL_HEIGHT / 2, z + WALL + 0.06));
-    // The empty frame over the door: the right moon ends up in it.
-    const frame = new THREE.Vector3(0, top + WALL_HEIGHT + 1.35, z + WALL + 0.12);
-    const ring = new THREE.Mesh(new THREE.CircleGeometry(MOON_SIZE / 2 + 0.16, 40), gold), back = new THREE.Mesh(new THREE.CircleGeometry(MOON_SIZE / 2 + 0.06, 40), plaqueBack);
-    ring.position.copy(frame); back.position.copy(frame).z += 0.01;
-    plaques.add(ring, back, box(0.14, 0.55, 0.14, trim, 0, top + WALL_HEIGHT + 0.7, z + WALL));
+    // Stone posts stay in sight; the empty ring over the door shows with the moons. The right moon ends up in it.
+    const archZ = z + WALL + 0.12, frame = new THREE.Vector3(0, top + WALL_HEIGHT + (481 - 175) * GATE_PX, archZ);
+    extras.add(gatePiece(arch, 392, 900, top + WALL_HEIGHT, archZ));
+    plaques.add(gatePiece(arch, 0, 392, top + WALL_HEIGHT, archZ));
     const glass = cutout(lanternArt || drawn(8, 8, () => {})), xs = lanternXs(gate.moons.length);
     const lanterns = gate.moons.map((moon, moonIndex) => {
       const home = new THREE.Vector3(xs[moonIndex], top, z + LANTERN_GAP), sprite = standing(glass, LANTERN * 351 / 640, LANTERN, 0);
@@ -256,7 +263,7 @@ export async function createMoonRun({ host, labels, gates, start = 0, reduced = 
     for (const side of [-1, 1]) { const post = standing(board, 1.6, tall, 0); post.position.set(side * (HALF + 0.95), -0.06, z + 0.3); plaques.add(post); }
     extras.add(plaques); solid.add(walls); scene.add(extras);
     if (index < start) panel.visible = walls.visible = extras.visible = false;
-    return { index, z, top, panel, frame, lanterns, walls, extras, plaques, open: index < start, slide: 0, shake: 0, wait: 0, materials: [wall, beam, trim, gold, plaqueBack, plain, face, board, glass], alpha: index < start ? 0 : 1 };
+    return { index, z, top, panel, frame, lanterns, walls, extras, plaques, open: index < start, slide: 0, shake: 0, wait: 0, materials: [wall, beam, arch, plain, face, board, glass], alpha: index < start ? 0 : 1 };
   });
   scene.add(solid);
   const world = new Octree().fromGraphNode(solid);
