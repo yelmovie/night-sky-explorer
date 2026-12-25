@@ -37,7 +37,7 @@
   - 새 그림 `core-screen-error.webp`·`core-screen-fixed.webp`(원본 `references/generated/upgrade-20261225/core-screen.png`, 초록 불 판은 같은 그림에서 불빛 색만 바꿨다), 새 음성 별여우 한 줄 `el-report-v2.mp3`(`docs/VOICE-PROVENANCE-20261225.json`). 옛 `el-report.mp3`는 배포에서 뺀다.
   - 최종 보고서 대사, 지도의 코어 안내, 설정의 학생 안내, 교사 안내서를 모두 같은 할 일로 맞췄다. 엔딩 영상과 영상 자막은 그대로다.
   - 어사이드처럼 뒤에 있는 탭에서 바로잡은 화면을 찍으면 글이 액자를 밟은 것처럼 보일 수 있다. 기록 그림이 카드에서 날아오는 0.52초가 덜 끝난 것이다. `.claim-proof`의 `getAnimations()`가 끝난 뒤에 찍는다.
-- **다섯 가지를 모두 담은 판의 확인**(빌드 파일, 소리 끔): `npm test` 261/261. `verify-playthrough`(문 그림과 마지막 꾸밈을 바꾸기 전 빌드), `verify-moon-path`, `verify-narration`, `verify-concept-art`, `verify-record-safety`, `verify-education`, `verify-delivery-regressions`, `verify-quest`, `verify-classroom`, `verify-map-sky`, `verify-map-idle` 통과·오류 0.
+- **다섯 가지를 모두 담은 판의 확인**(빌드 파일, 소리 끔): `npm test` 261/261. `verify-playthrough`(마지막 커밋과 같은 빌드), `verify-moon-path`, `verify-narration`, `verify-concept-art`, `verify-record-safety`, `verify-education`, `verify-delivery-regressions`, `verify-quest`, `verify-classroom`, `verify-map-sky`, `verify-map-idle` 통과·오류 0.
   - 옛 저장: 운영판(`d75b69c0`)을 처음부터 끝까지 플레이하며 모은 저장 201개를 새 판이 모두 읽었고 잃은 기록이 없다(달라진 값은 새로 생긴 `pathPassed` 0과, 맞게 놓은 천체의 빈 까닭이 채워지는 것뿐). 운영판 저장으로 이어서 인증서까지 가는 것도 통과했다.
   - 어사이드(안드로이드 태블릿 에뮬레이션) 1280×800·1180×820·1024×768·800×1280·915×412에서 달 카드 길·이름표 없는 행성·가림판·깃발·코어 두 화면에 잘림·겹침 없음.
   - `verify-responsive`는 태블릿·PC 네 크기 0건, 작은 폰 185건(12-24에 적어 둔 187건과 같은 곳). `verify-stage-fit`은 이미 아는 3b 장식 막과 360×740의 2a·3a·4b뿐이다. `verify-map-idle`은 다른 확인과 나란히 돌리면 느려져 떨어진다. 혼자 돌린다.
