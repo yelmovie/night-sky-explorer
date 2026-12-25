@@ -124,12 +124,18 @@ export function polarisGap(guess) {
   const [merak, dubhe, pole] = ["Merak", "Dubhe", "Polaris"].map((id) => projectedStars.find((s) => s.id === id));
   return Math.round(Math.hypot(guess.x - pole.x, guess.y - pole.y) / Math.hypot(dubhe.x - merak.x, dubhe.y - merak.y));
 }
+/** 누른 자리에 그대로 꽂는다. 하늘판의 위쪽 끝에서는 깃대를 눕히고 오른쪽 끝에서는 깃발을 왼쪽으로 날려, 그림(높이 50)이 잘리지 않게 한다. */
+export function plantFlag(x, y, sky) {
+  const room = Math.max(0, y - sky.top - 5);
+  return { x: Math.round(x), y: Math.round(y), lean: room < 50 ? Math.round(Math.acos(room / 50) * 180 / Math.PI) : 0, flip: x > sky.right - 57 };
+}
 // 내가 짐작한 자리의 깃발(12-25). 찾은 뒤에는 북극성까지 몇 칸 차이인지 점선과 눈금으로 보여 준다.
 function guessFlag(guess, found) {
   const pole = projectedStars.find((s) => s.id === "Polaris"), gap = found ? polarisGap(guess) : 0;
   const dx = pole.x - guess.x, dy = pole.y - guess.y, along = (k) => `${(guess.x + dx * k).toFixed(1)}" cy="${(guess.y + dy * k).toFixed(1)}`;
-  const ruler = gap ? `<line x1="${guess.x}" y1="${guess.y}" x2="${pole.x.toFixed(1)}" y2="${pole.y.toFixed(1)}" class="gap-line"/>${Array.from({ length: gap }, (_, k) => `<circle cx="${along((k + 1) / gap)}" r="3" class="gap-step"/>`).join("")}<text x="${(guess.x + dx / 2 + 12).toFixed(1)}" y="${(guess.y + dy / 2 + 5).toFixed(1)}" class="gap-count">${gap}칸 차이</text>` : "";
-  return `<g class="polaris-guess" aria-hidden="true">${ruler}<image class="guess-flag" href="/assets/generated/guess-flag.webp" x="${(guess.x - 2.9).toFixed(1)}" y="${(guess.y - 50).toFixed(1)}" width="28.5" height="50"/></g>`;
+  // 글자는 점선의 가운데 오른쪽, 점선이 기울어 올라가면 아래에 내려가면 위에 두어 점선을 밟지 않는다.
+  const ruler = gap ? `<line x1="${guess.x}" y1="${guess.y}" x2="${pole.x.toFixed(1)}" y2="${pole.y.toFixed(1)}" class="gap-line"/>${Array.from({ length: gap }, (_, k) => `<circle cx="${along((k + 1) / gap)}" r="3" class="gap-step"/>`).join("")}<text x="${(guess.x + dx / 2 + 9).toFixed(1)}" y="${(guess.y + dy / 2 + (dx * dy > 0 ? -8 : 19)).toFixed(1)}" class="gap-count">${gap}칸 차이</text>` : "";
+  return `<g class="polaris-guess" aria-hidden="true">${ruler}<g transform="translate(${guess.x} ${guess.y}) scale(${guess.flip ? -1 : 1} 1) rotate(${guess.lean || 0})"><image class="guess-flag" href="/assets/generated/guess-flag.webp" x="-2.9" y="-50" width="28.5" height="50"/></g></g>`;
 }
 // Connect the two established landmarks and show one spacing unit. The student estimates the remaining distance.
 // nudge: 세 번 틀리면 국자 끝 두 별을 가리킨다. steps: 두 번 틀리면 한 칸이 아니라 다섯 칸 눈금을 모두 보여 준다.
@@ -199,7 +205,9 @@ export function starChart({
       // 북극성 찾기 지도는 넓게 보여 줘서 별이 점처럼 작아진다. 태블릿에서 국자 모양이 보이고 손가락으로 누를 수 있게 키운다.
       const wide = !!pointers, size = (s.id === "Polaris" && !undiscovered ? 7 : Math.max(3, 7 - s.mag)) * 4 * (wide ? 3.2 : starScale);
       const observedHere = observed.includes(s.id) && !undiscovered;
-      return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="${wide ? 14 : 10}" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="${wide ? 11 : 8}" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (region === "all" ? 8 : 4)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" style="font-size:${region === "all" ? 12 : 5}px">${pointers && !undiscovered ? label : s.id === "Polaris" && !pointers ? "북극성" : pointers ? "" : number}</text></g>`;
+      // 찾은 북극성의 이름은 고리(반지름 16) 밖, 내 깃발의 반대쪽에 적는다.
+      const named = pointers && !undiscovered, left = named && guess?.x > s.x, gap = named ? 21 : region === "all" ? 8 : 4;
+      return `<g ${interactive ? `role="button" tabindex="0" data-star="${s.id}" aria-label="${label} 관찰"` : ""} class="star-node ${selected === s.id ? "selected" : ""}"><circle cx="${s.x}" cy="${s.y}" r="${wide ? 14 : 10}" fill="transparent"/><use href="#${imageId}" x="${s.x - size / 2}" y="${s.y - size / 2}" width="${size}" height="${size}" pointer-events="none" aria-hidden="true"/><circle cx="${s.x}" cy="${s.y}" r="${wide ? 11 : 8}" fill="none" stroke="${selected === s.id ? "#ffd771" : observedHere ? "#80e0c577" : "transparent"}"/><text x="${s.x + (left ? -gap : gap)}" y="${s.y - (region === "all" ? 8 : 4)}" class="star-label" text-anchor="${left ? "end" : "start"}" style="font-size:${named ? 13 : region === "all" ? 12 : 5}px">${named ? label : s.id === "Polaris" && !pointers ? "북극성" : pointers ? "" : number}</text></g>`;
     })
     .join(
       "",

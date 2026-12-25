@@ -121,3 +121,11 @@ body.reduce-motion .moon-run-panel::before { transition: none; }
   .moon-run-prev figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .moon-run-record { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* 카드 화면(가로): 배경을 키워 달리는 루미를 왼쪽에 보이게 하고, 등불과 문은 루미 앞길에 놓는다. */
+@media (min-aspect-ratio: 4/3) {
+  .moon-run[data-view='cards'] .moon-run-game { background-size: auto, 130% auto; background-position: 0 0, 100% 90%; }
+  .moon-run-cards { left: 32%; column-gap: clamp(20px, 4vw, 90px); }
+  .moon-run-lantern { width: min(16vw, 25dvh, 187px); }
+}
+/* 세로: 옆에 놓을 자리가 없어 등불을 루미 머리 위로 올린다. */
+@media (max-aspect-ratio: 1/1) { .moon-run-lanterns { translate: 0 -20dvh; } }

@@ -89,7 +89,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       main = `<div class="planet-choices" role="group" aria-label="조사할 행성">${planetTabs(p.records).map(planet => {
         const hidden = isUnnamed(planet.id, p.records), recorded = !!p.records[planet.id];
         const label = hidden ? `이름 모를 행성 ${['하나', '둘', '셋'][unnamedPlanets.indexOf(planet.id)]}` : recorded ? `${planet.name} · 기록 완료` : planet.name;
-        return `<button class="planet-choice ${p.selected === planet.id ? 'selected' : ''} ${recorded ? 'is-recorded' : ''}" style="--planet:${planet.color}" data-learning="planet-${planet.id}" aria-label="${label}" aria-pressed="${p.selected === planet.id}">${planetImage(planet.id, '')}<span>${hidden ? '누구?' : planet.name}</span>${recorded ? icon('check',16) : ''}</button>`;
+        return `<button class="planet-choice ${p.selected === planet.id ? 'selected' : ''} ${recorded ? 'is-recorded' : ''}" style="--planet:${planet.color}" data-learning="planet-${planet.id}" aria-label="${label}" aria-pressed="${p.selected === planet.id}">${hidden && !ui.revealed?.[planet.id] ? '<span class="planet-image slot-plus" aria-hidden="true">?</span>' : planetImage(planet.id, '')}<span>${hidden ? '누구?' : planet.name}</span>${recorded ? icon('check',16) : ''}</button>`;
       }).join('')}</div><div class="planet-exhibit"><div class="planet-viewport">
         ${ui.three ? '<div id="planet-viewer" class="planet-viewer"></div>' : planetImage(current.id, `${unnamed ? '이름 모를 행성' : current.name} 학습용 외형 그림`, 'planet-portrait').replace('<img ',`<img style="${turn}" `)}
         ${naming && !ui.three && !cloud ? `<div class="planet-viewer planet-marks"><div class="planet-spots" style="${turn}">${planetSpots[current.id].map((spot, index) => spot.xy ? `<button class="planet-spot ${seen.includes(index) ? 'is-found' : ''}" style="left:${spot.xy[0]}%;top:${spot.xy[1]}%" data-learning="find-${index}" aria-label="반짝이는 곳"><i></i></button>` : '').join('')}</div><p class="spot-caption" role="status"></p></div>` : ''}
@@ -177,7 +177,7 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
       };
       const left = bodies.filter(body => !sorted[body.id]), shaded = left.find(body => body.id === ui.shieldTest), dark = shaded?.kind === 'planet';
       const spot = `<div class="shield-spot answer-target ${dark ? 'is-dark' : ''}" data-sort-bin="shield" data-learning="sortbin-shield" role="button" tabindex="0" aria-label="가림판 자리에 놓아 보기">
-          <strong>가림판</strong><span class="spot-view">${shaded ? picture(shaded, true) : ''}<img class="spot-shield" src="${labArt.shield}" alt="" width="206" height="560" draggable="false"><img class="spot-sun" src="${conceptArt.sun.src}" alt="" width="640" height="640" draggable="false"></span>
+          <strong>가림판</strong><span class="spot-view">${shaded ? picture(shaded, true) : ''}<img class="spot-shield" src="${labArt.shield}" alt="" width="206" height="560" draggable="false">${shaded?.id === 'sun' ? '' : `<img class="spot-sun" src="${conceptArt.sun.src}" alt="" width="640" height="640" draggable="false">`}</span>
           <span class="spot-result" role="status">${shaded ? dark ? '어두워졌어요' : '그대로 빛나요' : '여기서 가려 봐요'}</span></div>`;
       instruction = '천체를 별·행성 칸에 끌어 놓아요.';
       main = `<div class="sort-board"><div class="sort-bins ${left.length ? 'has-shield' : ''}">${bin('star')}${left.length ? spot : ''}${bin('planet')}</div>

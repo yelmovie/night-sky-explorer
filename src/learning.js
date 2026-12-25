@@ -3,7 +3,7 @@ import { nearestStar } from './star-hit.js';
 import { chapters,planets,solarOrder,bodies,planetGroups } from './data.js';
 import { photoReady,clone,track } from './state.js';
 import { noteHelp } from './achievement.js';
-import { lunarPhaseSVG, observedMoonSVG, litWord } from './drawing.js';
+import { lunarPhaseSVG, observedMoonSVG, litWord, plantFlag } from './drawing.js';
 import { button,esc,icon,nextLabel,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
@@ -31,7 +31,10 @@ const distanceFormat = new Intl.NumberFormat('ko-KR');
 // Time for one trip around the Sun. NASA GSFC Planetary Fact Sheet: 88.0, 224.7, 365.2, 687.0 days; 11.9, 29.4, 83.7 years; Neptune about 165 years (NASA Science).
 const planetYears = { mercury: '88일', venus: '225일', earth: '365일', mars: '687일', jupiter: '약 12년', saturn: '약 29년', uranus: '약 84년', neptune: '약 165년' };
 // 이름표 없는 행성(12-25)의 겉모습은 글로만 알려 준다. 그림이 있으면 견주어 보지 않고도 이름을 알 수 있다.
-const planetLooks = { jupiter: '줄무늬가 또렷하고, 커다란 붉은 소용돌이가 있어요.', mars: '땅이 붉고, 극에 흰 얼음이 있어요.', saturn: '넓고 뚜렷한 고리를 두르고 있어요.' };
+const planetLooks = {
+  mercury: '회색 땅에 구덩이가 아주 많아요.', venus: '노르스름한 구름이 두껍게 덮고 있어요.', earth: '푸른 바다와 육지, 흰 구름이 보여요.', mars: '땅이 붉고, 극에 흰 얼음이 있어요.',
+  jupiter: '줄무늬가 또렷하고, 커다란 붉은 소용돌이가 있어요.', saturn: '넓고 뚜렷한 고리를 두르고 있어요.', uranus: '옅은 청록색이고, 고리는 가늘고 희미해요.', neptune: '짙은 푸른색이에요.',
+};
 const referenceToken = (id, records) => isUnnamed(id, records) ? `<span class="slot-plus" aria-hidden="true">?</span><strong>${planets.find(planet => planet.id === id).name}</strong>` : token(id);
 // The same numbers as the table, said the way a child would: everyday units and Earth as the yardstick.
 // It leaves out what the activities ask for (look, order from the Sun, rock or gas); the look appears only once the child has recorded it.
@@ -59,10 +62,12 @@ function mountPlanetInfo(element, records) {
     if (open) panel.scrollIntoView({ block: 'nearest' });
   });
 }
-function solarReference(records) {
+function solarReference(records, selected) {
   const distanceRows = planetDistances.map(([id, distance]) => `<button type="button" class="distance-row" data-planet-info="${id}" aria-expanded="false" aria-controls="planet-info">${referenceToken(id, records)}<b>${distanceFormat.format(distance)}</b></button>`).join('');
   const writtenRecords = Object.entries(records).map(([id, record]) => `<p><b>${planets.find(planet => planet.id === id)?.name}</b> · ${esc(record.feature)}</p>`).join('');
-  return `<p>태양에서 떨어진 거리(백만 km) · 숫자가 작을수록 태양과 가까워요</p><div class="distance-rows">${distanceRows}</div>
+  // 이름을 맞히는 동안에는 단추에 남은 이름의 겉모습이 거리보다 먼저 나온다.
+  const looks = isUnnamed(selected, records) ? `<div class="planet-info"><h3>남은 이름의 겉모습</h3><dl>${suspects(selected, learningUI.spots[selected]).map(id => `<div><dt>${planets.find(planet => planet.id === id).name}</dt><dd>${planetLooks[id]}</dd></div>`).join('')}</dl></div>` : '';
+  return `${looks}<p>태양에서 떨어진 거리(백만 km) · 숫자가 작을수록 태양과 가까워요</p><div class="distance-rows">${distanceRows}</div>
     <div class="planet-info" id="planet-info" aria-live="polite">${planetInfoTip}</div>
     <p class="data-source"><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener noreferrer">자료 출처 · NASA</a></p>
     <details><summary>크기와 겉모습</summary><p>지름을 지구와 비교하면 ${planets.map(planet => `${planet.name} ${planet.size}배`).join(', ')}예요.</p>${planetGroups.map(group => `<p><b>${group.name}</b> · ${group.info}</p>`).join('')}</details>
@@ -296,7 +301,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       dialog('가림판 실험 · 관측 기록',`<ul class="light-record">${bodies.map(body=>`<li><b>${bodyName(body,d.classification.answers)}</b> · ${d.classification.viewed.includes(body.id)?(body.id==='sun'?'그대로 빛났어요':body.kind==='star'?'가려도 그대로 빛났어요':'가리니 어두워졌어요'):'아직 안 가려 봤어요'}</li>`).join('')}</ul><p>‘밝게 보인다’는 점과 빛이 어디서 오는지를 따로 생각해 봐요.</p>`);
       return;
     }
-    if(a==='solar-note'){track(s,'reviews');commit();dialog('태양계 조사 자료',solarReference(d.planets.records),element=>mountPlanetInfo(element,d.planets.records));return;}
+    if(a==='solar-note'){track(s,'reviews');commit();dialog('태양계 조사 자료',solarReference(d.planets.records,d.planets.selected),element=>mountPlanetInfo(element,d.planets.records));return;}
     if(a.startsWith('name-')){chooseName(a.slice(5));return;}
     if(a.startsWith('find-')){
       const index=+a.slice(5),spot=planetSpots[d.planets.selected][index],caption=$('.planet-marks .spot-caption');
@@ -440,7 +445,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     };
     // 12-25: 자를 늘이기 전에 북극성이 있을 것 같은 자리에 깃발을 꽂는다. 맞고 틀림이 없고, 어디에 꽂아도 다음으로 간다.
     const guessing=()=>scene==='s5a'&&round()===2&&d.pattern.polaris.pointers.length===2&&!d.pattern.polaris.found&&!learningUI.polarisGuess;
-    const plant=(x,y)=>{learningUI.polarisGuess={x:Math.max(152,Math.min(432,Math.round(x))),y:Math.max(86,Math.min(400,Math.round(y)))};learningUI.polarisHint='';sound?.play('place');track(s,'observations');redraw();$('.guess-flag')?.classList.add('is-planted');};
+    const plant=(x,y)=>{const svg=$('#star-view svg'),box=svg.getBoundingClientRect(),corner=(clientX,clientY)=>toSvg(svg,{clientX,clientY});learningUI.polarisGuess=plantFlag(x,y,{top:corner(box.left,box.top).y,right:corner(box.right,box.bottom).x});learningUI.polarisHint='';sound?.play('place');track(s,'observations');redraw();$('.guess-flag')?.classList.add('is-planted');};
     const toSvg=(svg,event)=>{const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;return point.matrixTransform(svg.getScreenCTM().inverse());};
     function pickId(id){
       if(!id)return;
@@ -463,7 +468,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       const handle=$('#polaris-handle'),line=$('#polaris-stretch-line'),ticks=$('#polaris-stretch-ticks'),count=$('#polaris-stretch-count');
       const x1=+line.getAttribute('x1'),y1=+line.getAttribute('y1'),unit=+stretch.dataset.unit,ux=(+line.getAttribute('x2')-x1),uy=(+line.getAttribute('y2')-y1),len=Math.hypot(ux,uy)||1,dirx=ux/len,diry=uy/len;
       let pulling=null,t=len;
-      const draw=()=>{const x=x1+dirx*t,y=y1+diry*t;line.setAttribute('x2',x.toFixed(1));line.setAttribute('y2',y.toFixed(1));handle.setAttribute('cx',x.toFixed(1));handle.setAttribute('cy',y.toFixed(1));const n=Math.floor(t/unit+.15);ticks.innerHTML=Array.from({length:n},(_,k)=>`<circle cx="${(x1+dirx*unit*(k+1)).toFixed(1)}" cy="${(y1+diry*unit*(k+1)).toFixed(1)}" r="3" class="pointer-step"/>`).join('');count.setAttribute('x',(x+16).toFixed(1));count.setAttribute('y',(y+5).toFixed(1));count.textContent=n?`${n}칸`:'';};
+      const draw=()=>{const x=x1+dirx*t,y=y1+diry*t;line.setAttribute('x2',x.toFixed(1));line.setAttribute('y2',y.toFixed(1));handle.setAttribute('cx',x.toFixed(1));handle.setAttribute('cy',y.toFixed(1));const n=Math.floor(t/unit+.15);ticks.innerHTML=Array.from({length:n},(_,k)=>`<circle cx="${(x1+dirx*unit*(k+1)).toFixed(1)}" cy="${(y1+diry*unit*(k+1)).toFixed(1)}" r="3" class="pointer-step"/>`).join('');count.setAttribute('x',(x+22).toFixed(1));count.setAttribute('y',(y+5).toFixed(1));count.textContent=n?`${n}칸`:'';};
       on(handle,'pointerdown',event=>{event.preventDefault();event.stopPropagation();pulling=event.pointerId;handle.setPointerCapture?.(event.pointerId);});
       on(handle,'pointermove',event=>{if(pulling!==event.pointerId)return;const p=toSvg(svg,event);t=Math.max(unit*.5,Math.min(unit*7.5,(p.x-x1)*dirx+(p.y-y1)*diry));const n=Math.floor(t/unit+.15);if(n!==learningUI.stretchSteps){learningUI.stretchSteps=n;sound?.play('place');}draw();});
       const release=event=>{if(pulling!==event.pointerId)return;pulling=null;

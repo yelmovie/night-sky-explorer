@@ -271,12 +271,13 @@ function normalizeDrafts(s, legacyShapes = false) {
   d.planets.groups = Object.fromEntries(planets.filter((p) => ["rock", "gas", "ice"].includes(d.planets.groups?.[p.id]))
     .map((p) => [p.id, d.planets.groups[p.id] === "ice" ? "gas" : d.planets.groups[p.id]]));
   d.classification.lightTrial = normalizeLightTrial(d.classification.lightTrial);
-  d.classification.viewed = [...new Set(d.classification.viewed.filter((id) => bodies.some((b) => b.id === id)))];
   // 칸마다 까닭을 고르던 물음은 없앴다(12-25). 맞는 칸에 든 천체는 가림판으로 확인한 것을 까닭으로 적어, 고르던 중에 멈춘 옛 저장도 이어진다.
   d.classification.answers = Object.fromEntries(bodies.map((b) => {
     const kind = ["star", "planet"].find((k) => k === d.classification.answers?.[b.id]?.kind) || "";
     return [b.id, { kind, reason: kind === b.kind ? b.evidence : "" }];
   }));
+  // 처음 보는 빛(12-25)은 칸에 넣은 것만 본 것으로 둔다. 예전에는 4a에서 여덟을 다 가려 봐서, 그대로 두면 4b에서 답이 먼저 보인다.
+  d.classification.viewed = [...new Set(d.classification.viewed)].filter((id) => bodies.some((b) => b.id === id && (!b.mystery || d.classification.answers[id].reason)));
   d.pattern.observed = observedStars(d.pattern.observed);
   {
     const raw = d.pattern.polaris, steps = ["Merak", "Dubhe"];

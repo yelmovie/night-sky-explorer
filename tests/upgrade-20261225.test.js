@@ -8,7 +8,7 @@ import { sortBody, sortFeedback, needsShield, bodyName, nextPlanet, recordPlanet
 import { planetSpots, isUnnamed, planetTabs, suspects, judgeName } from '../src/planet-spots.js';
 import { nextTask, hints } from '../src/companion.js';
 import { voiceForText } from '../src/voice-lines.js';
-import { starChart, projectedStars, polarisGap } from '../src/drawing.js';
+import { starChart, projectedStars, polarisGap, plantFlag } from '../src/drawing.js';
 
 // 2026-12-25 고도화. 할 일: _shared/cross-analysis-prompts/13.md
 const source = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
@@ -33,13 +33,17 @@ test('4장: 가림판 실험은 여섯 천체, 분류판에는 처음 보는 빛
   }
 });
 
-test('4b: 처음 보는 빛은 가림판에 놓아 본 뒤에야 칸에 넣을 수 있고, 본 것은 예전 저장 칸(viewed)에 남는다', () => {
+test('4b: 처음 보는 빛은 가림판에 놓아 본 뒤에야 칸에 넣을 수 있고, 칸에 넣은 것만 저장에 남는다', () => {
   const s = tested(), c = s.drafts.classification, [body] = mysteries;
   assert.equal(needsShield(c, body), true);
   assert.equal(getLearningGuide(s, { round: 0, sortPick: body.id }).target, '.shield-spot');
   c.viewed.push(body.id);
-  assert.equal(needsShield(saved(s).drafts.classification, body), false);
+  assert.equal(needsShield(c, body), false);
   assert.equal(getLearningGuide(s, { round: 0, sortPick: body.id }).target, '.sort-bins');
+  // 칸에 넣기 전에 닫으면 다시 가려 본다. 넣은 뒤에는 그대로 남는다.
+  assert.equal(needsShield(saved(s).drafts.classification, body), true);
+  sortBody(c.answers, body.id, body.kind);
+  assert.equal(needsShield(saved(s).drafts.classification, body), false);
   for (const known of labBodies) assert.equal(needsShield({ viewed: [] }, known), false);
 });
 
@@ -75,6 +79,19 @@ test('4b: 되묻는 말은 답도 규칙도 말하지 않고, 두 번째에는 �
   assert.equal(getLearningGuide(s, { ...ui, shieldTest: 'venus' }).target, '.sort-bins', '다시 가려 본 뒤에는 칸으로 돌아간다');
 });
 
+test('예전 저장: 여덟을 다 가려 보고 나누기 전에 멈춘 기록은 처음 보는 빛 둘만 다시 가려 본다', () => {
+  const s = tested(), [first, second] = mysteries;
+  s.drafts.classification.viewed = bodies.map(body => body.id);
+  assert.deepEqual(saved(s).drafts.classification.viewed, labBodies.map(body => body.id));
+  assert.equal(firstReady(saved(s), 4), true, '4a는 끝난 그대로다');
+  sortBody(s.drafts.classification.answers, first.id, first.kind);
+  const back = saved(s).drafts.classification;
+  assert.deepEqual([needsShield(back, first), needsShield(back, second)], [false, true]);
+  // 틀린 칸에 있던 것은 나눈 것이 아니다.
+  s.drafts.classification.answers[second.id] = { kind: second.kind === 'star' ? 'planet' : 'star', reason: '' };
+  assert.equal(needsShield(saved(s).drafts.classification, second), true);
+});
+
 test('예전 저장: 까닭을 고르던 중에 멈춘 기록도 다시 묻지 않고 이어진다', () => {
   const s = tested();
   s.drafts.classification.viewed = bodies.map(body => body.id);
@@ -101,6 +118,19 @@ test('깃발을 꽂기 전에는 늘이는 손잡이가 없고, 어디에 꽂아
   }
 });
 
+test('깃발은 하늘판 어디를 눌러도 그 자리에 꽂히고, 그림은 판 밖으로 나가지 않는다', () => {
+  const sky = { top: 32, right: 719 }; // 1280×800에서 보이는 하늘판의 위·오른쪽 끝(지도 좌표)
+  for (const [x, y] of [[-89, 219], [300, 220], [140, 40], [400, 60], [700, 45], [715, 400]]) {
+    const flag = plantFlag(x, y, sky), turn = flag.lean * Math.PI / 180;
+    assert.deepEqual([flag.x, flag.y], [x, y]);
+    for (const [px, py] of [[0, -50], [25.6, -50], [25.6, -30]]) { // 깃대 끝과 깃발 천의 모서리
+      const cx = x + (flag.flip ? -1 : 1) * (px * Math.cos(turn) - py * Math.sin(turn)), cy = y + px * Math.sin(turn) + py * Math.cos(turn);
+      assert.ok(cx <= sky.right && cy >= sky.top, `${x},${y}에 꽂은 깃발이 판 밖(${Math.round(cx)},${Math.round(cy)})으로 나간다`);
+    }
+  }
+  assert.deepEqual(plantFlag(300, 220, sky), { x: 300, y: 220, lean: 0, flip: false }, '가운데에서는 똑바로 선다');
+});
+
 test('찾은 뒤에는 내 깃발과 북극성이 몇 칸 차이인지 보인다', () => {
   assert.equal(polarisGap({ x: pole.x, y: pole.y }), 0);
   assert.equal(polarisGap({ x: pole.x + unit * 2.1, y: pole.y }), 2);
@@ -111,6 +141,12 @@ test('찾은 뒤에는 내 깃발과 북극성이 몇 칸 차이인지 보인다
   assert.equal((chart.match(/class="gap-step"/g) || []).length, 2, '차이 나는 칸마다 눈금이 하나씩');
   assert.doesNotMatch(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true, guess: { x: pole.x, y: pole.y } }), /칸 차이/, '딱 맞으면 차이를 그리지 않는다');
   assert.doesNotMatch(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true }), /guess-flag/, '깃발 없이 찾은 옛 기록은 그대로');
+});
+
+test('찾은 북극성의 이름은 고리와 깃발 점선에 가리지 않는다', () => {
+  const label = guess => { const [, x, anchor] = starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true, guess }).match(/<text x="([\d.]+)"[^>]*class="star-label"[^>]*text-anchor="(\w+)"[^>]*>북극성</); return [+x - pole.x, anchor]; };
+  assert.deepEqual(label({ x: pole.x - 80, y: pole.y }).map(v => typeof v === 'number' ? v > 18 : v), [true, 'start'], '깃발이 왼쪽이면 이름은 오른쪽');
+  assert.deepEqual(label({ x: pole.x + 80, y: pole.y }).map(v => typeof v === 'number' ? v < -18 : v), [true, 'end'], '깃발이 오른쪽이면 이름은 왼쪽');
 });
 
 test('짐작하기 전과 늘이는 동안의 안내는 「다섯 배」를 말하지 않는다', () => {
@@ -163,6 +199,8 @@ test('3a: 특징을 찾을 때마다 후보가 줄고, 마지막 둘은 아이�
     assert.ok(spots.find(spot => spot.proof).xy);
     for (const spot of spots) assert.doesNotMatch(spot.title + spot.text, planetNames);
   }
+  // 토성은 마지막에 맞힌다. 남는 상대가 이미 조사한 행성이면 특징을 보지 않고도 하나만 남는다.
+  assert.deepEqual(suspects('saturn', [0, 1, 2]).filter(id => surveyOrder.includes(id)), ['saturn']);
 });
 
 test('3a: 아직 모르는 것과 틀린 것을 다르게 말하고, 어느 쪽도 답을 말하지 않는다', () => {

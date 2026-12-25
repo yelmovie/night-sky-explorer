@@ -2,7 +2,7 @@ import { planets, unnamedPlanets } from './data.js';
 
 // 행성마다 돌려서 찾는 관찰 지점. u·v는 모형 그림 위의 자리(0~1), at은 행성 반지름을 1로 둔 자리(고리처럼 표면 밖).
 // 이름표 없는 행성(12-25): fits는 그 특징을 찾은 뒤에도 후보로 남는 행성, proof는 마지막 둘을 가르는 특징, xy는 「그림 보기」에서 누르는 자리(%).
-// 이 셋의 제목과 설명에는 행성 이름을 쓰지 않는다.
+// 이 셋의 제목과 설명에는 행성 이름을 쓰지 않는다. 마지막에 남는 상대는 아직 조사하지 않은 행성으로 둔다(화성만은 땅이 있는 행성이 모두 앞에 나와 지구가 남는다).
 export const planetSpots = {
   mercury: [
     { u: 0.125, v: 0.5, title: '충돌 구덩이', text: '크고 작은 구덩이가 빽빽해요. 우주를 떠돌던 돌덩이가 부딪친 자국이에요.' },
@@ -30,8 +30,8 @@ export const planetSpots = {
     { u: 0.625, v: 0.167, title: '구름뿐인 극지방', text: '땅은 보이지 않고, 크고 작은 구름 소용돌이가 모여 있어요.', fits: ['venus', 'jupiter', 'saturn', 'uranus', 'neptune'], xy: [50, 14] },
   ],
   saturn: [
-    { at: [-1.8, 0, 0], title: '넓고 뚜렷한 고리', text: '수많은 얼음 조각과 돌 조각이 모여 넓은 고리를 이루어요.', fits: ['jupiter', 'saturn'], proof: true, xy: [88, 64] },
-    { u: 0.6, v: 0.5, title: '옅은 줄무늬', text: '줄무늬가 있지만 옅고 부드러워요.', fits: ['jupiter', 'saturn'], xy: [55, 37] },
+    { at: [-1.8, 0, 0], title: '넓고 뚜렷한 고리', text: '수많은 얼음 조각과 돌 조각이 모여 넓은 고리를 이루어요.', fits: ['saturn', 'uranus'], proof: true, xy: [88, 64] },
+    { u: 0.6, v: 0.5, title: '옅은 줄무늬', text: '줄무늬가 있지만 옅고 부드러워요.', fits: ['jupiter', 'saturn', 'uranus', 'neptune'], xy: [55, 37] },
     { u: 0.625, v: 0.167, title: '조금 납작한 모양', text: '제자리에서 아주 빠르게 돌아서 위아래가 조금 눌린 모양이에요.', fits: ['jupiter', 'saturn', 'uranus', 'neptune'] },
   ],
   uranus: [
