@@ -161,7 +161,8 @@ export function getLearningGuide(state, ui) {
     if (p.found) return { target: next.disabled ? '#star-view' : '#stage-next', text: '두 별 간격의 약 5배! 북극성은 북쪽을 알려 줘요.' };
     if (ui.polarisHint) return { target: '#star-view', text: ui.polarisHint };
     if (p.pointers.length < 2) return { target: '#star-view', text: ui.polarisFirst || p.pointers.length ? '국자 끝의 나머지 별 하나도 눌러요.' : '국자 모양에서 손잡이 반대쪽 끝의 두 별을 눌러요.' };
-    return { target: '#star-view', text: '노란 손잡이를 끌어 두 별 간격의 약 5배로 늘여요.' };
+    if (!ui.polarisGuess) return { target: '#star-view', text: '이 두 별을 이어 쭉 가면 북극성이에요. 어디쯤일지 깃발을 꽂아요.' };
+    return { target: '#star-view', text: '노란 손잡이를 끌어 한 칸씩 늘여 봐요.' };
   }
   if (state.scene === 's3b' && round === 1 && !['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].every(id => d.planets.groups[id]))
     return ui.piece ? { target: '.group-targets', text: '겉모습이 닮은 무리를 골라요. (선택 탐구)' } : { target: '.piece-tray', text: '선택 탐구예요. 행성을 골라 닮은 무리에 넣어 봐요.' };

@@ -262,4 +262,6 @@ Google Flow 영상에는 계정 지역 설정상 필수인 작은 「Veo」 표�
 
 - `generated/sky-light-yellow.webp`, `sky-light-blue.webp`, `sky-light-dark.webp`(4b의 처음 보는 빛: 망원경 속 노란 빛·푸른 빛, 가림판을 끼워 빛이 꺼진 모습): 2026-12-25 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen`)로 이 프로젝트를 위해 한 장을 생성해 ImageMagick으로 둥글게 잘라 내고 색만 바꿔 세 장으로 만들었다(셋의 모양이 같아 생김새로 답이 보이지 않는다). 색은 한국천문연구원 자료의 베가(푸른색)와 토성(노란색 구름 띠)을 따랐다. 원본 PNG는 `references/generated/upgrade-20261225/sky-light.png`. 글자·로고·실제 인물·타사 캐릭터 없음.
 - SHA-256: `sky-light-yellow.webp` `681008f5cb73d251dcd0bfb8004b172cbc104df122c7b69a60864f21f65b483e`, `sky-light-blue.webp` `cf88973fef6248a8b611c5009842061c72d707dc252ad487587ac35cfbcd4234`, `sky-light-dark.webp` `b057df5749ff6238441c8820459f539bf6f397cfc810e2944d0325026ff60744`
+- `generated/guess-flag.webp`(5a 북극성 찾기에서 어디쯤일지 꽂는 깃발): 2026-12-25 같은 도구로 이 프로젝트를 위해 한 장을 생성해 초록 배경을 걷고 막대 가운데를 덜어 짧게 했다. 참고 그림은 이 프로젝트의 망원경·가림판 그림. 원본 `references/generated/upgrade-20261225/guess-flag.png`.
+- SHA-256: `guess-flag.webp` `b2e6f10259c1837900e4266e6b0e9a83b939210d51059ae5b7b340fbaba93cf8`
 - 음성: 글이 바뀐 달토끼 기록원 루미의 대사를 기존과 같은 `Aria – Bright & Youthful Korean`(ID `O2KReOFLpoR65nz6C9Se`), `eleven_v4`로 다시 만들었다(ElevenLabs 공식 API, Creator 요금제). 파일별 글·요청 번호·받아쓰기·SHA-256은 `docs/VOICE-PROVENANCE-20261225.json`에 있다.

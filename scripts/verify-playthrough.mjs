@@ -342,7 +342,13 @@ try {
   assert.deepEqual((await stored()).drafts.pattern.polaris.pointers, []);
   for (const id of ['Dubhe', 'Merak']) await page.locator(`[data-star="${id}"]`).click();
   assert.deepEqual((await stored()).drafts.pattern.polaris.pointers, ['Merak', 'Dubhe']);
-  assert.match(await page.locator('#star-observation').textContent(), /약 5배/);
+  // 12-25: 어디쯤일지 깃발을 먼저 꽂아야 자가 나온다. 어디에 꽂아도 되고, 별 위에 꽂아도 바로 찾은 것이 되지 않는다.
+  assert.match(await page.locator('#star-observation').textContent(), /깃발을 꽂아요/);
+  assert.equal(await page.locator('#polaris-handle').count(), 0);
+  await page.locator('[data-star="Kochab"]').click();
+  assert.equal(await page.locator('.guess-flag').count(), 1);
+  assert.equal((await stored()).drafts.pattern.polaris.found, false);
+  assert.match(await page.locator('#star-observation').textContent(), /노란 손잡이/);
   assert.match(await page.locator('[data-star="Polaris"]').getAttribute('aria-label'), /^\d+번 별 관찰$/);
   await page.locator('[data-star="Caph"]').click();
   assert.match(await page.locator('#star-observation').textContent(), /점선이 가리키는 쪽/);
@@ -351,7 +357,8 @@ try {
   await drag(page.locator('#polaris-handle'), page.locator('[data-star="Polaris"] circle').first(), true);
   await page.waitForTimeout(200); // 손을 뗀 뒤 따라오는 클릭 한 번은 120ms 동안 무시한다
   assert.deepEqual((await stored()).drafts.pattern.polaris, { pointers: ['Merak', 'Dubhe'], found: true });
-  pass('Polaris found by extending the two pointer stars of the Big Dipper about five times');
+  assert.match(await page.locator('.gap-count').textContent(), /^\d+칸 차이$/);
+  pass('A flag is planted first; then Polaris is found by extending the two pointer stars about five times, and the gap to the flag is shown');
   await nextActivity();
   await scene('s5b');
   for (const [round, region] of Object.values(patternRegions).entries()) {

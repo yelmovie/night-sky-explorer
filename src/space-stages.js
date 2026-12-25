@@ -1,6 +1,6 @@
 import { lightPredictions, lightTrialReady, lightObservation } from './light-trial.js';
 import { planets, requiredPlanets, solarOrder, bodies, labBodies, patternRegions, planetGroups } from './data.js';
-import { starChart } from './drawing.js';
+import { starChart, polarisGap } from './drawing.js';
 import { learnButton as b, range, planetImage, celestialImage, imageFor, icon } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { solarFeedback, sortedKinds, bodyName } from './learning-flow.js';
@@ -183,8 +183,8 @@ export function renderSpaceStage(s, scene, i, ui, helpers) {
         // 북극성 찾기: 북두칠성 국자 끝 두 별을 이어 그 간격의 다섯 배쯤 늘이면 북극성이 있다(성취기준 [4과13-03] 북극성 주변 별자리 관찰).
         instruction = '북두칠성으로 북극성을 찾아요.';
         const picked = polaris.pointers.length === 2 ? polaris.pointers : [ui.polarisFirst || polaris.pointers[0]].filter(Boolean);
-        main = `${roundTabs}<div id="star-view" class="polaris-view">${starChart({ observed: d.pattern.observed, selected: ui.selectedStar, pointers: picked, polarisFound: polaris.found, nudge: (ui.misses?.pointers || 0) >= 3, steps: (ui.misses?.polaris || 0) >= 2 ? 5 : 1 })}</div>`;
-        main += `<p class="flow-progress">${polaris.found ? '북극성 발견' : `국자 끝 별 ${picked.length}/2`}</p>`;
+        main = `${roundTabs}<div id="star-view" class="polaris-view">${starChart({ observed: d.pattern.observed, selected: ui.selectedStar, pointers: picked, polarisFound: polaris.found, nudge: (ui.misses?.pointers || 0) >= 3, steps: (ui.misses?.polaris || 0) >= 2 ? 5 : 1, guess: ui.polarisGuess })}</div>`;
+        main += `<p class="flow-progress">${polaris.found ? ui.polarisGuess ? polarisGap(ui.polarisGuess) ? `내 깃발과 ${polarisGap(ui.polarisGuess)}칸 차이` : '내 깃발이 딱 맞았어요!' : '북극성 발견' : `국자 끝 별 ${picked.length}/2`}</p>`;
         break;
       }
       instruction = '별들이 놓인 모양을 살펴봐요.';

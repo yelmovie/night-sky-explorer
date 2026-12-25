@@ -377,7 +377,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
         // 국자 끝 두 별은 어느 쪽부터 눌러도 된다. 저장은 기존 형식(메라크 → 두베)을 지킨다.
         const first=learningUI.polarisFirst||p.pointers[0];
         if(['Merak','Dubhe'].includes(id)){
-          if(first&&first!==id){p.pointers=['Merak','Dubhe'];learningUI.polarisFirst=null;}
+          if(first&&first!==id){p.pointers=['Merak','Dubhe'];learningUI.polarisFirst=learningUI.polarisGuess=null;}
           else{learningUI.polarisFirst=id;p.pointers=id==='Merak'?['Merak']:[];}
           sound?.play('place');track(s,'observations');learningUI.polarisHint='';return;
         }
@@ -386,14 +386,19 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
         learningUI.polarisHint=n>=3?'빛나는 두 별이에요. 차례로 눌러요.':n===2?'국자에서 물을 담는 네모난 쪽을 봐요. 손잡이에서 가장 먼 두 별이에요.':'국자의 손잡이가 아니라 반대쪽 끝을 살펴봐요.';return;
       }
       if(id==='Polaris'){p.found=true;learningUI.polarisHint='';if(!d.pattern.observed.includes(id))d.pattern.observed.push(id);sound?.mapCue?.('starFound');track(s,'observations');}
-      else{track(s,'retries');sound?.play('retry');const n=miss('polaris');learningUI.polarisHint=n>=2?'점선 눈금을 따라가요. 두 별 사이만큼 다섯 번 간 곳의 별이에요.':'이어진 점선이 가리키는 쪽으로, 두 별 사이의 약 5배만큼 더 가요.';}
+      else{track(s,'retries');sound?.play('retry');const n=miss('polaris');learningUI.polarisHint=n>=2?'점선 눈금을 하나씩 따라가 봐요. 선 위에 있는 별은 어느 별일까요?':'점선이 가리키는 쪽에서 벗어난 별이에요. 선을 따라가 봐요.';}
     };
     const pointerStar=event=>{
       const stars=$$('[data-star]'),id=nearestStar(stars.map(star=>{const r=star.querySelector('circle').getBoundingClientRect();return {id:star.dataset.star,x:r.x+r.width/2,y:r.y+r.height/2,radius:r.width/2};}),event.clientX,event.clientY);
       return stars.find(star=>star.dataset.star===id);
     };
+    // 12-25: 자를 늘이기 전에 북극성이 있을 것 같은 자리에 깃발을 꽂는다. 맞고 틀림이 없고, 어디에 꽂아도 다음으로 간다.
+    const guessing=()=>scene==='s5a'&&round()===2&&d.pattern.polaris.pointers.length===2&&!d.pattern.polaris.found&&!learningUI.polarisGuess;
+    const plant=(x,y)=>{learningUI.polarisGuess={x:Math.max(152,Math.min(432,Math.round(x))),y:Math.max(86,Math.min(400,Math.round(y)))};learningUI.polarisHint='';sound?.play('place');track(s,'observations');redraw();$('.guess-flag')?.classList.add('is-planted');};
+    const toSvg=(svg,event)=>{const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;return point.matrixTransform(svg.getScreenCTM().inverse());};
     function pickId(id){
       if(!id)return;
+      if(guessing()){const spot=$(`[data-star="${id}"] circle`);return plant(+spot.getAttribute('cx'),+spot.getAttribute('cy'));}
       if(scene==='s5a'&&round()===2){polarisPick(id);learningUI.selectedStar=id;}
       else if(scene==='s5a'){if(!d.pattern.observed.includes(id)){d.pattern.observed.push(id);sound?.play('discover');track(s,'observations');}learningUI.selectedStar=id;}
       else{if(connectStars(pattern(),learningUI.selectedStar,id))sound?.play('place');learningUI.selectedStar=learningUI.selectedStar===id?null:id;}
@@ -404,18 +409,17 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       on(element,'click',event=>{event.stopPropagation();pick(event);});on(element,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pick();}});
     });
     // 12-22: 작은 화면(915×412)에서 별 누름 원이 서로 겹치지 않게 줄였으므로, 원 밖 빈 하늘을 눌러도 손가락 반경(24px) 안의 가장 가까운 별을 고른다.
-    on($('#star-view'),'click',event=>{if(!event.detail||event.target.closest?.('[data-star],.polaris-stretch'))return;const id=nearestStar($$('[data-star]').map(star=>{const r=star.querySelector('circle').getBoundingClientRect();return {id:star.dataset.star,x:r.x+r.width/2,y:r.y+r.height/2,radius:24};}),event.clientX,event.clientY);if(id)pickId(id);});
+    on($('#star-view'),'click',event=>{if(!event.detail||event.target.closest?.('[data-star],.polaris-stretch'))return;if(guessing()){const p=toSvg($('#star-view svg'),event);return plant(p.x,p.y);}const id=nearestStar($$('[data-star]').map(star=>{const r=star.querySelector('circle').getBoundingClientRect();return {id:star.dataset.star,x:r.x+r.width/2,y:r.y+r.height/2,radius:24};}),event.clientX,event.clientY);if(id)pickId(id);});
     // 2차(12-22): 국자 끝 두 별을 고른 뒤에는 점선 끝 손잡이를 끌어 두 별 간격만큼씩 늘인다. 놓은 곳에서 가장 가까운 별을 고른 것으로 본다.
     const stretch=$('.polaris-stretch');
     if(scene==='s5a'&&round()===2&&stretch){
       const svg=stretch.ownerSVGElement;svg.append(stretch);
       const handle=$('#polaris-handle'),line=$('#polaris-stretch-line'),ticks=$('#polaris-stretch-ticks'),count=$('#polaris-stretch-count');
       const x1=+line.getAttribute('x1'),y1=+line.getAttribute('y1'),unit=+stretch.dataset.unit,ux=(+line.getAttribute('x2')-x1),uy=(+line.getAttribute('y2')-y1),len=Math.hypot(ux,uy)||1,dirx=ux/len,diry=uy/len;
-      const toSvg=event=>{const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;return point.matrixTransform(svg.getScreenCTM().inverse());};
       let pulling=null,t=len;
       const draw=()=>{const x=x1+dirx*t,y=y1+diry*t;line.setAttribute('x2',x.toFixed(1));line.setAttribute('y2',y.toFixed(1));handle.setAttribute('cx',x.toFixed(1));handle.setAttribute('cy',y.toFixed(1));const n=Math.floor(t/unit+.15);ticks.innerHTML=Array.from({length:n},(_,k)=>`<circle cx="${(x1+dirx*unit*(k+1)).toFixed(1)}" cy="${(y1+diry*unit*(k+1)).toFixed(1)}" r="3" class="pointer-step"/>`).join('');count.setAttribute('x',(x+16).toFixed(1));count.setAttribute('y',(y+5).toFixed(1));count.textContent=n?`${n}칸`:'';};
       on(handle,'pointerdown',event=>{event.preventDefault();event.stopPropagation();pulling=event.pointerId;handle.setPointerCapture?.(event.pointerId);});
-      on(handle,'pointermove',event=>{if(pulling!==event.pointerId)return;const p=toSvg(event);t=Math.max(unit*.5,Math.min(unit*7.5,(p.x-x1)*dirx+(p.y-y1)*diry));const n=Math.floor(t/unit+.15);if(n!==learningUI.stretchSteps){learningUI.stretchSteps=n;sound?.play('place');}draw();});
+      on(handle,'pointermove',event=>{if(pulling!==event.pointerId)return;const p=toSvg(svg,event);t=Math.max(unit*.5,Math.min(unit*7.5,(p.x-x1)*dirx+(p.y-y1)*diry));const n=Math.floor(t/unit+.15);if(n!==learningUI.stretchSteps){learningUI.stretchSteps=n;sound?.play('place');}draw();});
       const release=event=>{if(pulling!==event.pointerId)return;pulling=null;
         // 손을 뗀 끝에서 가장 가까운 별(두 별 간격의 0.6배 안). 없으면 늘이기만 남기고 안내한다.
         const x=x1+dirx*t,y=y1+diry*t;let best=null,gap=unit*.6;

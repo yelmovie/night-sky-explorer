@@ -27,7 +27,7 @@ export function nextTask(state) {
     case 's3b': return solarOrder.every((id, index) => drafts.planets.order[index] === id) ? '행성을 특징별로 묶어요. 놓을 때마다 근거를 확인해 줘요.' : '행성을 끌거나, 고른 뒤 자리를 눌러요. 배치는 바로 확인돼요.';
     case 's4a': return `가려 본 천체 ${labBodies.filter(body => drafts.classification.viewed.includes(body.id)).length}/6 · 가림판으로 태양빛을 막고, 천체를 하나씩 눌러 봐요.`;
     case 's4b': return `${bodies.filter(body => drafts.classification.answers[body.id]?.kind === body.kind && drafts.classification.answers[body.id]?.reason === body.evidence).length}/8 판별 · 가림판 실험으로 별과 행성을 나눠요.`;
-    case 's5a': return polarisPhase(state) ? '국자 끝 두 별에서 노란 손잡이를 끌어 북극성을 찾아요.' : '두 구역의 별을 하나씩 눌러 살펴보고, 별들이 놓인 모양을 골라요.';
+    case 's5a': return polarisPhase(state) ? '국자 끝 두 별로 북극성을 찾아요. 어디쯤일지 먼저 깃발을 꽂아요.' : '두 구역의 별을 하나씩 눌러 살펴보고, 별들이 놓인 모양을 골라요.';
     case 's5b': return '별을 차례로 누르면 선이 이어져요. 두 패턴을 만들고 기준과 비교해요.';
     default: return '';
   }
@@ -49,7 +49,7 @@ export function hints(state) {
   };
   if (state.scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return [common, '표지판 날짜의 달과 밝은 쪽, 크기가 같은 문으로 가요.', '3D 길이 어려우면 달 카드로 문을 골라도 돼요.'];
   if (cloudStep(state)) return [common, '달을 보지 못했는데 달 그림을 그려도 될까요?', '달이 없어진 걸까요, 구름에 가려 안 보이는 걸까요?'];
-  if (state.scene === 's5a' && polarisPhase(state)) return [common, '국자 끝 두 별을 고른 뒤, 노란 손잡이를 끌어 늘여 봐요.', '두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.'];
+  if (state.scene === 's5a' && polarisPhase(state)) return [common, '국자 끝에 있는 두 별을 고르고 깃발을 꽂아요. 그다음 노란 손잡이를 끌어 봐요.', '두 별 사이만큼 한 칸씩 더 가요. 점선이 가리키는 쪽에 있는 별이에요.'];
   return [common, ...(details[state.scene] || ['빛나는 시설을 누르면 내가 뒤따라가요.', '시설마다 관찰과 비교를 마치면 불빛이 돌아와요.'])];
 }
 

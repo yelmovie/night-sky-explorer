@@ -119,9 +119,21 @@ function polarisPointer(group) {
   const below = dy > 0;
   return `<g class="polaris-pointer" aria-label="이 방향 화면 밖에 북극성이 있어요"><path d="M-4 -2L1 -2L1 -4L5 0L1 4L1 2L-4 2Z" fill="#ffd771" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})"/><text x="${x.toFixed(1)}" y="${(y + (below ? -6 : 9)).toFixed(1)}" text-anchor="middle" fill="#ffd771" style="font-size:4.5px">북극성 쪽</text></g>`;
 }
+/** 짐작한 자리가 북극성에서 몇 칸(국자 끝 두 별 사이) 떨어져 있는지. */
+export function polarisGap(guess) {
+  const [merak, dubhe, pole] = ["Merak", "Dubhe", "Polaris"].map((id) => projectedStars.find((s) => s.id === id));
+  return Math.round(Math.hypot(guess.x - pole.x, guess.y - pole.y) / Math.hypot(dubhe.x - merak.x, dubhe.y - merak.y));
+}
+// 내가 짐작한 자리의 깃발(12-25). 찾은 뒤에는 북극성까지 몇 칸 차이인지 점선과 눈금으로 보여 준다.
+function guessFlag(guess, found) {
+  const pole = projectedStars.find((s) => s.id === "Polaris"), gap = found ? polarisGap(guess) : 0;
+  const dx = pole.x - guess.x, dy = pole.y - guess.y, along = (k) => `${(guess.x + dx * k).toFixed(1)}" cy="${(guess.y + dy * k).toFixed(1)}`;
+  const ruler = gap ? `<line x1="${guess.x}" y1="${guess.y}" x2="${pole.x.toFixed(1)}" y2="${pole.y.toFixed(1)}" class="gap-line"/>${Array.from({ length: gap }, (_, k) => `<circle cx="${along((k + 1) / gap)}" r="3" class="gap-step"/>`).join("")}<text x="${(guess.x + dx / 2 + 12).toFixed(1)}" y="${(guess.y + dy / 2 + 5).toFixed(1)}" class="gap-count">${gap}칸 차이</text>` : "";
+  return `<g class="polaris-guess" aria-hidden="true">${ruler}<image class="guess-flag" href="/assets/generated/guess-flag.webp" x="${(guess.x - 2.9).toFixed(1)}" y="${(guess.y - 50).toFixed(1)}" width="28.5" height="50"/></g>`;
+}
 // Connect the two established landmarks and show one spacing unit. The student estimates the remaining distance.
 // nudge: 세 번 틀리면 국자 끝 두 별을 가리킨다. steps: 두 번 틀리면 한 칸이 아니라 다섯 칸 눈금을 모두 보여 준다.
-function polarisGuide(pointers, found, nudge = false, steps = 1) {
+function polarisGuide(pointers, found, nudge = false, steps = 1, guess = null) {
   const at = (id) => projectedStars.find((s) => s.id === id);
   const merak = at("Merak"), dubhe = at("Dubhe"), pole = at("Polaris");
   if (found) steps = 5; // 찾은 뒤에는 다섯 칸 눈금을 다 보여 줘 「약 5배」를 눈으로 확인한다
@@ -130,6 +142,8 @@ function polarisGuide(pointers, found, nudge = false, steps = 1) {
   if (pointers.length === 2) {
     const dx = dubhe.x - merak.x, dy = dubhe.y - merak.y;
     out += `<line x1="${merak.x}" y1="${merak.y}" x2="${dubhe.x}" y2="${dubhe.y}" class="pointer-line"/>`;
+    // 12-25: 어디쯤일지 깃발을 꽂기 전에는 자도, 방향을 보여 주는 점선도 내지 않는다.
+    if (!found && !guess) return `<g class="polaris-guide" aria-hidden="true">${out}</g>`;
     out += `<line x1="${dubhe.x}" y1="${dubhe.y}" x2="${(dubhe.x + dx * steps).toFixed(1)}" y2="${(dubhe.y + dy * steps).toFixed(1)}" class="pointer-extend"/>`;
     for (let step = 1; step <= steps; step++) out += `<circle cx="${(dubhe.x + dx * step).toFixed(1)}" cy="${(dubhe.y + dy * step).toFixed(1)}" r="2.4" class="pointer-step"/>`;
     // 2차(12-22): 점선 끝 손잡이를 끌어 두 별 간격만큼씩 늘인다. 놓은 곳의 별이 답이 된다(learning.js).
@@ -150,6 +164,7 @@ export function starChart({
   polarisFound = false,
   nudge = false,
   steps = 1,
+  guess = null,
 } = {}) {
   const imageId = `starLight${uid++}`;
   const group = projectedStars.filter((s) =>
@@ -160,6 +175,7 @@ export function starChart({
         ),
   );
   // 북극성 찾기에서는 별이 모인 가운데 부분만 크게 보여 준다(출처 문구는 다른 지도에 있음).
+  // 북극성을 가운데 둔 원은 찾은 뒤에만 그린다. 먼저 그리면 원의 한가운데가 답을 알려 준다(12-25).
   const bounds = pointers
     ? "140 32 320 376"
     : region === "all"
@@ -172,7 +188,7 @@ export function starChart({
       ? `<line x1="${x.x}" y1="${x.y}" x2="${y.x}" y2="${y.y}" class="${cls}"/>`
       : "";
   };
-  return `<svg viewBox="${bounds}" class="star-chart" style="overflow:hidden" aria-label="북극성 주변 별 관측 지도"><defs><symbol id="${imageId}" viewBox="0 0 ${conceptArt.star.width} ${conceptArt.star.height}"><image href="${esc(starHref)}" width="${conceptArt.star.width}" height="${conceptArt.star.height}"/></symbol></defs><circle cx="300" cy="220" r="190" fill="none" stroke="#33445e" stroke-dasharray="3 8"/><circle cx="300" cy="220" r="100" fill="none" stroke="#26334c"/>${reference ? referenceLines.map((l) => line(l, "reference-line")).join("") : ""}${lines.map((l) => line(l, "my-line")).join("")}${pointers ? polarisGuide(pointers, polarisFound, nudge, steps) : ""}${[...projectedStars, ...(pointers ? polarisNeighbors : [])]
+  return `<svg viewBox="${bounds}" class="star-chart" style="overflow:hidden" aria-label="북극성 주변 별 관측 지도"><defs><symbol id="${imageId}" viewBox="0 0 ${conceptArt.star.width} ${conceptArt.star.height}"><image href="${esc(starHref)}" width="${conceptArt.star.width}" height="${conceptArt.star.height}"/></symbol></defs>${pointers && !polarisFound ? "" : `<circle cx="300" cy="220" r="190" fill="none" stroke="#33445e" stroke-dasharray="3 8"/><circle cx="300" cy="220" r="100" fill="none" stroke="#26334c"/>`}${reference ? referenceLines.map((l) => line(l, "reference-line")).join("") : ""}${lines.map((l) => line(l, "my-line")).join("")}${pointers ? polarisGuide(pointers, polarisFound, nudge, steps, guess) : ""}${[...projectedStars, ...(pointers ? polarisNeighbors : [])]
     .filter((s) => region === "all" || group.includes(s) || (pointers && polarisNeighbors.includes(s)))
     .map((s, _i, all) => {
       const number = projectedStars.includes(s) ? projectedStars.indexOf(s) + 1 : projectedStars.length + polarisNeighbors.indexOf(s) + 1;
@@ -186,5 +202,5 @@ export function starChart({
     })
     .join(
       "",
-    )}${region === "all" ? '<text x="20" y="418" class="chart-caption">북극 중심 학습 지도 · 별 위치: HYG / J2000</text>' : polarisPointer(group)}</svg>`;
+    )}${region === "all" ? '<text x="20" y="418" class="chart-caption">북극 중심 학습 지도 · 별 위치: HYG / J2000</text>' : polarisPointer(group)}${pointers?.length === 2 && guess ? guessFlag(guess, polarisFound) : ""}</svg>`;
 }

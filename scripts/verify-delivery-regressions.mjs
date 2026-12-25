@@ -104,9 +104,12 @@ try{
     await page.locator('[data-star="Alkaid"]').focus();await page.keyboard.press('Enter');assert.match(await page.locator('#star-observation').innerText(),/손잡이가 아니라/);
     for(const id of ['Dubhe','Merak']){await page.locator(`[data-star="${id}"]`).focus();await page.keyboard.press('Enter');}
     assert.deepEqual((await stored(page)).drafts.pattern.polaris.pointers,['Merak','Dubhe']);
-    assert.match(await page.locator('#star-observation').innerText(),/약 5배/);
+    assert.match(await page.locator('#star-observation').innerText(),/깃발을 꽂아요/); // 12-25: 깃발을 꽂기 전에는 자도 점선도 없다
+    assert.equal(await page.locator('#polaris-handle, .pointer-extend').count(), 0);
+    await page.locator('[data-star="Caph"]').focus();await page.keyboard.press('Enter');
+    assert.match(await page.locator('#star-observation').innerText(),/노란 손잡이/);assert.equal(await page.locator('#polaris-handle').count(),1);
     assert.equal(await page.locator('.pointer-tick').count(), 0);
-    results.push({width,test:'unlabelled pointer stars in either order and spacing clue without exposing the target star'});
+    results.push({width,test:'unlabelled pointer stars in either order, a flag before the ruler, and no clue that exposes the target star'});
     await context.close();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(httpErrors,[]);

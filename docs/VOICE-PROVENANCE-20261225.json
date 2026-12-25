@@ -30,6 +30,45 @@
       "asr": "가림판으로 태양빛을 막은 채 천체를 하나씩 눌러봐요 빛나는지 어두워지는지 살펴봐요",
       "file": "public/assets/audio/voices/el-hint-s4a-2-v3.mp3",
       "sha256": "4ea99424ae2fd775ff2e35c37d0b94d8bf31ded805a331f99dd0df53095b1502"
+    },
+    {
+      "id": "task-s5a-polaris",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "IlJdrAECnkkhvB4DKi1s",
+      "text": "국자 끝 두 별로 북극성을 찾아요. 어디쯤일지 먼저 깃발을 꽂아요.",
+      "prompt": "[friendly] 국자 끝 두 별로 북극성을 찾아요. 어디쯤일지 먼저 깃발을 꽂아요.",
+      "asr": "국자 끝 두 별로 북극성을 찾아요. 어디쯤일지 먼저 깃발을 꽂아요.",
+      "file": "public/assets/audio/voices/el-task-s5a-polaris-v2.mp3",
+      "sha256": "b83b2a398082d52de35df19c462eea0856a12a2022011c17c5c3d9d54226d9be"
+    },
+    {
+      "id": "hint-s5a-polaris",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "gGyEkRsdNBvOSvD0I4Ig",
+      "text": "국자 끝에 있는 두 별을 고르고 깃발을 꽂아요. 그다음 노란 손잡이를 끌어 봐요.",
+      "prompt": "[friendly] 국자 끝에 있는 두 별을 고르고 깃발을 꽂아요. 그다음 노란 손잡이를 끌어 봐요.",
+      "asr": "국자 끝에 있는 두 별을 고르고 깃발을 꽂아요. 그 다음 노란 손잡이를 끌어봐요.",
+      "file": "public/assets/audio/voices/el-hint-s5a-polaris-v2.mp3",
+      "sha256": "e7b11a6403b34aa30abbdec9808f44dd12aa8f72f636dad0d6ef0e60062ca302"
+    },
+    {
+      "id": "hint-s5a-polaris-2",
+      "speaker": "달토끼 기록원 루미",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "model": "eleven_v4",
+      "provider": "ElevenLabs API",
+      "requestId": "CDUpcg9xqKUCmVGU4A7w",
+      "text": "두 별 사이만큼 한 칸씩 더 가요. 점선이 가리키는 쪽에 있는 별이에요.",
+      "prompt": "[friendly] 두 별 사이만큼 한 칸씩 더 가요. 점선이 가리키는 쪽에 있는 별이에요.",
+      "asr": "두 별 사이만큼 한 칸씩 더 가요 점선이 가리키는 쪽에 있는 별이에요",
+      "file": "public/assets/audio/voices/el-hint-s5a-polaris-2-v2.mp3",
+      "sha256": "e1680c8861fb53875942edffc80ac6f3af57f1da1510416fac48ae4d4267237d"
     }
   ]
 }

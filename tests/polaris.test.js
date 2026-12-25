@@ -78,6 +78,6 @@ test('잠긴 버튼에는 열리는 조건 한 줄이 붙고, 열린 버튼에�
 test('북극성을 찾으면 국자 끝 두 별에서 다섯 칸 눈금이 모두 보인다', async () => {
   const { starChart } = await import('../src/drawing.js');
   const steps = markup => (markup.match(/class="pointer-step"/g) || []).length;
-  assert.equal(steps(starChart({ pointers: ['Merak', 'Dubhe'] })), 1, '찾기 전에는 한 칸만 보여 준다');
+  assert.equal(steps(starChart({ pointers: ['Merak', 'Dubhe'], guess: { x: 200, y: 300 } })), 1, '찾기 전에는 한 칸만 보여 준다');
   assert.equal(steps(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true })), 5);
 });

@@ -688,20 +688,20 @@ export const voiceLines = [
   {
     "id": "task-s5a-polaris",
     "speaker": "달토끼 기록원 루미",
-    "text": "국자 끝 두 별에서 노란 손잡이를 끌어 북극성을 찾아요.",
-    "src": "/assets/audio/voices/el-task-s5a-polaris.mp3"
+    "text": "국자 끝 두 별로 북극성을 찾아요. 어디쯤일지 먼저 깃발을 꽂아요.",
+    "src": "/assets/audio/voices/el-task-s5a-polaris-v2.mp3"
   },
   {
     "id": "hint-s5a-polaris",
     "speaker": "달토끼 기록원 루미",
-    "text": "국자 끝 두 별을 고른 뒤, 노란 손잡이를 끌어 늘여 봐요.",
-    "src": "/assets/audio/voices/el-hint-s5a-polaris.mp3"
+    "text": "국자 끝에 있는 두 별을 고르고 깃발을 꽂아요. 그다음 노란 손잡이를 끌어 봐요.",
+    "src": "/assets/audio/voices/el-hint-s5a-polaris-v2.mp3"
   },
   {
     "id": "hint-s5a-polaris-2",
     "speaker": "달토끼 기록원 루미",
-    "text": "두 별 사이만큼 한 칸씩, 다섯 칸쯤 가면 북극성에 닿아요.",
-    "src": "/assets/audio/voices/el-hint-s5a-polaris-2.mp3"
+    "text": "두 별 사이만큼 한 칸씩 더 가요. 점선이 가리키는 쪽에 있는 별이에요.",
+    "src": "/assets/audio/voices/el-hint-s5a-polaris-2-v2.mp3"
   },
   {
     "id": "task-s2b-path",

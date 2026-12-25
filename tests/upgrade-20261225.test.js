@@ -6,6 +6,7 @@ import { freshState, firstReady, stageReady, restore } from '../src/state.js';
 import { getLearningGuide, getStageAction } from '../src/progression.js';
 import { sortBody, sortFeedback, needsShield, bodyName } from '../src/learning-flow.js';
 import { voiceForText } from '../src/voice-lines.js';
+import { starChart, projectedStars, polarisGap } from '../src/drawing.js';
 
 // 2026-12-25 고도화. 할 일: _shared/cross-analysis-prompts/13.md
 const source = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
@@ -81,4 +82,41 @@ test('예전 저장: 까닭을 고르던 중에 멈춘 기록도 다시 묻지 �
   // 이름표가 틀린 천체는 여전히 다시 나눈다.
   s.drafts.classification.answers.venus = { kind: 'star', reason: 'bright' };
   assert.equal(stageReady(saved(s), 4), false);
+});
+
+// --- 할 일 5: 북극성 찾기, 어디쯤일지 먼저 짐작하기 ---
+const pole = projectedStars.find(star => star.id === 'Polaris');
+const unit = (() => { const [a, b] = ['Merak', 'Dubhe'].map(id => projectedStars.find(star => star.id === id)); return Math.hypot(a.x - b.x, a.y - b.y); })();
+
+test('깃발을 꽂기 전에는 늘이는 손잡이가 없고, 어디에 꽂아도 손잡이가 나온다', () => {
+  const chart = guess => starChart({ pointers: ['Merak', 'Dubhe'], guess });
+  assert.doesNotMatch(chart(null), /polaris-handle|pointer-extend/, '짐작하기 전에는 자도, 방향을 보여 주는 점선도 없다');
+  assert.doesNotMatch(chart(null), /r="100"/, '북극성이 한가운데인 원은 찾은 뒤에만 그린다');
+  assert.match(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true }), /r="100"/);
+  for (const guess of [{ x: 160, y: 380 }, { x: 440, y: 60 }, { x: pole.x, y: pole.y }]) {
+    assert.match(chart(guess), /id="polaris-handle"/);
+    assert.match(chart(guess), /class="guess-flag"/);
+  }
+});
+
+test('찾은 뒤에는 내 깃발과 북극성이 몇 칸 차이인지 보인다', () => {
+  assert.equal(polarisGap({ x: pole.x, y: pole.y }), 0);
+  assert.equal(polarisGap({ x: pole.x + unit * 2.1, y: pole.y }), 2);
+  assert.equal(polarisGap({ x: pole.x, y: pole.y - unit * 3.4 }), 3);
+  const chart = starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true, guess: { x: pole.x + unit * 2.1, y: pole.y } });
+  assert.match(chart, /class="guess-flag"/);
+  assert.match(chart, />2칸 차이</);
+  assert.equal((chart.match(/class="gap-step"/g) || []).length, 2, '차이 나는 칸마다 눈금이 하나씩');
+  assert.doesNotMatch(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true, guess: { x: pole.x, y: pole.y } }), /칸 차이/, '딱 맞으면 차이를 그리지 않는다');
+  assert.doesNotMatch(starChart({ pointers: ['Merak', 'Dubhe'], polarisFound: true }), /guess-flag/, '깃발 없이 찾은 옛 기록은 그대로');
+});
+
+test('짐작하기 전과 늘이는 동안의 안내는 「다섯 배」를 말하지 않는다', () => {
+  const s = freshState(); s.scene = 's5a';
+  s.drafts.pattern.shapes = { cassiopeia: '별들이 지그재그로 꺾여 놓여 있어요.', dipper: '별들이 국자 모양으로 놓여 있어요.' };
+  s.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: false };
+  const guide = ui => getLearningGuide(s, { round: 2, ...ui }).text;
+  assert.match(guide({}), /깃발/);
+  assert.match(guide({ polarisGuess: { x: 200, y: 200 } }), /손잡이/);
+  for (const text of [guide({}), guide({ polarisGuess: { x: 200, y: 200 } })]) assert.doesNotMatch(text, /5배|다섯/);
 });

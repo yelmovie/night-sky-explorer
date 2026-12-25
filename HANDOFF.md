@@ -9,6 +9,12 @@
   - 옛 저장: 토성·베가를 4a에서 이미 가려 본 기록, 까닭까지 고른 기록 모두 이어진다(`tests/upgrade-20261225.test.js`).
   - 새 그림 `sky-light-blue·yellow·dark.webp`(원본 `references/generated/upgrade-20261225/sky-light.png`), 새 음성 2줄(`docs/VOICE-PROVENANCE-20261225.json`). 쓰지 않게 된 옛 음성은 배포에서 뺀다(`scripts/clean-build-metadata.mjs`).
   - 검증(빌드 파일, 소리 끔): `npm test` 244/244, `npm run build`, `verify-playthrough`·`verify-education`·`verify-delivery-regressions`·`verify-narration` 통과·오류 0. 어사이드 1280×800·1180×820·1024×768·800×1280·915×412에서 겹침·잘림 없음(가림판 자리에 태양 그림을 넣기 전 화면), 태양 그림을 넣은 뒤는 앱 안 브라우저 1280×800.
+- **할 일 5. 북극성 찾기: 몇 칸일지 먼저 말하기 — 끝.** 5a 「북극성 찾기」에서 국자 끝 두 별을 고르면 깃발부터 꽂는다(별이든 빈 하늘이든 아무 데나). 꽂아야 노란 손잡이와 점선 자가 나오고, 어디에 꽂아도 진행된다. 찾으면 내 깃발에서 북극성까지 붉은 점선이 그려지고 「5칸 차이」라고 나온다(딱 맞으면 「내 깃발이 딱 맞았어요!」).
+  - 한 칸 = 두 별 사이. 깃발 자리와 칸 수는 `src/drawing.js` `polarisGuide`·`polarisGap`·`guessFlag`, 꽂기는 `src/learning.js` `plant`. 깃발은 화면에만 두고 저장하지 않는다(저장 모양 `polaris:{pointers,found}` 그대로). 옛 저장에서 이미 찾은 기록은 찾은 화면으로 열린다.
+  - 북극성을 가운데 둔 원 두 개는 찾은 뒤에만 그린다. 먼저 보이면 원의 한가운데가 답을 알려 준다.
+  - 새 그림 `guess-flag.webp`(원본 `references/generated/upgrade-20261225/guess-flag.png`), 새 음성 3줄(`el-*-s5a-polaris*-v2.mp3`, `docs/VOICE-PROVENANCE-20261225.json`). 옛 음성 3줄은 배포에서 뺀다.
+  - 교사 안내서의 5a 줄·확인 기준과, 옛 설명이던 1a 배율(1.3~3배)·「달빛 길은 선택 보너스」(지금은 2장 기록을 완성하기 전에 지나는 길)를 실제 화면에 맞췄다.
+  - 검증(빌드 파일, 소리 끔): `verify-playthrough`·`verify-education`·`verify-delivery-regressions`·`verify-narration` 통과·오류 0(깃발 흔들림을 고치기 바로 전 빌드), 앱 안 브라우저 1280×800·1024×768·800×1280·915×412에서 깃발·점선·칸 수가 잘리지 않음.
 
 ## 2026-12-24 「실제가 아니다」 안내 정리·다음 단추·스테이지 흐름 점검 — `81bd9f4f` 운영 반영, 4b 되묻기 목소리는 커밋·푸시(운영 반영은 조율 채팅)
 
