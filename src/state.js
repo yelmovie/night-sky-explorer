@@ -148,7 +148,8 @@ export function firstReady(s, n) {
       const observed = observedStars(d.pattern.observed);
       const regionStars = Object.values(patternRegions).flatMap((r) => r.stars);
       // 이미 두 번째 활동(별 패턴)을 시작한 옛 저장은 북극성 찾기 전이라도 그대로 연다(해금이 줄지 않게).
-      const polarisDone = d.pattern.polaris?.found || Object.values(d.pattern.cases).some((c) => c?.original);
+      const polarisDone = d.pattern.polaris?.found || Object.values(d.pattern.cases).some((c) => c?.original) ||
+        Object.values(d.pattern.shapes || {}).includes(LEGACY_SHAPE);
       return observed.filter((id) => regionStars.includes(id)).length >= 6 &&
         Object.values(patternRegions).every((r) => observed.filter((id) => r.stars.includes(id)).length >= 2) && !!polarisDone;
     }
@@ -299,8 +300,9 @@ function normalizeDrafts(s, legacyShapes = false) {
   for (const [id, r] of Object.entries(patternRegions)) {
     const c = clean(patternCase(), d.pattern.cases[id]);
     c.lines = validLines(c.lines, r.stars);
-    c.original = c.original ? validLines(c.original, r.stars) : null;
-    d.pattern.cases[id] = c;
+    c.original = validLines(c.original, r.stars);
+    // 저장 단추는 선 두 개부터 눌린다. 그보다 적은 것은 옛 저장(v1)을 별 무리 둘로 나누며 생긴 빈 기록이라, 선만 남기고 아직 저장하지 않은 카드로 둔다.
+    d.pattern.cases[id] = c.original.length >= 2 ? c : { ...patternCase(), lines: c.lines };
   }
   return s;
 }

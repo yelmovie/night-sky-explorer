@@ -167,6 +167,44 @@ test("v1에서 이미 인정한 중복 표식·연결선 완료도 새 기준으
   assert.deepEqual(s.evidence[5].data, old.evidence[5].data);
 });
 
+// v1은 하늘 한 장에 선을 그었고, 옮길 때 별 무리 둘로 나눈다. 선이 둘이 안 되는 쪽이 「저장했지만 빈」 카드가 되면 저장 단추가 안 나와 5장에서 멈췄다(12-26).
+const unfinishedPattern = (lines) => {
+  const old = legacySave();
+  delete old.evidence[5];
+  Object.assign(old, { scene: "s5b", resume: "s5b" });
+  Object.assign(old.drafts.pattern, { observed: ["Caph", "Schedar", "Cih", "Dubhe", "Merak", "Phecda"], lines, original: lines });
+  return old;
+};
+const blankCard = freshState().drafts.pattern.cases.dipper;
+const oneSide = [["Caph", "Schedar"], ["Schedar", "Cih"], ["Cih", "Ruchbah"]];
+
+test("v1에서 한쪽 별 무리에만 그었으면 다른 쪽은 아직 저장하지 않은 카드로 이어진다", () => {
+  const old = unfinishedPattern(oneSide), s = restore(old), { cassiopeia, dipper } = s.drafts.pattern.cases;
+  assert.deepEqual([cassiopeia.lines, cassiopeia.original, cassiopeia.reflection], [oneSide, oneSide, old.drafts.pattern.reflection]);
+  assert.deepEqual(dipper, blankCard); // 기준선도 문장도 먼저 나오지 않는다
+  assert.equal(s.scene, "s5b");
+  assert.deepEqual(s.legacyV1.drafts, old.drafts);
+});
+
+test("전 판에서 빈 카드로 저장된 채 막혀 있던 아이도 그은 선을 지닌 채 다시 저장할 수 있다", () => {
+  const stuck = structuredClone(restore(unfinishedPattern(oneSide))), lines = [["Dubhe", "Merak"], ["Merak", "Phecda"]];
+  stuck.drafts.pattern.cases.dipper = { lines, original: [], compared: true, showReference: true, reflection: "내 선이 기준선과 모두 같았어요." };
+  const s = restore(stuck);
+  assert.deepEqual(s.drafts.pattern.cases.dipper, { ...blankCard, lines });
+  assert.equal(s.scene, "s5b");
+});
+
+test("v1에서 양쪽에 하나씩 그었어도 열려 있던 별 잇기가 다시 잠기지 않는다", () => {
+  let s = restore(unfinishedPattern([["Caph", "Schedar"], ["Dubhe", "Merak"]]));
+  for (const again of [false, true]) {
+    if (again) s = restore(structuredClone(s)); // 저장했다가 다시 열어도 같다
+    assert.deepEqual(s.drafts.pattern.cases.cassiopeia, { ...blankCard, lines: [["Caph", "Schedar"]] });
+    assert.deepEqual(s.drafts.pattern.cases.dipper, { ...blankCard, lines: [["Dubhe", "Merak"]] });
+    assert.equal(s.scene, "s5b");
+    assert.equal(s.drafts.pattern.polaris.found, false); // 하지 않은 활동을 한 것으로 꾸미지 않는다
+  }
+});
+
 test("이전된 v1 기록은 같은 키로 다시 저장한 뒤에도 보존된다", () => {
   const old = legacySave(), state = restore(old), values = new Map();
   const storage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) };
