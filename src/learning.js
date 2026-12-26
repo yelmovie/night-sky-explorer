@@ -7,7 +7,7 @@ import { lunarPhaseSVG, observedMoonSVG, litWord, plantFlag } from './drawing.js
 import { button,esc,icon,nextLabel,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
-import { mountTouchDrag, nearestSlot } from './touch-drag.js';
+import { SLIP, leadFinger, mountSlipTap, mountTouchDrag, nearestSlot } from './touch-drag.js';
 import { getStageAction, stageNext, getLearningGuide, changeNotePending, cloudAsking, lockOf, questionLock } from './progression.js';
 import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage, cloudReadout, captureLabel } from './moon-stages.js';
@@ -94,7 +94,7 @@ export function learningView(s,chrome=''){
     </footer></main>`;
 }
 
-export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog,on,refresh,sound}=ctx,d=s.drafts,scene=s.scene;const gestures=new AbortController();let viewer=null,disposed=false,advanceTimer=null,roundTimer=null,advancing=false,touchCleanup=()=>{},starDrag=null;
+export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog,on,refresh,sound}=ctx,d=s.drafts,scene=s.scene;const gestures=new AbortController();let viewer=null,disposed=false,advanceTimer=null,roundTimer=null,advancing=false,touchCleanup=()=>{};
   const releaseViewport=mountLessonViewport(root.querySelector('.learning-v2'));
   // 새로 누르면 앞서 띄운 안내 띠를 먼저 걷는다(이미 해결한 일을 계속 말하지 않게). 이번 조작이 다시 막히면 새 안내가 뜬다.
   for(const type of['pointerdown','keydown'])root.addEventListener(type,event=>{if(event.type==='pointerdown'||event.key==='Enter'||event.key===' ')ctx.quiet?.();},{capture:true,signal:gestures.signal});
@@ -359,8 +359,9 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   }
   $$('[data-learning]').forEach(el=>on(el,'click',()=>action(el.dataset.learning)));
   const text=(id,obj,key)=>on($(id),'input',e=>{obj[key]=e.target.value.slice(0,240);commit();});
-  if(scene==='s1a'){updateScope();for(const [id,key,unit]of[['moon-zoom','zoom','×'],['moon-focus','focus','']])on($('#'+id),'input',e=>{d.moon[key]=+e.target.value;$('#'+id+'-value').textContent=e.target.value+unit;updateScope();commit();});let drag=null,tap=null;on($('#scope-drag'),'pointerdown',e=>{drag=[e.clientX,e.clientY];tap=[e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId);});on($('#scope-drag'),'pointermove',e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();pan((e.clientX-drag[0])/r.width*100,(e.clientY-drag[1])/r.height*100);drag=[e.clientX,e.clientY];});// 끌기 대체 입력(12-22): 끌지 않고 한 번 누르면 누른 곳이 가운데로 온다. 끌기가 어려운 손도 달을 눌러 가운데에 놓을 수 있다.
-    on($('#scope-drag'),'pointerup',e=>{if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<8){const r=$('.scope-lens').getBoundingClientRect(),moon=$('#scope-moon');pan((r.left+r.width/2-e.clientX)/moon.offsetWidth*100,(r.top+r.height/2-e.clientY)/moon.offsetHeight*100);}drag=tap=null;});on($('#scope-drag'),'pointercancel',()=>drag=tap=null);on($('#scope-drag'),'keydown',e=>{const v={ArrowUp:[0,-8],ArrowDown:[0,8],ArrowLeft:[-8,0],ArrowRight:[8,0]}[e.key];if(v){e.preventDefault();pan(...v);}});}
+  if(scene==='s1a'){updateScope();for(const [id,key,unit]of[['moon-zoom','zoom','×'],['moon-focus','focus','']])on($('#'+id),'input',e=>{d.moon[key]=+e.target.value;$('#'+id+'-value').textContent=e.target.value+unit;updateScope();commit();});const hand=leadFinger();on($('#scope-drag'),'pointerdown',e=>{hand.down(e);e.currentTarget.setPointerCapture(e.pointerId);});on($('#scope-drag'),'pointermove',e=>{const last=hand.move(e);if(!last)return;const r=e.currentTarget.getBoundingClientRect();pan((e.clientX-last.clientX)/r.width*100,(e.clientY-last.clientY)/r.height*100);});// 끌기 대체 입력(12-22): 끌지 않고 한 번 누르면 누른 곳이 가운데로 온다. 끌기가 어려운 손도 달을 눌러 가운데에 놓을 수 있다.
+    on($('#scope-drag'),'pointerup',e=>{if(hand.up(e)==='tap'){const r=$('.scope-lens').getBoundingClientRect(),moon=$('#scope-moon');pan((r.left+r.width/2-e.clientX)/moon.offsetWidth*100,(r.top+r.height/2-e.clientY)/moon.offsetHeight*100);}});on($('#scope-drag'),'pointercancel',e=>hand.up(e));on($('#scope-drag'),'keydown',e=>{const v={ArrowUp:[0,-8],ArrowDown:[0,8],ArrowLeft:[-8,0],ArrowRight:[8,0]}[e.key];if(v){e.preventDefault();pan(...v);}});}
+  mountSlipTap($$('#surface-moon,#star-view,.orbit-board,.group-targets,.sort-bins'),on);
   if(scene==='s1b'){on($('#surface-moon'),'click',e=>{const r=e.currentTarget.getBoundingClientRect();spot((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);});}
   function updateDay(){
     const day = d.phases.day;
@@ -521,17 +522,18 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       draw();
     }
     if(scene==='s5b'){
-      on($('#star-view'),'pointerdown',event=>{const source=pointerStar(event);if(source&&event.button===0)starDrag={id:source.dataset.star,x:event.clientX,y:event.clientY};});
+      const drags=new Map(); // 손가락마다 따로 적는다(12-26): 나중에 닿은 손바닥이 선을 끊거나 다른 별에서 시작하게 하지 않는다.
+      on($('#star-view'),'pointerdown',event=>{const source=pointerStar(event);if(source&&event.button===0)drags.set(event.pointerId,{id:source.dataset.star,x:event.clientX,y:event.clientY});});
       on($('#star-view'),'pointerup',event=>{
-        if(!starDrag)return;const target=pointerStar(event),start=starDrag;starDrag=null;
-        if(target&&target.dataset.star!==start.id&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10){
+        const target=pointerStar(event),start=drags.get(event.pointerId);drags.delete(event.pointerId);
+        if(start&&target&&target.dataset.star!==start.id&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>=SLIP){
           // The pointer's click arrives after redraw, so suppress just that click across mounts.
           const suppress=click=>{click.preventDefault();click.stopImmediatePropagation();document.removeEventListener('click',suppress,true);};
           document.addEventListener('click',suppress,true);setTimeout(()=>document.removeEventListener('click',suppress,true),100);
           link(start.id,target.dataset.star);learningUI.selectedStar=target.dataset.star;redraw();
         }
       });
-      on($('#star-view'),'pointercancel',()=>starDrag=null);
+      on($('#star-view'),'pointercancel',event=>drags.delete(event.pointerId));
     }
   }
   const pending=learningUI.pendingAdvance;learningUI.pendingAdvance=null;

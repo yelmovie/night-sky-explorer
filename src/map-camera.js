@@ -1,3 +1,4 @@
+import { SLIP, mountSlipTap } from './touch-drag.js';
 // Offsets are in viewport pixels; hand and overview bookmarks are in world units.
 export function createMapCamera({width,height,baseZoom=1.35,focusY=.54,reduced=()=>false}){
  let w=0,h=0,scale=1,x=0,y=0,mode='follow',zoom=null,point=null,bookmark=null,ready=false;
@@ -82,7 +83,7 @@ export function bindMapCameraPointer(surface,{camera,player,blocked,control=()=>
   if(pinch&&pointers.size===2){const {mid,gap}=split();camera.zoomAt(pinch.scale*gap/pinch.gap,pinch.world,mid,player());onMove();return;}
   if(!drag||camera.mode==='overview')return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!moved&&Math.hypot(dx,dy)<8)return;
+  if(!moved&&Math.hypot(dx,dy)<SLIP)return;
   if(!moved){mark();grab(e.pointerId);}
   camera.pan(drag.from,dx,dy,player());onMove();
  });
@@ -94,6 +95,7 @@ export function bindMapCameraPointer(surface,{camera,player,blocked,control=()=>
   if(tap&&!blocked())onTap?.(e);
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])on(window,type,release);
+ mountSlipTap([surface],on);
  on(surface,'click',e=>{if(ignoreClick&&e.detail&&!control(e.target)){ignoreClick=false;e.preventDefault();e.stopPropagation();}},{capture:true});
  on(surface,'wheel',e=>{
   if(blocked()||control(e.target))return;

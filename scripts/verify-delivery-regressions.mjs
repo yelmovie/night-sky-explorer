@@ -142,6 +142,35 @@ try{
     await learn(page,'round-0');await learn(page,'pick-match-all');assert.equal(await page.locator('.sentence-chip.is-wrong').count(),1);await learn(page,'undo-line');assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0);
     results.push({width,test:'a changed line clears the earlier pick'});
 
+    // 12-26 태블릿 손: 끄는 중에 손바닥이 닿았다 떨어져도 잇던 선, 망원경의 달, 돌림판의 바늘은 끄는 손가락만 따라간다. 얹어 둔 손바닥(rest)은 손가락을 뗀 뒤 밀리며 떨어져도 아무것도 바꾸지 않는다. 12px 밀린 탭은 처음 누른 것을 누른 것이다.
+    const cdp=await context.newCDPSession(page),live=new Map();
+    const touch=(type,id,[x,y]=live.get(id))=>{if(type==='touchEnd')live.delete(id);else live.set(id,[x,y]);return cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?live.size?[{id,x,y}]:[]:[...live].map(([id,[x,y]])=>({id,x,y}))});};
+    const centre=async css=>{const box=await page.locator(css).first().boundingBox();return [box.x+box.width/2,box.y+box.height/2];};
+    const roll=async([x,y])=>{await touch('touchMove',2,[x+5,y+4]);await touch('touchMove',2,[x+9,y+8]);await touch('touchEnd',2);};
+    const drag=async(from,to,palm,rest)=>{const at=t=>from.map((v,i)=>v+(to[i]-v)*t);await touch('touchStart',1,from);for(const t of [.2,.4])await touch('touchMove',1,at(t));await touch('touchStart',2,palm);if(!rest)await touch('touchEnd',2);for(const t of [.6,.8,1])await touch('touchMove',1,at(t));await touch('touchEnd',1);if(rest)await roll(palm);await page.waitForTimeout(150);};
+    await seed(page,'s5b',4,s=>s.drafts.pattern.cases.cassiopeia=freshState().drafts.pattern.cases.cassiopeia);
+    const star=id=>centre(`[data-star="${id}"] circle`);await drag(await star('Caph'),await star('Schedar'),await star('Cih'));
+    assert.deepEqual((await stored(page)).drafts.pattern.cases.cassiopeia.lines.map(line=>[...line].sort()),[['Caph','Schedar']]);
+    await seed(page,'s1a',0,s=>s.drafts.moon=freshState().drafts.moon);
+    const lens=await page.locator('#scope-drag').boundingBox(),mid=await centre('#scope-drag'),was=(await stored(page)).drafts.moon;await drag(mid,[mid[0]+60,mid[1]+36],[lens.x+lens.width*.78,lens.y+lens.height*.78],true);
+    const moved=(await stored(page)).drafts.moon;assert.ok(Math.abs(moved.x-was.x-6000/lens.width)<.5&&Math.abs(moved.y-was.y-3600/lens.height)<.5,`moon follows one finger: ${moved.x-was.x}, ${moved.y-was.y}`);
+    await seed(page,'s3b',2,s=>s.drafts.planets.order=freshState().drafts.planets.order);
+    // 안드로이드는 8px 넘게 밀리거나 0.5초 넘게 댄 손끝에 click을 보내지 않으니, 브라우저가 보내는 click을 막고 본다.
+    const noClick=ms=>page.evaluate(ms=>addEventListener('click',event=>{if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}},{capture:true,signal:AbortSignal.timeout(ms)}),ms);
+    const slip=async([x,y])=>{await noClick(400);await touch('touchStart',1,[x,y]);await touch('touchMove',1,[x+9,y+8]);await touch('touchEnd',1);await page.waitForTimeout(450);};
+    await slip(await centre('[data-piece="mars"]'));assert.equal(await page.locator('[data-piece="mars"]').getAttribute('aria-pressed'),'true');await slip(await centre('[data-slot="4"]'));assert.equal((await stored(page)).drafts.planets.order[4],'mars');
+    // 먼저 닿은 손바닥이 머리글이나 도구 상자 위에서 40px 밀려도 브라우저가 화면 밀기로 보고 끌기를 끊지 않는다.
+    for(const [slot,id,css] of [[1,'mercury','#screen-title'],[2,'venus','.toolbox']]){const box=await page.locator(css).first().boundingBox(),palm=[box.x+box.width/2,box.y+box.height-6],from=await centre(`[data-piece="${id}"]`),to=await centre(`[data-slot="${slot}"]`);await touch('touchStart',2,palm);for(let i=1;i<=8;i++){await touch('touchMove',2,[palm[0]+i*3,palm[1]-i*4]);await page.waitForTimeout(16);}
+      await touch('touchStart',1,from);for(const t of [.2,.4,.6,.8,1])await touch('touchMove',1,from.map((v,i)=>v+(to[i]-v)*t));await touch('touchEnd',1);await touch('touchEnd',2);await page.waitForTimeout(200);assert.equal((await stored(page)).drafts.planets.order[slot],id,`palm slid on ${css}`);}
+    await seed(page,'s3b',2,s=>s.drafts.planets.groups={});await learn(page,'round-1');await slip(await centre('[data-piece="mars"]'));await slip(await centre('[data-group="rock"]'));assert.equal((await stored(page)).drafts.planets.groups.mars,'rock');
+    await seed(page,'s4b',3,s=>s.drafts.classification.answers=freshState().drafts.classification.answers);await slip(await centre('[data-sort-body="mars"]'));await slip(await centre('[data-sort-bin="planet"]'));assert.equal((await stored(page)).drafts.classification.answers.mars?.kind,'planet');
+    await seed(page,'s5a',4,s=>s.drafts.pattern.observed=[]);await slip(await star('Cih'));assert.deepEqual((await stored(page)).drafts.pattern.observed,['Cih']);
+    await seed(page,'s1b',0,s=>s.drafts.moon.comparisons=freshState().drafts.moon.comparisons);const face=await centre('#surface-moon'),spots=async()=>(await stored(page)).drafts.moon.comparisons[0].spots.length;await slip(face);assert.equal(await spots(),1);const palm=[face[0],face[1]+90];await noClick(1500);await touch('touchStart',2,palm);await page.waitForTimeout(700);await roll(palm);await page.waitForTimeout(150);assert.equal(await spots(),1);
+    await seed(page,'core',5,s=>s.core.connections={1:1,2:2,3:3,4:4,5:5});
+    const ring=await page.locator('#calibration').boundingBox(),[x,y]=await centre('#calibration'),r=ring.width*.35,needle=async()=>+await page.locator('#calibration').getAttribute('aria-valuenow'),north=await needle();
+    await drag([x+r,y],[x,y+r],[x-r,y],true);assert.equal((await needle()-north+360)%360,90);assert.equal((await stored(page)).core.angle,await needle());
+    results.push({width,test:'a palm that lands mid-drag neither cuts the line nor throws the moon or the needle, a palm at rest presses nothing, a palm that slid first does not cut a drag, and a slipped tap counts where it was pressed'});
+
     await seed(page,'s5a',4,s=>{s.drafts.pattern.polaris={pointers:[],found:false};s.drafts.pattern.shapes={cassiopeia:'별들이 지그재그로 꺾여 놓여 있어요.',dipper:'별들이 국자 모양으로 놓여 있어요.'};});
     await learn(page,'round-2');assert.match(await page.locator('#star-observation').innerText(),/국자 모양.*끝의 두 별/); // 2026-12-01: 별 이름 없이 스스로 찾는다
     assert.match(await page.locator('[data-star="Polaris"]').getAttribute('aria-label'), /^\d+번 별 관찰$/);

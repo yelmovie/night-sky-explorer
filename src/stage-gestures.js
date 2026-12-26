@@ -1,3 +1,5 @@
+import { SLIP } from './touch-drag.js';
+
 // Hands-on gestures that give each stage its own feel. Each one only changes what the
 // student sees or reaches; recording still goes through the normal learning actions.
 
@@ -61,8 +63,8 @@ export function mountShieldDrag(svg, { blocked, onChange, signal }) {
     const from = start; start = null; shield.classList.remove('is-dragging');
     const p = toSvg(event), inBeam = p.x >= BEAM_ZONE.x1 && p.x <= BEAM_ZONE.x2 && p.y >= BEAM_ZONE.y1 && p.y <= BEAM_ZONE.y2;
     shield.removeAttribute('transform');
-    // A tap (no real drag) flips the shield, so the separate toggle button is no longer needed.
-    if (Math.hypot(p.x - from.x, p.y - from.y) < 6) onChange(!blocked);
+    // A tap (no real drag) flips the shield, so the separate toggle button is no longer needed. A child's tap slips up to ~14px.
+    if (Math.hypot(p.x - from.x, p.y - from.y) * svg.getScreenCTM().a < SLIP) onChange(!blocked);
     else if (inBeam !== blocked) onChange(inBeam);
   };
   shield.addEventListener('keydown', event => {

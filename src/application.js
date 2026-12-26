@@ -25,6 +25,7 @@ import { getStageAction, stageNext, stageGuesses, entryScene } from './progressi
 import { startActivity, noteHelp, achievementMarkup, printSheet, replaySandbox, replaySolo } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
 import { coreClaims, currentClaim, claimMarkup, evidenceCard } from './core-claims.js';
+import { holdStill, leadFinger } from './touch-drag.js';
 import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, introPanel, movieMarkup, mountMovie } from './quest.js';
 import { mountNpcDialogue } from './npc-dialogue.js';
 import { films, filmMarkup, mountFilm } from './films.js';
@@ -578,6 +579,7 @@ function render() {
     cleanup = () => world.dispose();
   }
   if ($('#calibration')) mountCalibration();
+  if (!waiting && (learning || map || scene === 'core')) holdStill($('main'), signal); // 끌기가 있는 화면
   syncFeedbackVoice(app.querySelector('#planet-feedback, #classification-feedback'));
   refresh(); sound.sync(); syncMusic();
   if (state.scene === 'core' && completedCount(state) === 5 && !state.core.restored && !state.core.reportSeen) finalReport();
@@ -619,13 +621,14 @@ function mountCalibration() {
     if (keep) persist();
   };
   const pointerAngle = event => { const box = dial.getBoundingClientRect(); return Math.atan2(event.clientX - box.left - box.width / 2, box.top + box.height / 2 - event.clientY) * 180 / Math.PI; };
-  let drag = null;
+  // 안내 글의 줄 수가 바뀌면 돌림판이 몇 px 옮겨진다. 그래서 각도는 손짓이 온 그때 재어 둔다.
+  const hand = leadFinger(), angles = new WeakMap(), measure = event => { angles.set(event, pointerAngle(event)); return event; }; let raw = 0;
   on(input, 'input', event => set(+event.target.value, true));
   app.querySelectorAll('[data-core-step]').forEach(button=>on(button,'click',()=>{if(!locked())set(core.angle+Number(button.dataset.coreStep),true);}));
   // The ring turns by the change in finger angle, so a tap alone never jumps the needle.
-  on(dial, 'pointerdown', event => { if (locked()) return notify(calibrationStatus(core)); event.preventDefault(); drag = { previous: pointerAngle(event), raw: core.angle }; if (event.pointerType === 'mouse') dial.setPointerCapture(event.pointerId); dial.classList.add('is-turning'); });
-  on(dial, 'pointermove', event => { if (!drag) return; const now = pointerAngle(event); let delta = now - drag.previous; if (delta > 180) delta -= 360; if (delta < -180) delta += 360; drag.previous = now; drag.raw += delta; set(drag.raw); });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on(dial, type, () => { if (!drag) return; drag = null; dial.classList.remove('is-turning'); persist(); if (coreAligned(core) && !locked()) sound.play('place'); });
+  on(dial, 'pointerdown', event => { if (locked()) return notify(calibrationStatus(core)); event.preventDefault(); hand.down(measure(event)); raw = core.angle; if (event.pointerType === 'mouse') dial.setPointerCapture(event.pointerId); dial.classList.add('is-turning'); });
+  on(dial, 'pointermove', event => { const last = hand.move(measure(event)); if (!last) return; let delta = angles.get(event) - angles.get(last); if (delta > 180) delta -= 360; if (delta < -180) delta += 360; raw += delta; set(raw); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on(dial, type, event => { if (!hand.up(event)) return; dial.classList.remove('is-turning'); persist(); if (coreAligned(core) && !locked()) sound.play('place'); });
   on(dial, 'keydown', event => { const step = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[event.key]; if (step && !locked()) { event.preventDefault(); set(core.angle + step, true); } });
 }
 // 캡처 단계에서 받아, 지도 방향 버튼처럼 이벤트를 멈추는 곳을 처음 눌러도 배경음이 시작된다.
