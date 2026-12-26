@@ -550,7 +550,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   let starResize;
   if($('#star-view')){starResize=new ResizeObserver(()=>{const svg=$('#star-view svg'),scale=svg?.getScreenCTM()?.a;if(!scale)return;const stars=$$('[data-star]').map(star=>{const c=star.querySelector('circle');return {c,x:+c.getAttribute('cx'),y:+c.getAttribute('cy')};});for(const star of stars){const gap=Math.min(...stars.filter(o=>o!==star).map(o=>Math.hypot(o.x-star.x,o.y-star.y)));star.c.setAttribute('r',Math.min(Math.max(10,24/Math.abs(scale)),gap/2));}});starResize.observe($('#star-view'));}
   const autoRound=getStageAction(s,round());
-  if(autoRound&&autoRound.round!==undefined&&scene!=='s3b'&&scene!=='s2b'&&!advancing){
+  // 다 마친 장을 다시 볼 때는 저절로 옮기지 않는다(12-26). 선을 바꿔 보고 답하지 않은 탭이 있으면, 다른 탭을 열 때마다 되돌려졌다.
+  if(autoRound&&autoRound.round!==undefined&&scene!=='s3b'&&scene!=='s2b'&&!advancing&&!s.evidence[+scene[1]]){
     roundTimer=setTimeout(()=>{if(disposed||s.scene!==scene||document.querySelector('dialog[open]'))return;action('round-'+autoRound.round);},1300);
   }
   guide();

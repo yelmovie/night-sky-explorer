@@ -133,6 +133,11 @@ try{
     await learn(page,'pick-match-some');assert.deepEqual(await marks(page),[true,true]);await page.locator('#stage-next').click();await page.locator('dialog[open]').waitFor();
     const {lines,reflection}=(await stored(page)).evidence[5].data.cases.cassiopeia;assert.deepEqual([lines.length,reflection],[4,'일부 선은 같고 일부는 달랐어요. 선이 달라도 별의 위치는 그대로예요.']);
     results.push({width,test:'a line that changes the answer asks only that question, the record matches its picture'});
+    // 다 마친 아이가 다시 열어 선만 바꾸고 다른 탭을 보아도 저절로 되돌려지지 않고, 마친 기록도 그대로다.
+    const finished=await stored(page);await seed(page,'s5b',5,s=>Object.assign(s,{drafts:finished.drafts,evidence:finished.evidence}));
+    await learn(page,'round-0');await learn(page,'undo-line');assert.deepEqual(await marks(page),[false,true]);
+    await learn(page,'round-1');await page.waitForTimeout(1700);assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'),'true');assert.deepEqual((await stored(page)).evidence[5],finished.evidence[5]);
+    results.push({width,test:'a finished chapter stays on the tab the child opened'});
     await seed(page,'s5b',4,s=>{const a=patternRegions.cassiopeia.stars,lines=[[a[0],a[1]],[a[1],a[2]],[a[0],a[4]]];s.drafts.pattern.cases.cassiopeia={lines,original:lines,compared:true,showReference:true,reflection:''};});
     await learn(page,'round-0');await learn(page,'pick-match-all');assert.equal(await page.locator('.sentence-chip.is-wrong').count(),1);await learn(page,'undo-line');assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0);
     results.push({width,test:'a changed line clears the earlier pick'});
