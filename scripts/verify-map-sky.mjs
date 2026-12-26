@@ -31,9 +31,9 @@ async function open(name, { width = 1280, height = 800, reduced = false } = {}) 
   return { page, context, tag };
 }
 const shot = (page, file) => page.screenshot({ path: `${out}/${file}.png` });
-// 겹침·잘림: 점·버튼이 화면 안에 있고 가장 위에 보이는지(덮인 이름표 가드 제외).
+// 겹침·잘림: 점·버튼이 화면 안에 있고 가장 위에 보이는지(덮인 이름표 가드와, 악당·말풍선이 지나는 동안 잠깐 비켜 흐려진 표시는 제외).
 const covered = page => page.evaluate(() => [...document.querySelectorAll('#world .world-pin, .floating-controls button, #next-destination, .sky-band')].filter(el => {
-  const r = el.getBoundingClientRect(); if (!r.width || el.hasAttribute('data-map-label-covered') || getComputedStyle(el).opacity === '0') return false;
+  const r = el.getBoundingClientRect(); if (!r.width || el.matches('[data-map-label-covered], [data-sky-yield]') || getComputedStyle(el).opacity === '0') return false;
   if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return false;
   // 지도가 밀려 가운데가 화면 밖에 있는 건물 표시는 재지 않는다. 표시가 흔들려서 끝점은 순간마다 다르게 나온다.
   if (el.matches('.world-pin') && (r.left + r.width / 2 < 0 || r.top + r.height / 2 < 0 || r.left + r.width / 2 > innerWidth || r.top + r.height / 2 > innerHeight)) return false;
