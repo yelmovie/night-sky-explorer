@@ -3,6 +3,7 @@ import { normalizeMapHits } from "./map-encounter-progress.js";
 import { solarOrder, requiredPlanets, planets, bodies, labBodies, patternRegions, starNames } from "./data.js";
 import { noteTry, normalizeAchievement } from "./achievement.js";
 import { cloudyDays } from "./discovery-route.js";
+import { moonSurfaceChoices, patternChoices, offPicture } from "./reflection-chips.js";
 
 // Keep the existing key so an upgrade never starts a second, empty research log.
 export const SAVE_KEY = "starlight-lab:v1";
@@ -397,6 +398,9 @@ export function restore(raw) {
       challengeAnswer: typeof ev.challengeAnswer === "string" ? ev.challengeAnswer.slice(0, 600) : "",
     };
   }
+  // 12-26 전에는 맞힌 뒤에 곳이나 선을 바꿔도 문장이 남았다. 하다 만 장의 어긋난 문장은 비워 다시 묻는다. 마친 장은 처음 기록을 쓰니 그대로 둔다.
+  if (!s.evidence[1]) for (const c of s.drafts.moon.comparisons) if (offPicture(moonSurfaceChoices(c.spots), c.observation)) c.observation = "";
+  if (!s.evidence[5]) for (const [id, c] of Object.entries(s.drafts.pattern.cases)) if (offPicture(patternChoices(id, c.lines), c.reflection)) c.reflection = "";
   s.mapHits = normalizeMapHits(raw.mapHits,stageIds.filter(n=>s.evidence[n]).map(String));
   s.core.angle = bounded(s.core.angle, 0, 360, 15);
   s.achievement = normalizeAchievement(raw.achievement);

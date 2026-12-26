@@ -13,7 +13,7 @@ import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage, cloudReadout, captureLabel } from './moon-stages.js';
 import { renderSpaceStage, orbitPoint, orbitPeriod } from './space-stages.js';
 import { planetSpots, spotsLeft, isUnnamed, suspects, judgeName } from './planet-spots.js';
-import { moonSurfaceChoices, numberSpots, phaseChoices, patternChoices, zoomChoices, phaseChangeChoices, cloudChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup } from './reflection-chips.js';
+import { moonSurfaceChoices, numberSpots, phaseChoices, patternChoices, zoomChoices, phaseChangeChoices, cloudChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup, keepRight, offPicture } from './reflection-chips.js';
 import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
 import { routeDays, isCloudy, discoveryStopLabel, discoveryProgress } from './discovery-route.js';
 import { recordPhase, recordCloudy, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars ,sortBody,sortFeedback,bodyName,needsShield} from './learning-flow.js';
@@ -109,12 +109,19 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   // 틀리게 고르면 잠기는 물음(12-26, progression.js lookAgain). 근거를 다시 보면 열리고, 그림을 볼 틈(1.3초) 뒤에 보기가 켜진다.
   const lock=questionLock(s,round()),look=()=>{if(lock?.press('look')==='open')learningUI.rest=Date.now()+1300;};
   const lookFirst=()=>notify(getLearningGuide(s,learningUI).text);
-  // 고른 곳이나 이은 선이 바뀌면 앞서 누른 보기는 지운다(12-26). 남겨 두면 다시 고르지 않아도 새 물음의 답이 초록색으로 켜진다.
-  const forget=()=>{delete learningUI.picks?.[scene+'-'+round()];};
+  // 고른 곳이나 이은 선은 여기서만 바꾼다(12-26). 답이 달라진 물음만 다시 묻고, 기록장에 서로 어긋난 그림과 문장이 실리지 않게 적어 둔 문장도 비운다.
+  const changePicture=change=>{
+    const {groups,obj,key}=reflectionTarget(),store=(learningUI.picks||={}),id=scene+'-'+round();
+    if(change()===false)return false;
+    const after=reflectionTarget().groups;
+    store[id]=keepRight(groups,after,store[id],obj[key]);
+    if(offPicture(after,obj[key]))obj[key]='';
+    return true;
+  };
   const day=()=>round()===0?14:24;
   const prediction=()=>d.phases.predictions[day()];
   const pattern=()=>d.pattern.cases[regions[round()]];
-  const link=(from,to)=>{if(connectStars(pattern(),from,to)){forget();sound?.play('place');}};
+  const link=(from,to)=>{if(changePicture(()=>connectStars(pattern(),from,to)))sound?.play('place');};
   const selectedBody=()=>bodies.slice(round()*4,round()*4+4)[learningUI.body%4];
   function updateScope(){
     const m=d.moon,same=m.photos.some((p,j)=>j!==round()&&Math.abs(p.zoom-m.zoom)<.09);
@@ -127,7 +134,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     const shot=$('#capture-moon');if(shot)shot.disabled=!ready; // 비교 질문이 떠 있는 동안에는 촬영 버튼이 없다
   }
   function pan(dx,dy){d.moon.x=Math.max(-80,Math.min(80,d.moon.x+dx));d.moon.y=Math.max(-80,Math.min(80,d.moon.y+dy));updateScope();commit();}
-  function spot(x,y){const c=d.moon.comparisons[round()];if(Math.hypot(x-50,y-50)>48)return;if(d.moon.comparisons.some(other=>other.spots.some(p=>Math.hypot(x-p.x,y-p.y)<10)))return notify('앞서 고른 곳과 조금 떨어진 다른 표면을 골라 봐요.');c.spots=numberSpots([...c.spots.slice(-1),{x,y}],d.moon.comparisons[1-round()]);forget();track(s,'observations');look();redraw();}
+  function spot(x,y){const c=d.moon.comparisons[round()];if(Math.hypot(x-50,y-50)>48)return;if(d.moon.comparisons.some(other=>other.spots.some(p=>Math.hypot(x-p.x,y-p.y)<10)))return notify('앞서 고른 곳과 조금 떨어진 다른 표면을 골라 봐요.');changePicture(()=>{c.spots=numberSpots([...c.spots.slice(-1),{x,y}],d.moon.comparisons[1-round()]);});track(s,'observations');look();redraw();}
   // 같은 곳에서 틀린 횟수. 1번째 다시 볼 곳 → 2번째 비교할 단서 → 3번째 절반을 함께 푼다(벌점 없음).
   const miss=key=>{const m=(learningUI.misses||={}),n=m[key]=(m[key]||0)+1;noteHelp(s,n);return n;};
   const lightBlocked=()=>d.classification.lightTrial?.blocked??learningUI.lightBlocked;
@@ -332,7 +339,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(a.startsWith('bodytab-')){const index=+a.slice(8);learningUI.round=Math.floor(index/4);learningUI.body=index%4;render();return;}
     if(a.startsWith('kind-')){answer().kind=a.slice(5);judgeClassification();return;}
     if(a.startsWith('reason-')){answer().reason=a.slice(7);judgeClassification();return;}
-    if(a==='undo-line'){pattern().lines.pop();forget();track(s,'retries');learningUI.selectedStar=null;redraw();return;}
+    if(a==='undo-line'){changePicture(()=>{pattern().lines.pop();});track(s,'retries');learningUI.selectedStar=null;redraw();return;}
     if(a==='cancel-line'){learningUI.selectedStar=null;render();return;}
     if(a==='compare-pattern'){const c=pattern();if(c.lines.length<2)return;c.original||=clone(c.lines);c.compared=true;c.showReference=true;learningUI.selectedStar=null;redraw();return;}
     if(a==='toggle-reference'){pattern().showReference=!pattern().showReference;track(s,'reviews');if(pattern().showReference)look();redraw();return;}

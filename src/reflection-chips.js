@@ -172,6 +172,16 @@ export function composeReflection(groups, picks = {}) {
   return chosen.map(option => option.text).join(' ');
 }
 
+// 지금 눌려 있는 보기: 막 누른 것이 있으면 그것, 없으면(새로 연 저장) 적어 둔 문장에 든 맞는 답.
+const pressed = (group, picks, saved) => group.options.find(option => Object.keys(picks).length ? picks[group.key] === option.id : option.ok && saved.includes(option.text));
+// 고른 곳이나 이은 선이 바뀐 뒤에도 맞는 답만 남긴다(12-26). 답이 달라진 물음은 비워서 다시 묻고, 틀렸던 보기는 그림이 바뀌어 저절로 초록색으로 켜지지 않게 지운다.
+export const keepRight = (before, after, picks = {}, saved = '') => Object.fromEntries(before.flatMap((group, index) => {
+  const option = pressed(group, picks, saved);
+  return option?.ok && after[index].options.find(item => item.id === option.id).ok ? [[group.key, option.id]] : [];
+}));
+// 적어 둔 문장에 지금 그림과 어긋나는 답이 들어 있는지. 손으로 적던 옛 문장은 판정하지 않는다.
+export const offPicture = (groups, saved) => groups.some(group => group.options.some(option => !option.ok && saved.includes(option.text)));
+
 export function choiceFeedback(groups, picks = {}) {
   for (const group of groups) {
     const option = group.options.find(item => item.id === picks[group.key]);
@@ -182,11 +192,10 @@ export function choiceFeedback(groups, picks = {}) {
 }
 
 export function choiceMarkup(groups, picks = {}, saved = '', { compact = false } = {}) {
-  const hasPicks = Object.keys(picks).length > 0;
   const incorrect = groups.some(group => group.options.some(option => option.id === picks[group.key] && !option.ok));
   const message = incorrect ? choiceFeedback(groups, picks).text : '';
   return `<div class="reflection-choices${compact ? ' compact-choices' : ''}" role="group" aria-label="관찰 문장 고르기">${groups.map(group => `<fieldset class="choice-row"${group.quiet ? ` aria-label="${group.title}"` : ''}>${group.quiet ? '' : `<legend>${group.title}</legend>`}${group.options.map(option => {
-    const picked = hasPicks ? picks[group.key] === option.id : option.ok && saved.includes(option.text);
+    const picked = option === pressed(group, picks, saved);
     return `<button type="button" class="btn sentence-chip ${picked ? option.ok ? 'is-right' : 'is-wrong' : ''}" data-learning="pick-${group.key}-${option.id}" aria-pressed="${picked}">${option.label || option.text}</button>`;
   }).join('')}</fieldset>`).join('')}<p id="reflection-feedback" class="inline-feedback" role="status" data-tone="hint" ${message?'':'hidden'}>${message}</p></div>`;
 }

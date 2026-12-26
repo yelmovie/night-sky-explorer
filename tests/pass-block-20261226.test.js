@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { labBodies, patternRegions, bodies } from '../src/data.js';
 import { freshState, restore } from '../src/state.js';
 import { getLearningGuide, getStageAction, lockOf, questionLock, entryScene, predictionTouched } from '../src/progression.js';
-import { phaseChoices, patternChoices, composeReflection, zoomChoices, moonSurfaceChoices, numberSpots, cloudChoices, phaseChangeChoices, lightChoices, shapeChoices } from '../src/reflection-chips.js';
+import { phaseChoices, patternChoices, composeReflection, zoomChoices, moonSurfaceChoices, numberSpots, cloudChoices, phaseChangeChoices, lightChoices, shapeChoices, keepRight, offPicture } from '../src/reflection-chips.js';
 import { coreClaims, claimHint, claimMarkup } from '../src/core-claims.js';
 import { nextTask, hints } from '../src/companion.js';
 import { learningUI } from '../src/learning-ui.js';
@@ -192,6 +192,44 @@ test('루미의 힌트: 잠긴 동안에는 다시 볼 곳을 말하고, 문장�
     questionLock(s, round).press('look');
   }
   learningUI.round = 0;
+});
+
+// 조사 채팅이 찾은 것: 맞힌 뒤에 선이나 곳을 바꾸면 ✓와 문장이 남아, 기록장에 서로 어긋난 그림과 문장이 나란히 실렸다.
+const same = [['Caph', 'Schedar'], ['Schedar', 'Cih']], mixed = [...same, ['Caph', 'Cih']], stay = '선이 달라도 별의 위치는 그대로예요.';
+const [dark, middle, light] = [{ x: 26, y: 27 }, { x: 67, y: 29 }, { x: 69, y: 65 }]; // 밝기 48 · 55 · 67
+test('맞힌 뒤에 선이나 고른 곳을 바꾸면 답이 달라진 물음만 다시 묻는다', () => {
+  const drawn = (...sets) => sets.map(set => patternChoices('cassiopeia', set)), chosen = (...pairs) => pairs.map(moonSurfaceChoices);
+  const both = { match: 'all', idea: 'stay' }, all = `내 선이 기준선과 모두 같았어요. ${stay}`;
+  for (const [name, [before, after], picks, saved, kept, off] of [
+    ['기준선에 있는 선을 더 이으면 그대로다', drawn(same, [...same, ['Cih', 'Ruchbah']]), both, all, both, false],
+    ['기준선에 없는 선을 더 이으면 선을 견준 답만 다시 묻는다', drawn(same, mixed), both, all, { idea: 'stay' }, true],
+    ['새로 연 저장에서도 같다', drawn(same, mixed), undefined, all, { idea: 'stay' }, true],
+    ['다시 답하기 전에 선을 또 이어도 별의 위치는 다시 묻지 않는다', drawn(mixed, [...mixed, ['Cih', 'Segin']]), { idea: 'stay' }, '', { idea: 'stay' }, false],
+    ['되돌려서 하나만 남아도 답이 같으면 그대로다', drawn(same, same.slice(0, 1)), both, all, both, false],
+    ['선이 하나도 없으면 견준 답이 없다', drawn(same.slice(0, 1), []), both, all, { idea: 'stay' }, true],
+    ['달랐던 선을 되돌리면 다시 묻는다', drawn(mixed, same), { match: 'some', idea: 'stay' }, `일부 선은 같고 일부는 달랐어요. ${stay}`, { idea: 'stay' }, true],
+    ['틀렸던 보기는 선을 되돌려도 저절로 맞지 않는다', drawn(mixed, same), { match: 'all' }, '', {}, false],
+    ['더 어두운 번호가 그대로면 그대로다', chosen([dark, light], [middle, light]), { dark: 'first' }, '①번 쪽이 더 어두웠어요.', { dark: 'first' }, false],
+    ['더 어두운 번호가 바뀌면 다시 묻는다', chosen([dark, light], [light, middle]), { dark: 'first' }, '①번 쪽이 더 어두웠어요.', {}, true],
+    ['비슷했던 두 곳이 달라지면 다시 묻는다', chosen([middle, { x: 32, y: 68 }], [{ x: 32, y: 68 }, dark]), undefined, '두 곳의 밝기가 비슷했어요.', {}, true],
+    ['손으로 적던 옛 문장은 판정하지 않는다', chosen([dark, light], [light, middle]), undefined, '밝은 곳과 어두운 곳의 색이 달라요.', {}, false],
+  ]) {
+    assert.deepEqual(keepRight(before, after, picks, saved), kept, name);
+    assert.equal(offPicture(after, saved), off, name);
+  }
+});
+
+test('고치기 전의 저장: 하다 만 장의 어긋난 문장은 다시 묻고, 마친 장은 그대로 둔다', () => {
+  const moon = { spots: [dark, light], observation: '두 곳의 밝기가 비슷했어요.' }, card = { lines: mixed, original: same, compared: true, showReference: true, reflection: `내 선이 기준선과 모두 같았어요. ${stay}` };
+  const saved = count => { const s = completedState(count); s.drafts.moon.comparisons[1] = structuredClone(moon); s.drafts.pattern.cases.cassiopeia = structuredClone(card);
+    if (s.evidence[1]) s.evidence[1].data.comparisons[1] = structuredClone(moon); if (s.evidence[5]) s.evidence[5].data.cases.cassiopeia = structuredClone(card); return restore(JSON.parse(JSON.stringify(s))); };
+  const begun = saved(0), done = saved(5);
+  assert.deepEqual(begun.drafts.moon.comparisons.map(item => item.observation), ['밝은 곳과 어두운 곳의 색이 달라요.', '']);
+  assert.deepEqual(regions.map(region => begun.drafts.pattern.cases[region].reflection), ['', '기준선과 한 곳이 달랐어요.']);
+  assert.deepEqual(begun.drafts.pattern.cases.cassiopeia.lines, mixed, '그린 선은 지우지 않는다');
+  assert.deepEqual(Object.keys(done.evidence), ['1', '2', '3', '4', '5'], '마친 장을 잃지 않는다');
+  for (const data of [done.evidence[1].data, done.drafts.moon]) assert.deepEqual(data.comparisons[1], moon);
+  for (const data of [done.evidence[5].data, done.drafts.pattern]) assert.deepEqual(data.cases.cassiopeia, card);
 });
 
 test('다음 단추와 완료 조건은 그대로다', () => {

@@ -23,6 +23,8 @@ async function seed(page,scene,count,edit=()=>{}){
 }
 const stored=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);
 const learn=(page,action)=>page.locator(`[data-learning="${action}"]`).click();
+const marks=page=>page.locator('.case-tab').evaluateAll(tabs=>tabs.map(tab=>tab.textContent.includes('✓')));
+const chosen=page=>page.locator('.sentence-chip[aria-pressed="true"]').evaluateAll(chips=>chips.map(chip=>chip.dataset.learning));
 async function input(page,id,value){await page.locator('#'+id).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
 try{
   for(const [width,height] of [[1280,800],[1024,768]]){
@@ -50,6 +52,11 @@ try{
     await seed(page,'s1b',0,s=>{s.drafts.moon.comparisons=freshState().drafts.moon.comparisons;s.drafts.moon.comparisons[0].spots=[{x:69,y:65},{x:26,y:27}];});
     await learn(page,'pick-dark-first');assert.equal(await page.locator('.sentence-chip.is-wrong').count(),1);await learn(page,'spot-67-29');assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0);
     results.push({width,test:'one number never passes both comparisons, a new place clears the earlier pick'});
+    // 맞힌 뒤 고른 곳을 바꿔 답이 달라지면 ✓와 문장이 지워지고 다시 묻는다.
+    await seed(page,'s1b',0,s=>{s.drafts.moon.comparisons=[{spots:[{x:26,y:27},{x:69,y:65}],observation:'①번 쪽이 더 어두웠어요.'},{spots:[{x:67,y:29},{x:32,y:68}],observation:'두 곳의 밝기가 비슷했어요.'}];});
+    await learn(page,'round-1');const moon=await page.locator('#surface-moon').boundingBox();await page.locator('#surface-moon').click({position:{x:moon.width*.46,y:moon.height*.86}});
+    assert.deepEqual([await marks(page),await chosen(page),(await stored(page)).drafts.moon.comparisons[1].observation],[[true,false],[],'']);assert.equal(await page.locator('#stage-next').getAttribute('aria-disabled'),'true');
+    results.push({width,test:'a new place that changes the answer asks again'});
 
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;});
     await input(page,'prediction-amount',25);await learn(page,'side-left');await learn(page,'reveal-phase');
@@ -119,6 +126,13 @@ try{
     }
     assert.equal(await page.locator('#stage-next').isEnabled(),true);
     results.push({width,test:'undo and reference hide remain, both initial comparisons complete without reconnection'});
+    // 맞힌 뒤 선을 더 이어도 답이 같으면 그대로 두고, 달라지면 그 물음만 다시 묻는다. 기록장에는 서로 맞는 그림과 문장이 실린다.
+    await learn(page,'round-0');for(const star of ['Cih','Ruchbah'])await page.locator(`[data-star="${star}"]`).click();
+    assert.deepEqual([await marks(page),await chosen(page)],[[true,true],['pick-match-all','pick-idea-stay']]);
+    await page.locator('[data-star="Caph"]').click();assert.deepEqual([await marks(page),await chosen(page)],[[false,true],['pick-idea-stay']]);
+    await learn(page,'pick-match-some');assert.deepEqual(await marks(page),[true,true]);await page.locator('#stage-next').click();await page.locator('dialog[open]').waitFor();
+    const {lines,reflection}=(await stored(page)).evidence[5].data.cases.cassiopeia;assert.deepEqual([lines.length,reflection],[4,'일부 선은 같고 일부는 달랐어요. 선이 달라도 별의 위치는 그대로예요.']);
+    results.push({width,test:'a line that changes the answer asks only that question, the record matches its picture'});
     await seed(page,'s5b',4,s=>{const a=patternRegions.cassiopeia.stars,lines=[[a[0],a[1]],[a[1],a[2]],[a[0],a[4]]];s.drafts.pattern.cases.cassiopeia={lines,original:lines,compared:true,showReference:true,reflection:''};});
     await learn(page,'round-0');await learn(page,'pick-match-all');assert.equal(await page.locator('.sentence-chip.is-wrong').count(),1);await learn(page,'undo-line');assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0);
     results.push({width,test:'a changed line clears the earlier pick'});
