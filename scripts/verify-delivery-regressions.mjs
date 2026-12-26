@@ -19,7 +19,7 @@ async function seed(page,scene,count,edit=()=>{}){
   const s=completedState(count);Object.assign(s,{scene,resume:scene});
   Object.assign(s.settings,{muted:true,bgm:false,sfx:false,reducedMotion:true});s.core.reportSeen=true;edit(s);
   await page.goto(base);await page.evaluate(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[SAVE_KEY,s]);await page.reload();
-  await page.locator(scene==='core'?'.core-v3':`[data-scene="${scene}"]`).waitFor();
+  await page.locator({core:'.core-v3',map:'#world'}[scene]??`[data-scene="${scene}"]`).waitFor();
 }
 const stored=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);
 const learn=(page,action)=>page.locator(`[data-learning="${action}"]`).click();
@@ -169,7 +169,10 @@ try{
     await seed(page,'core',5,s=>s.core.connections={1:1,2:2,3:3,4:4,5:5});
     const ring=await page.locator('#calibration').boundingBox(),[x,y]=await centre('#calibration'),r=ring.width*.35,needle=async()=>+await page.locator('#calibration').getAttribute('aria-valuenow'),north=await needle();
     await drag([x+r,y],[x,y+r],[x-r,y],true);assert.equal((await needle()-north+360)%360,90);assert.equal((await stored(page)).core.angle,await needle());
-    results.push({width,test:'a palm that lands mid-drag neither cuts the line nor throws the moon or the needle, a palm at rest presses nothing, a palm that slid first does not cut a drag, and a slipped tap counts where it was pressed'});
+    // 지도는 한 손가락으로 끝까지 밀린다. 지도가 손끝을 넘겨받을 때 안쪽 그림이 보내는 lostpointercapture를 손 뗀 것으로 읽으면 첫 걸음에서 멈춘다.
+    await seed(page,'map',2,s=>s.mapHits={1:3,2:3,3:3,4:3,5:3});await page.waitForTimeout(600);const land=await page.evaluate(()=>{for(const fy of [.5,.6,.4])for(const fx of [.6,.5,.7])if(document.elementFromPoint(innerWidth*fx,innerHeight*fy)?.tagName==='CANVAS')return [innerWidth*fx,innerHeight*fy];}),pinned=async()=>(await centre('.world-pin[data-site="1"]'))[0],from=await pinned();
+    await touch('touchStart',1,land);for(const dx of [20,60,100,140])await touch('touchMove',1,[land[0]-dx,land[1]]);await touch('touchEnd',1);await page.waitForTimeout(150);assert.ok(Math.abs(from-await pinned()-140)<2,`the map followed one finger for ${from-await pinned()} of 140 px`);
+    results.push({width,test:'a palm that lands mid-drag neither cuts the line nor throws the moon or the needle, a palm at rest presses nothing, a palm that slid first does not cut a drag, a slipped tap counts where it was pressed, and the map follows one finger all the way'});
 
     await seed(page,'s5a',4,s=>{s.drafts.pattern.polaris={pointers:[],found:false};s.drafts.pattern.shapes={cassiopeia:'별들이 지그재그로 꺾여 놓여 있어요.',dipper:'별들이 국자 모양으로 놓여 있어요.'};});
     await learn(page,'round-2');assert.match(await page.locator('#star-observation').innerText(),/국자 모양.*끝의 두 별/); // 2026-12-01: 별 이름 없이 스스로 찾는다

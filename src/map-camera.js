@@ -88,7 +88,8 @@ export function bindMapCameraPointer(surface,{camera,player,blocked,control=()=>
   camera.pan(drag.from,dx,dy,player());onMove();
  });
  function release(e){
-  if(!pointers.delete(e.pointerId))return;
+  // 지도가 손끝을 넘겨받으면 처음 닿은 안쪽 그림이 먼저 놓쳤다고 알린다. 손을 뗀 것이 아니다.
+  if(e.type==='lostpointercapture'&&e.target!==surface||!pointers.delete(e.pointerId))return;
   if(pinch){pinch=null;drag=null;}
   if(pointers.size)return;
   const tap=!moved&&e.type==='pointerup'&&e.target instanceof Node&&surface.contains(e.target);clear();

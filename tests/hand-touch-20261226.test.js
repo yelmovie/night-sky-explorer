@@ -166,6 +166,23 @@ test('지도를 누르다 14px까지 밀리면 처음 누른 곳을 한 번 누�
   assert.deepEqual([press(14, false, 'overview'), press(30, false, 'overview')], [{ clicks: [[100, 200]], pans: [] }, { clicks: [], pans: [] }], '전체 보기');
 });
 
+// 손끝은 처음 닿은 안쪽 그림이 잡고 있다가 지도로 넘어온다. 그때 브라우저가 안쪽 그림에서 lostpointercapture를 보낸다.
+test('지도를 한 손가락으로 끝까지 밀고, 두 손가락 확대도 이어진다. 지도가 손끝을 정말 놓치면 그만 끌린다', () => {
+  const map = () => {
+    screen(); Object.assign(globalThis, { Node: EventTarget, window: new EventTarget() });
+    const pans = [], zooms = [], taken = [], held = new Set(), inner = spot(), surface = spot({ classList: { add: name => held.add(name), remove: name => held.delete(name) }, contains: () => true, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture: id => taken.push(id) });
+    bindMapCameraPointer(surface, { camera: { x: 0, y: 0, scale: 1, mode: 'follow', world: at => at, pan: (_, dx) => pans.push(dx), zoomAt: scale => zooms.push(Math.round(scale * 100) / 100) }, player: () => null, blocked: () => false, onStart() {}, onMove() {}, signal: new AbortController().signal });
+    const event = (type, id, x, target) => Object.defineProperty(Object.assign(new Event(type, { cancelable: true }), { pointerId: id, isPrimary: id === 1, button: 0, clientX: x, clientY: 200 }), 'target', { value: target });
+    const lost = (id, target) => window.dispatchEvent(event('lostpointercapture', id, 0, target));
+    return { pans, zooms, surface, held, lost, move: (id, x) => { for (const got of taken.splice(0)) lost(got, inner); surface.dispatchEvent(event('pointermove', id, x, inner)); }, down: (id, x) => surface.dispatchEvent(event('pointerdown', id, x, inner)), up: (id, x) => window.dispatchEvent(event('pointerup', id, x, surface)) };
+  };
+  const one = map(); one.down(1, 100); for (const x of [115, 130, 180, 250]) one.move(1, x);
+  assert.deepEqual([one.pans, one.held.has('grabbing')], [[30, 80, 150], true]);
+  one.lost(1, one.surface); one.move(1, 300); assert.deepEqual([one.pans, one.held.has('grabbing')], [[30, 80, 150], false], '지도가 놓침');
+  one.down(1, 100); one.move(1, 160); one.up(1, 160); one.move(1, 220); assert.deepEqual([one.pans, one.held.has('grabbing')], [[30, 80, 150, 60], false], '다시 밀고 뗌');
+  const two = map(); two.down(1, 100); two.move(1, 103); two.down(2, 203); two.move(1, 78); two.move(2, 228); two.move(2, 253); assert.deepEqual(two.zooms, [1.25, 1.5, 1.75], '첫 손가락이 조금 움직인 뒤 벌리기');
+});
+
 // 망원경과 돌림판: 닿은 손가락이 여럿이어도 끄는 한 손가락만 따라간다. 손짓을 차례로 보내고 따라간 거리와 뗄 때의 판정을 모은다.
 function follow(steps) {
   const hand = leadFinger(), ends = [], sum = [0, 0];
