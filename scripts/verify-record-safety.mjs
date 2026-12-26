@@ -22,7 +22,7 @@ await click('sound');assert.equal(await stored(),foreign);await page.locator('#s
 assert.match(await page.locator('#save-warning').textContent(),/다른 창/);
 await page.evaluate(k=>localStorage.setItem(k,'{broken'),SAVE_KEY);await page.reload();await click('sound');assert.equal(await stored(),'{broken');
 // 12-26: 다시 도전을 한 번 더 해도 지난번에 고른 문장이 미리 눌려 있지 않다.
-{const f=completedState(5);f.scene=f.resume='map';f.settings.reducedMotion=true;f.visited=[1,2,3,4,5];
+{const f=completedState(5);f.scene=f.resume='map';f.settings.reducedMotion=true;f.visited=[1,2,3,4,5];f.mapHits={2:3}; // 움직임을 줄이면 2번 악당이 표지 위에 멈춰 서 있어 누를 수 없다
 await page.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[SAVE_KEY,f]);await page.reload();
 for(const time of [1,2]){
   await page.locator('.world-pin[data-site="2"]').click();await click('replay-2');
