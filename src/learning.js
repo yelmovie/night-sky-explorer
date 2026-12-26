@@ -7,7 +7,7 @@ import { lunarPhaseSVG, observedMoonSVG, litWord, plantFlag } from './drawing.js
 import { button,esc,icon,nextLabel,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
-import { mountTouchDrag } from './touch-drag.js';
+import { mountTouchDrag, nearestSlot } from './touch-drag.js';
 import { getStageAction, stageNext, getLearningGuide, changeNotePending, cloudAsking, lockOf, questionLock } from './progression.js';
 import { pageConcepts } from './curriculum.js';
 import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage, cloudReadout, captureLabel } from './moon-stages.js';
@@ -450,7 +450,10 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     });
     $$('[data-piece]').forEach(element=>on(element,'click',()=>selectPiece(learningUI.piece===element.dataset.piece?null:element.dataset.piece)));
     $$('[data-slot],[data-group]').forEach(element=>on(element,'click',()=>place(element.hasAttribute('data-slot')?+element.dataset.slot:undefined,element.dataset.group)));
-    touchCleanup=mountTouchDrag(root,{sources:'[data-piece]',targets:'[data-slot],[data-group]',on,onDrop(source,target){learningUI.piece=source.dataset.piece;place(target.hasAttribute('data-slot')?+target.dataset.slot:undefined,target.dataset.group);}});
+    // 자리 바로 옆에 놓거나 눌러도 가장 가까운 자리가 받는다. 맞게 놓여 도는 행성은 단추가 아니라서 빠진다.
+    const near=(under,event)=>under?.closest('.orbit-board')&&nearestSlot($$('button[data-slot]'),event);
+    on($('.orbit-board'),'click',event=>{const slot=learningUI.piece&&!event.target.closest('[data-slot]')&&near(event.target,event);if(slot)place(+slot.dataset.slot);});
+    touchCleanup=mountTouchDrag(root,{sources:'[data-piece]',targets:'[data-slot],[data-group]',near,on,onDrop(source,target){learningUI.piece=source.dataset.piece;place(target.hasAttribute('data-slot')?+target.dataset.slot:undefined,target.dataset.group);}});
   }
   if(scene==='s4b')$$('[data-sort-bin]').forEach(element=>on(element,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();action(element.dataset.learning);}}));
   if(scene==='s4b')touchCleanup=mountTouchDrag(root,{sources:'[data-sort-body]',targets:'[data-sort-bin]',on,onDrop(source,target){dropSort(source.dataset.sortBody,target.dataset.sortBin);}});

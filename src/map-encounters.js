@@ -143,11 +143,12 @@ export function mountMapEncounters({
   let tap=null;
   attack.addEventListener('pointerdown',event=>{
     event.stopPropagation();
-    if(!event.isPrimary||event.pointerType==='mouse'||event.button!==0)return;
+    // 손바닥이 먼저 닿아 있으면 이 손가락은 isPrimary가 아니고 click도 오지 않는다. 그래도 공격으로 받는다(12-26).
+    if(event.pointerType==='mouse'||event.button!==0)return;
     tap={id:event.pointerId,x:event.clientX,y:event.clientY};
     attack.setPointerCapture?.(event.pointerId);
   },{signal});
-  attack.addEventListener('pointercancel',()=>{tap=null;},{signal});
+  attack.addEventListener('pointercancel',event=>{if(tap?.id===event.pointerId)tap=null;},{signal});
   attack.addEventListener('pointerup',event=>{
     if(tap?.id!==event.pointerId)return;
     const start=tap;tap=null;
