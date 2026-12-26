@@ -32,12 +32,24 @@ try{
     const boxes=await page.locator('.surface-targets button').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,hit:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};}));
     assert.equal(boxes.length,4);for(const b of boxes){assert.ok(b.width>=44&&b.height>=44);assert.equal(b.hit,true);}
     const first=boxes[0];await page.touchscreen.tap(first.x+first.width/2,first.y+first.height/2);
+    // 12-26: 번호와 확대 그림은 두 곳을 다 고른 뒤에 함께 나온다.
+    assert.equal(await page.locator('.spot-marker').innerText(),'');assert.equal(await page.locator('.surface-crop .moon-art').count(),0);
     await page.locator('[data-learning="spot-67-29"]').focus();await page.keyboard.press('Enter');
     const observations=(await stored(page)).stats.observations;
     await learn(page,'spot-67-29');assert.equal((await stored(page)).stats.observations,observations);assert.match(await page.locator('#toast').innerText(),/다른 표면/);
-    assert.equal(await page.locator('.surface-crop > svg').count(),2);assert.equal(await page.locator('.spot-marker').count(),2);
+    assert.equal(await page.locator('.surface-crop .moon-art').count(),2);assert.equal(await page.locator('.spot-marker').count(),2);
     await page.screenshot({path:join(output,`surface-buttons-${width}.png`)});
     results.push({width,test:'44px unobscured surface buttons, emulated touch, keyboard, duplicate rejection',boxes});
+    // 12-26: 글 읽는 차례로 누르고 늘 ①번만 고르면 둘째 비교에서 멈춘다. 확대 그림을 다시 보고 ②번을 고르면 끝난다.
+    await learn(page,'pick-dark-first');await page.locator('[data-learning="round-1"][aria-pressed="true"]').waitFor();
+    await learn(page,'spot-32-68');await learn(page,'spot-69-65');await learn(page,'pick-dark-first');
+    assert.deepEqual((await stored(page)).drafts.moon.comparisons.map(card=>card.observation.slice(0,2)),['①번','']);
+    await page.locator('.comparison-grid').click();await page.locator('[data-learning="pick-dark-second"]:not([disabled],[aria-disabled="true"])').waitFor();await learn(page,'pick-dark-second');
+    assert.deepEqual((await stored(page)).drafts.moon.comparisons.map(card=>card.observation.slice(0,2)),['①번','②번']);assert.equal(await page.locator('#stage-next').isEnabled(),true);
+    // 틀린 뒤 다른 곳을 고르면 앞서 누른 보기가 지워진다(답이 저절로 초록색으로 켜지지 않는다).
+    await seed(page,'s1b',0,s=>{s.drafts.moon.comparisons=freshState().drafts.moon.comparisons;s.drafts.moon.comparisons[0].spots=[{x:69,y:65},{x:26,y:27}];});
+    await learn(page,'pick-dark-first');assert.equal(await page.locator('.sentence-chip.is-wrong').count(),1);await learn(page,'spot-67-29');assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0);
+    results.push({width,test:'one number never passes both comparisons, a new place clears the earlier pick'});
 
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;});
     await input(page,'prediction-amount',25);await learn(page,'side-left');await learn(page,'reveal-phase');
@@ -107,6 +119,9 @@ try{
     }
     assert.equal(await page.locator('#stage-next').isEnabled(),true);
     results.push({width,test:'undo and reference hide remain, both initial comparisons complete without reconnection'});
+    await seed(page,'s5b',4,s=>{const a=patternRegions.cassiopeia.stars,lines=[[a[0],a[1]],[a[1],a[2]],[a[0],a[4]]];s.drafts.pattern.cases.cassiopeia={lines,original:lines,compared:true,showReference:true,reflection:''};});
+    await learn(page,'round-0');await learn(page,'pick-match-all');assert.equal(await page.locator('.sentence-chip.is-wrong').count(),1);await learn(page,'undo-line');assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0);
+    results.push({width,test:'a changed line clears the earlier pick'});
 
     await seed(page,'s5a',4,s=>{s.drafts.pattern.polaris={pointers:[],found:false};s.drafts.pattern.shapes={cassiopeia:'별들이 지그재그로 꺾여 놓여 있어요.',dipper:'별들이 국자 모양으로 놓여 있어요.'};});
     await learn(page,'round-2');assert.match(await page.locator('#star-observation').innerText(),/국자 모양.*끝의 두 별/); // 2026-12-01: 별 이름 없이 스스로 찾는다

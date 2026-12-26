@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { labBodies, patternRegions, bodies } from '../src/data.js';
 import { freshState, restore } from '../src/state.js';
 import { getLearningGuide, getStageAction, lockOf, questionLock, entryScene, predictionTouched } from '../src/progression.js';
-import { phaseChoices, patternChoices, composeReflection, zoomChoices, moonSurfaceChoices, cloudChoices, phaseChangeChoices, lightChoices, shapeChoices } from '../src/reflection-chips.js';
+import { phaseChoices, patternChoices, composeReflection, zoomChoices, moonSurfaceChoices, numberSpots, cloudChoices, phaseChangeChoices, lightChoices, shapeChoices } from '../src/reflection-chips.js';
 import { coreClaims, claimHint, claimMarkup } from '../src/core-claims.js';
 import { nextTask, hints } from '../src/companion.js';
 import { learningUI } from '../src/learning-ui.js';
@@ -138,11 +138,25 @@ test('맞는 보기가 늘 첫 자리에 있지 않다', () => {
   for (const region of regions) assert.equal(first(patternChoices(region, lines(region))), '', region);
 });
 
-test('1장 비교: 위치 단추를 앞에서부터 누르고 늘 같은 보기를 고르면 두 장을 다 맞힐 수 없다', () => {
+test('1장 비교: 네 자리를 어떤 차례로 눌러도 늘 같은 보기로는 두 장을 다 맞힐 수 없다', () => {
   const source = readFileSync(new URL('../src/moon-stages.js', import.meta.url), 'utf8').match(/spotChoices = (\[\[.*?\]\]);/)[1];
   const places = JSON.parse(source.replaceAll("'", '"')).map(([x, y]) => ({ x, y }));
-  const [one, two] = [places.slice(0, 2), places.slice(2)].map(pair => moonSurfaceChoices(pair)[0].options);
-  one.forEach((option, index) => assert.ok(!(option.ok && two[index].ok), option.label));
+  const orders = places.flatMap(a => places.flatMap(b => places.flatMap(c => places.map(d => [a, b, c, d])))).filter(order => new Set(order).size === 4);
+  assert.equal(orders.length, 24);
+  for (const [a, b, c, d] of orders) {
+    const blank = { spots: [], observation: '' }, one = numberSpots([a, b], blank), two = numberSpots([c, d], { ...blank, spots: one });
+    assert.deepEqual(one, [a, b], '첫 비교는 누른 차례 그대로다');
+    assert.deepEqual(new Set(two), new Set([c, d]), '고른 곳은 바뀌지 않는다');
+    const [first, second] = [one, two].map(pair => moonSurfaceChoices(pair)[0].options), name = JSON.stringify([a, b, c, d]);
+    first.forEach((option, index) => assert.ok(!(option.ok && second[index].ok), `늘 ${option.label}: ${name}`));
+    assert.ok(second.some(option => option.ok), name);
+  }
+  assert.deepEqual(numberSpots([places[0]], { spots: places.slice(2), observation: '' }), [places[0]], '한 곳만 고른 동안에는 그대로다');
+  // 달을 아무 데나 누르면 눈으로 못 가리는 두 곳이 나온다. 셋 다 맞는 답이니 아이가 고른 번호를 기준으로 둘째 번호를 정한다.
+  const alike = [{ x: 42, y: 30 }, { x: 30, y: 30 }], answers = moonSurfaceChoices(alike)[0].options;
+  assert.ok(answers.every(option => option.ok));
+  for (const pair of [[places[2], places[3]], [places[3], places[2]]]) for (const index of [0, 1])
+    assert.equal(moonSurfaceChoices(numberSpots(pair, { spots: alike, observation: answers[index].text }))[0].options[index].ok, false, `늘 ${answers[index].label}`);
 });
 
 test('코어: 틀린 기록을 지우지 않고, 그 기록을 크게 펴 본 뒤에 다시 고른다', () => {

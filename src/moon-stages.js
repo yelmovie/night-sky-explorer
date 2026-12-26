@@ -8,7 +8,6 @@ import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, clou
 import { zoomNotePending, changeNotePending, cloudAsking, predictionTouched } from './progression.js';
 
 const comparisonReady = card => card.spots.length >= 2 && card.observation.trim().length >= 3;
-// 시계 방향(12-26). 앞에서부터 둘씩 고르면 첫 장은 ①번, 둘째 장은 ②번이 더 어둡다. 늘 ①번만 골라서는 지나가지 못한다.
 const spotChoices = [[26, 27, '왼쪽 위'], [67, 29, '오른쪽 위'], [69, 65, '오른쪽 아래'], [32, 68, '왼쪽 아래']];
 
 // Center the selected surface coordinate in the magnifier, rather than enlarging
@@ -54,21 +53,21 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
       break;
     }
     case 's1b': {
-      const card = d.moon.comparisons[i];
+      const card = d.moon.comparisons[i], paired = card.spots.length >= 2; // 번호와 확대 그림은 두 곳을 다 고른 뒤에 함께 나온다(reflection-chips.js numberSpots)
       // 다른 카드의 비교가 끝나면 그 카드가 쓴 위치 버튼은 지운다. 중복 방지(learning.js spot)는 그대로라, 눌러도 안내만 뜨던 버튼이 남지 않는다.
       const used = d.moon.comparisons.filter((other, j) => j !== i && comparisonReady(other)).flatMap(other => other.spots);
       const freeChoices = spotChoices.filter(([x, y]) => !used.some(point => Math.hypot(x - point.x, y - point.y) < 10));
       instruction = '두 곳의 무늬와 밝기를 비교해요.';
       main = `${tabs(['비교 카드 하나', '비교 카드 둘'], d.moon.comparisons.map(comparisonReady))}
-        <div class="lunar-surface-stage"><div class="surface-v2" id="surface-moon" aria-label="달 표면의 관찰 위치. 아래 위치 버튼으로도 고를 수 있어요.">${moonSVG()}${card.spots.map((point, j) => `<span class="spot-marker lunar-spot-${j + 1}" style="left:${point.x}%;top:${point.y}%">${j + 1}</span>`).join('')}</div></div>
+        <div class="lunar-surface-stage"><div class="surface-v2" id="surface-moon" aria-label="달 표면의 관찰 위치. 아래 위치 버튼으로도 고를 수 있어요.">${moonSVG()}${card.spots.map((point, j) => `<span class="spot-marker ${paired ? `lunar-spot-${j + 1}` : ''}" style="left:${point.x}%;top:${point.y}%">${paired ? j + 1 : ''}</span>`).join('')}</div></div>
         <div class="surface-targets" role="group" aria-label="달 표면 관찰 위치">${freeChoices.map(([x, y, label]) => b(label, `spot-${x}-${y}`, 'chip')).join('')}</div>
 `;
       tools = `
         <div class="comparison-grid">${[0, 1].map(j => {
-          const point = card.spots[j];
+          const point = paired && card.spots[j];
           return `<div class="observation-card lunar-detail lunar-detail-${j + 1}"><span class="lunar-detail-label" aria-label="${j+1}번 확대"><b>${j + 1}</b></span><div class="surface-crop ${point ? '' : 'is-empty'}">${point ? surfaceDetail(point) : icon('fit', 28)}</div></div>`;
         }).join('')}</div>
-        ${card.spots.length >= 2 ? choiceMarkup(moonSurfaceChoices(card.spots), ui.picks?.['s1b-' + i], card.observation) : ''}
+        ${paired ? choiceMarkup(moonSurfaceChoices(card.spots), ui.picks?.['s1b-' + i], card.observation) : ''}
 `;
       break;
     }

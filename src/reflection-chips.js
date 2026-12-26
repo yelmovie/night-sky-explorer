@@ -23,6 +23,13 @@ export function moonSurfaceChoices(spots = []) {
   }];
 }
 
+// 누른 차례로만 번호를 붙이면 늘 ①번(또는 늘 ②번)만 골라도 두 비교를 다 지나가는 차례가 넷씩 남는다(12-26). 더 어두운 쪽의 번호를 다른 비교의 답과 반대로 둔다.
+export function numberSpots(spots, other) {
+  const gap = ([a, b]) => b ? surfaceBrightness(a) - surfaceBrightness(b) : 0;
+  const before = { '①': -1, '②': 1 }[other.observation[0]] ?? gap(other.spots); // 눈으로 못 가리는 두 곳은 셋 다 맞으니 아이가 고른 번호가 답이다
+  return gap(spots) * before > 0 ? [...spots].reverse() : spots;
+}
+
 // 5a: 별 무리를 살펴본 뒤 별들이 놓인 모양을 고른다(북극성 주변 별자리 관찰).
 export function shapeChoices(region) {
   const upper = region === 'cassiopeia';

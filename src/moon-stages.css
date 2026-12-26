@@ -40,13 +40,14 @@
 .learning-v2[data-scene='s1b'] .surface-targets { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .learning-v2[data-scene='s1b'] .surface-targets .btn { min-width: 44px; min-height: 44px; font-size: var(--classroom-button); padding: 5px; margin: 0; }
 .learning-v2[data-scene='s1b'] .spot-marker { background: #f6d38b; color: #183048; border: 2px solid #fff0c7; box-shadow: 0 0 0 4px #f4cf7540; }
+.learning-v2[data-scene='s1b'] .spot-marker:empty { background: #fffdf4; }
 .learning-v2[data-scene='s1b'] .lunar-spot-2 { background: #a2dfd3; border-color: #dcfff5; box-shadow: 0 0 0 4px #8dddc040; }
 .learning-v2[data-scene='s1b'] .toolbox { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .learning-v2[data-scene='s1b'] .comparison-grid { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .learning-v2[data-scene='s1b'] .lunar-detail { min-width: 0; padding: 6px; border-color: #c4aa70; }
 .learning-v2[data-scene='s1b'] .lunar-detail-2 { border-color: #78a99b; }
 .learning-v2[data-scene='s1b'] .lunar-detail-label { display: flex; justify-content: center; align-items: center; gap: 5px; margin-bottom: 4px; font-size: var(--classroom-small); }
-.learning-v2[data-scene='s1b'] .lunar-detail-label b { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid #a88d4d; border-radius: 50%; background: #f2d494; color: #55441f; }
+.learning-v2[data-scene='s1b'] .lunar-detail-label b { display: inline-grid; place-items: center; line-height: 1; width: 22px; height: 22px; border: 1px solid #a88d4d; border-radius: 50%; background: #f2d494; color: #55441f; }
 .learning-v2[data-scene='s1b'] .lunar-detail-2 .lunar-detail-label b { background: #afe0ce; border-color: #78a99b; color: #254b43; }
 .learning-v2[data-scene='s1b'] .surface-crop { width: min(100%, 90px); max-width: none; aspect-ratio: 1; margin: 0 auto; border-color: #bba56f; }
 .learning-v2[data-scene='s1b'] .lunar-detail-2 .surface-crop { border-color: #78a99b; }
