@@ -96,9 +96,13 @@ await Promise.all([[1280, 800], [1024, 768]].flatMap(([width, height]) => [false
     return [...seen].sort();
   }), pan()]);
   assert.deepEqual(dim, [], tag + ' villains stay off the markers');
+  await page.locator('[data-world-overview]').click(); await page.waitForTimeout(400);
+  const foe = await page.locator('.map-encounter-foe[data-encounter="5"] .map-encounter-body').boundingBox();
+  await page.touchscreen.tap(foe.x + foe.width / 2, foe.y + foe.height / 2);
+  await page.locator('.map-encounter-attack[aria-label^="북쪽 전망대"]:not([hidden])').waitFor({ timeout: 45000 }); // 전체 보기에서 비켜 그린 악당을 눌러도 그 앞까지 걸어간다. 여기는 초당 8장면쯤이라 걷는 데 15초가 걸린다
   await page.locator('#world .world-pin[data-site="5"]').tap();
   await page.locator('dialog[open] #enter-room').waitFor({ timeout: 15000 }); // 마친 시설은 시설 창이 먼저 뜬다
-  log(`${tag}: five villains keep off the markers, tap opens the site`);
+  log(`${tag}: five villains keep off the markers, a tapped villain can be attacked, tap opens the site`);
   await context.close();
 })));
 

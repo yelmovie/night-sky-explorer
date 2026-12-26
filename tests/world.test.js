@@ -6,7 +6,7 @@ import { freshState } from '../src/state.js';
 import { worldMarkup } from '../src/world.js';
 import { siteStars, constellationLinks, nightDepth, pinPoint } from '../src/map-sky.js';
 import { completedState } from '../scripts/shot-fixture.mjs';
-import { nodes, edges, siteNodes, routeBetween, nearestEdgePoint, returnPosition, doorAt } from '../src/world-path.js';
+import { nodes, edges, siteNodes, routeBetween, nearestNode, nearestEdgePoint, returnPosition, doorAt } from '../src/world-path.js';
 
 test('지도는 방향판 대신 별자리 점으로 움직이고, 점마다 이름과 별 개수를 읽어 준다', () => {
   const markup = worldMarkup(freshState());
@@ -83,7 +83,11 @@ function drawVillain(id, { scale, medal = 88, stars = 19, calm = false, times = 
     const [fx, fy] = foe.style.transform.match(/-?[\d.]+(?=px)/g).map(Number), size = parseFloat(foe.style['--encounter-size']);
     const boxes = [[fx - size / 2, fy - size, fx + size / 2, fy], [fx + size * .28, fy - 4 - size * .36, fx + size * .64, fy - 4], [fx - 36, fy - size - 25, fx + 36, fy - size + 1]];
     const covers = markers.flatMap((m, n) => boxes.some(([l, t, r, b]) => l < m.x * scale + medal / 2 && r > m.x * scale - medal / 2 && t < m.y * scale + medal / 2 + stars && b > m.y * scale - medal / 2) ? [n] : []);
-    return { x: fx / scale, y: fy / scale, covers, facing: foe.dataset.facing };
+    // 전체 보기에서 메달 위 30px 띠에 뜨는 이름표(반쪽 너비 45~65px)를 몸이나 별빛 칸이 8% 넘게 덮는지
+    const names = markers.flatMap((m, n) => { const w = [45, 45, 54, 54, 65, 54][n], x = m.x * scale, y = m.y * scale - medal / 2; return [boxes[0], boxes[2]].some(([l, t, r, b]) => Math.max(0, Math.min(r, x + w) - Math.max(l, x - w)) * Math.max(0, Math.min(b, y) - Math.max(t, y - 30)) > w * 60 * .08) ? [n] : []; });
+    // 몸 가운데와 별빛 칸을 눌렀을 때 걸어갈 자리
+    const goes = [fy - size / 2, fy - size - 12].map(top => map.standing({ x: fx / scale, y: top / scale }));
+    return { x: fx / scale, y: fy / scale, covers, names, facing: foe.dataset.facing, goes, beside: map.standing({ x: (fx + size + 40) / scale, y: fy / scale }) };
   });
 }
 const loop = Array.from({ length: 60 }, (_, i) => 1000 + i * 100); // 한 바퀴(4.1초)보다 길게
@@ -91,11 +95,18 @@ const loop = Array.from({ length: 60 }, (_, i) => 1000 + i * 100); // 한 바퀴
 test('지도 악당은 멈춰 서 있어도, 오가도 어느 표지도 가리지 않는다', () => {
   assert.match(readFileSync(new URL('../src/map-sky.css', import.meta.url), 'utf8'), /#world \.map-encounter-meter \{[^}]*width: 72px;[^}]*height: 26px;/, '별빛 칸 크기가 바뀌면 비키는 폭도 함께 고친다');
   const covered = [];
-  // 태블릿(메달 88px)은 1024×768 전체 보기 ×0.61부터 확대 ×2.2까지, 낮은 폰 화면(62px)은 667×375 전체 보기 ×0.39부터 ×0.7까지
-  for (const [medal, stars, from, to] of [[88, 19, .6, 2.2], [62, 12, .39, .7]])
+  // 태블릿(메달 88px)은 세로로 든 전체 보기 ×0.42부터 확대 ×2.2까지, 낮은 폰 화면(62px)은 667×375 전체 보기 ×0.39부터 ×0.7까지
+  for (const [medal, stars, from, to] of [[88, 19, .42, 2.2], [62, 12, .39, .7]])
     for (let scale = from; scale <= to; scale += .03) for (const id of [1, 2, 3, 4, 5]) for (const calm of [true, false])
       for (const pin of new Set(drawVillain(id, { medal, stars, scale, calm, times: calm ? [1000] : loop }).flatMap(at => at.covers))) covered.push(`${id}번 악당이 ${pin}번 표지를 ×${scale.toFixed(2)} ${calm ? '멈춤' : '움직임'}`);
   assert.deepEqual(covered, []);
+});
+
+test('가로 태블릿의 전체 보기에서 비켜 서느라 옆 시설 이름표를 덮지 않는다', () => {
+  const covered = new Set();
+  for (let scale = .6; scale <= .82; scale += .01) for (const id of [1, 2, 3, 4, 5]) for (const calm of [true, false])
+    for (const { names } of drawVillain(id, { scale, calm, times: calm ? [1000] : loop })) for (const pin of names) covered.add(`${id}번 악당이 ${pin}번 이름표를 ×${scale.toFixed(2)} ${calm ? '멈춤' : '움직임'}`);
+  assert.deepEqual([...covered], []);
 });
 
 test('표지에서 떨어져 선 악당은 자리가 그대로이고, 비켜 그려진 악당은 그려진 자리에서 주인공 쪽을 본다', () => {
@@ -103,4 +114,15 @@ test('표지에서 떨어져 선 악당은 자리가 그대로이고, 비켜 그
   assert.ok(Math.hypot(far.x - homes[1][0], far.y - homes[1][1]) < .1);
   const [near] = drawVillain(5, { scale: .816, calm: true, hero: { x: 1206, y: 623 } }); // 5번으로 가는 길 모퉁이: 서는 자리(1225)보다 왼쪽, 그려진 자리보다 오른쪽
   assert.ok(near.x < 1200, '왼쪽으로 비켜 그려진다'); assert.equal(near.facing, 'right');
+});
+
+test('비켜 그려진 악당을 눌러도 그 악당이 선 길로 가서 공격할 수 있다', () => {
+  for (const [medal, stars, scale] of [[88, 19, .612], [88, 19, .706], [88, 19, .816], [88, 19, 1.003], [62, 12, .438]])
+    for (const id of [1, 2, 3, 4, 5]) for (const calm of [true, false]) for (const at of drawVillain(id, { medal, stars, scale, calm, times: calm ? [1000] : loop })) {
+      for (const spot of at.goes) {
+        const [x, y] = nodes[nearestNode(nearestEdgePoint(spot ?? at))]; // 지도는 누른 곳에서 가까운 길 마디까지 걷는다(world.js)
+        assert.ok(Math.hypot(x - homes[id][0], y - homes[id][1]) <= 60, `${id}번 ×${scale}: 공격 거리(90) 안에 선다`);
+      }
+      assert.equal(at.beside, undefined, '악당 옆 빈 땅은 누른 곳 그대로 간다');
+    }
 });

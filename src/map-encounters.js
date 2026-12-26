@@ -61,15 +61,16 @@ const CUES={
 };
 
 // 악당이 지도 표지(메달과 별 줄)에 겹쳐 서면 표지가 흐려지고 안 눌린다(map-sky.js tidy). 그려질 자리를 겹친 표지의 옆이나 아래로 옮긴다:
-// 오가는 폭(swing)까지 치고, 다른 표지에 안 닿는 가까운 쪽을 고른다. 별빛 칸은 72×26(map-sky.css), 몸 옆 소품은 .64까지 나온다.
+// 오가는 폭(swing)까지 치고, 다른 표지에 안 닿는 가까운 쪽을 고른다. 되도록 전체 보기에서 메달 위 30px에 뜨는 이름표도 피한다.
+// 별빛 칸은 72×26(map-sky.css), 몸 옆 소품은 .64까지 나온다.
 function clearOfPins(foe,pins,half,below,size,swing){
   const gap=8,wide=half+Math.max(36,size*.64)+swing+gap,tall=below+size+25+gap;
-  const over=(x,y)=>pins.find(p=>Math.abs(x-p.x)<wide-.5&&y<p.y+tall-.5&&y>p.y-half);
+  const over=(x,y,name=0)=>pins.find(p=>Math.abs(x-p.x)<wide-.5&&y<p.y+tall-.5&&y>p.y-half-name);
   const pin=over(foe.x,foe.y);
   if(!pin)return {x:0,y:0};
   const side={x:pin.x+(foe.x<pin.x?-wide:wide)-foe.x,y:0},down={x:0,y:pin.y+tall-foe.y};
-  const [near,far]=Math.abs(side.x)<down.y?[side,down]:[down,side];
-  return over(foe.x+near.x,foe.y+near.y)?far:near;
+  const ways=Math.abs(side.x)<down.y?[side,down]:[down,side],free=name=>ways.find(way=>!over(foe.x+way.x,foe.y+way.y,name));
+  return free(30)??free(0)??ways[0];
 }
 /**
  * Map-only encounters. World coordinates decide reach/contact; projected coordinates
@@ -83,7 +84,7 @@ export function mountMapEncounters({
   const doc=host.ownerDocument,view=doc.defaultView;
   const record=normalizeMapHits(progress,stages.map(stage=>stage.id));
   let finaleAt=0;
-  if(!stages.some(s=>(record[s.id]||0)<HITS))return {update:()=>({hero:null,ally:null}),destroy(){}};
+  if(!stages.some(s=>(record[s.id]||0)<HITS))return {update:()=>({hero:null,ally:null}),standing(){},destroy(){}};
   const layer=doc.createElement('div');
   layer.className='map-encounter-layer';layer.dataset.encounterEffect=effect;
   layer.style.setProperty('--encounter-color',palette);
@@ -140,7 +141,7 @@ export function mountMapEncounters({
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
     const foe=current,n=++foe.hits;lastHit=time;
     clearUntil=0;callback.hidden=true;
-    if(Math.abs(foe.seenX-last.hero.x)>3)foe.facing=last.hero.x<foe.seenX?-1:1;
+    if(Math.abs(foe.seen.x-last.hero.x)>3)foe.facing=last.hero.x<foe.seen.x?-1:1;
     const calm=still(),duration=calm?170:n===HITS?660:360,impact=time+PREP;
     foe.poseUntil=impact+duration;foe.hitAt=impact;foe.impactAt=impact;foe.impactCue=n;foe.hurtAt=undefined;
     pose.hero={kind:'attack',direction:-foe.facing,start:time,end:time+(calm?140:320)};
@@ -214,9 +215,9 @@ export function mountMapEncounters({
       foe.lastPatrolAt=now;
       const point=project(foe.point);
       if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){foe.el.hidden=true;continue;}
-      // 그리는 자리만 비킨다. 공격 거리와 부딪힘은 foe.point 그대로이고, 서로 보는 쪽은 그려진 자리(seenX)로 정한다.
+      // 그리는 자리만 비킨다. 공격 거리와 부딪힘은 foe.point 그대로이고, 서로 보는 쪽과 누른 악당은 그려진 자리(seen)로 정한다.
       const aside=clearOfPins(project(foe.s),pinned,half,below,size,calm?0:radius*scale);
-      point.x+=aside.x;point.y+=aside.y;foe.seenX=foe.point.x+aside.x/scale;
+      point.x+=aside.x;point.y+=aside.y;foe.seen={x:foe.point.x+aside.x/scale,y:foe.point.y+aside.y/scale,half:Math.max(36,size*.64)/scale,tall:(size+25)/scale};
       const off=point.x<-size||point.x>width+size||point.y<-size||point.y>height+size;
       foe.el.hidden=off;
       if(off)continue;
@@ -231,17 +232,17 @@ export function mountMapEncounters({
       if(!stop&&foe.hits<HITS&&point.x>=0&&point.x<=width&&point.y>=0&&point.y<=height&&d<=reach&&d<best){nearest=foe;best=d;}
       if(now>=foe.poseUntil){
         if(animate&&d>reach)foe.facing=patrol.direction;
-        else if(hero&&Math.abs(hero.x-foe.seenX)>4)foe.facing=hero.x<foe.seenX?-1:1;
+        else if(hero&&Math.abs(hero.x-foe.seen.x)>4)foe.facing=hero.x<foe.seen.x?-1:1;
         foe.hitAt=undefined;foe.hurtAt=undefined;
       }
       if(!stop&&foe.hits<HITS&&now>=foe.poseUntil){
         const touched=[['hero',hero],['ally',ally]].filter(([key,p])=>p&&distance(p,foe.point)<=contact&&(!pose[key]||now>=pose[key].end)&&now>=(foe[key+'Contact']??0));
         if(touched.length){
-          if(Math.abs(touched[0][1].x-foe.seenX)>3)foe.facing=touched[0][1].x<foe.seenX?-1:1;
+          if(Math.abs(touched[0][1].x-foe.seen.x)>3)foe.facing=touched[0][1].x<foe.seen.x?-1:1;
           foe.hurtAt=now;foe.poseUntil=now+(calm?180:350);
           for(const [key,p] of touched){
             foe[key+'Contact']=now+1050;
-            pose[key]={kind:'hurt',direction:foe.seenX<p.x?-1:1,start:now,end:now+(calm?170:320)};
+            pose[key]={kind:'hurt',direction:foe.seen.x<p.x?-1:1,start:now,end:now+(calm?170:320)};
           }
           // One bump sound covers both characters touching during the same pass (Luna follows a step behind).
           if(now-lastTone>900){lastTone=now;tone('contact',0);}
@@ -307,7 +308,9 @@ export function mountMapEncounters({
     }
     return {hero:output('hero',now),ally:output('ally',now)};
   }
-  return {update,destroy(){closed=true;handles.abort();attack.remove();layer.remove();}};
+  // 누른 곳에 악당이 그려져 있으면, 비켜 그린 자리가 아니라 그 악당이 선 길을 돌려준다.
+  const standing=p=>foes.find(({hits,seen})=>hits<HITS&&seen&&Math.abs(p.x-seen.x)<=seen.half&&p.y<=seen.y&&p.y>=seen.y-seen.tall)?.s;
+  return {update,standing,destroy(){closed=true;handles.abort();attack.remove();layer.remove();}};
 }
 
 const STYLES=`
