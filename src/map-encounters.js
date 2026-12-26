@@ -60,12 +60,23 @@ const CUES={
   light:'M16 3v3m-10 3 3 3m17-3-3 3M16 10a7 7 0 0 0-4 13l1 4h6l1-4a7 7 0 0 0-4-13z',
 };
 
+// 악당이 지도 표지(메달과 별 줄)에 겹쳐 서면 표지가 흐려지고 안 눌린다(map-sky.js tidy). 그려질 자리를 겹친 표지의 옆이나 아래로 옮긴다:
+// 오가는 폭(swing)까지 치고, 다른 표지에 안 닿는 가까운 쪽을 고른다. 별빛 칸은 72×26(map-sky.css), 몸 옆 소품은 .64까지 나온다.
+function clearOfPins(foe,pins,half,below,size,swing){
+  const gap=8,wide=half+Math.max(36,size*.64)+swing+gap,tall=below+size+25+gap;
+  const over=(x,y)=>pins.find(p=>Math.abs(x-p.x)<wide-.5&&y<p.y+tall-.5&&y>p.y-half);
+  const pin=over(foe.x,foe.y);
+  if(!pin)return {x:0,y:0};
+  const side={x:pin.x+(foe.x<pin.x?-wide:wide)-foe.x,y:0},down={x:0,y:pin.y+tall-foe.y};
+  const [near,far]=Math.abs(side.x)<down.y?[side,down]:[down,side];
+  return over(foe.x+near.x,foe.y+near.y)?far:near;
+}
 /**
  * Map-only encounters. World coordinates decide reach/contact; projected coordinates
  * only position the drawing and its accessible control. The caller owns save/reset.
  */
 export function mountMapEncounters({
-  host,controls=host,stages,canPatrol=()=>true,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
+  host,controls=host,stages,pins=[],marker=null,canPatrol=()=>true,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
   clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},palette='#a855f7',reach=90,contact=22,effect='ring',
 }) {
   const handles=new AbortController(),{signal}=handles;
@@ -129,7 +140,7 @@ export function mountMapEncounters({
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
     const foe=current,n=++foe.hits;lastHit=time;
     clearUntil=0;callback.hidden=true;
-    if(Math.abs(foe.point.x-last.hero.x)>3)foe.facing=last.hero.x<foe.point.x?-1:1;
+    if(Math.abs(foe.seenX-last.hero.x)>3)foe.facing=last.hero.x<foe.seenX?-1:1;
     const calm=still(),duration=calm?170:n===HITS?660:360,impact=time+PREP;
     foe.poseUntil=impact+duration;foe.hitAt=impact;foe.impactAt=impact;foe.impactCue=n;foe.hurtAt=undefined;
     pose.hero={kind:'attack',direction:-foe.facing,start:time,end:time+(calm?140:320)};
@@ -179,7 +190,8 @@ export function mountMapEncounters({
     const {hero,ally,project,scale=1,now=view?.performance.now()??performance.now()}=input;
     const calm=still(),stop=paused(),size=Math.max(29,Math.min(90,57*scale));
     let nearest=null,best=Infinity;
-    const width=host.clientWidth,height=host.clientHeight;
+    const width=host.clientWidth,height=host.clientHeight,half=(marker?.offsetWidth??0)/2,below=(marker?.offsetHeight??0)-half;
+    const pinned=pins.map(project);
     mountedAt??=now;
     for(const foe of foes){
       // Impact cues run before any visibility check so a villain at the screen edge still sounds.
@@ -202,6 +214,9 @@ export function mountMapEncounters({
       foe.lastPatrolAt=now;
       const point=project(foe.point);
       if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){foe.el.hidden=true;continue;}
+      // 그리는 자리만 비킨다. 공격 거리와 부딪힘은 foe.point 그대로이고, 서로 보는 쪽은 그려진 자리(seenX)로 정한다.
+      const aside=clearOfPins(project(foe.s),pinned,half,below,size,calm?0:radius*scale);
+      point.x+=aside.x;point.y+=aside.y;foe.seenX=foe.point.x+aside.x/scale;
       const off=point.x<-size||point.x>width+size||point.y<-size||point.y>height+size;
       foe.el.hidden=off;
       if(off)continue;
@@ -216,17 +231,17 @@ export function mountMapEncounters({
       if(!stop&&foe.hits<HITS&&point.x>=0&&point.x<=width&&point.y>=0&&point.y<=height&&d<=reach&&d<best){nearest=foe;best=d;}
       if(now>=foe.poseUntil){
         if(animate&&d>reach)foe.facing=patrol.direction;
-        else if(hero&&Math.abs(hero.x-foe.point.x)>4)foe.facing=hero.x<foe.point.x?-1:1;
+        else if(hero&&Math.abs(hero.x-foe.seenX)>4)foe.facing=hero.x<foe.seenX?-1:1;
         foe.hitAt=undefined;foe.hurtAt=undefined;
       }
       if(!stop&&foe.hits<HITS&&now>=foe.poseUntil){
         const touched=[['hero',hero],['ally',ally]].filter(([key,p])=>p&&distance(p,foe.point)<=contact&&(!pose[key]||now>=pose[key].end)&&now>=(foe[key+'Contact']??0));
         if(touched.length){
-          if(Math.abs(touched[0][1].x-foe.point.x)>3)foe.facing=touched[0][1].x<foe.point.x?-1:1;
+          if(Math.abs(touched[0][1].x-foe.seenX)>3)foe.facing=touched[0][1].x<foe.seenX?-1:1;
           foe.hurtAt=now;foe.poseUntil=now+(calm?180:350);
           for(const [key,p] of touched){
             foe[key+'Contact']=now+1050;
-            pose[key]={kind:'hurt',direction:foe.point.x<p.x?-1:1,start:now,end:now+(calm?170:320)};
+            pose[key]={kind:'hurt',direction:foe.seenX<p.x?-1:1,start:now,end:now+(calm?170:320)};
           }
           // One bump sound covers both characters touching during the same pass (Luna follows a step behind).
           if(now-lastTone>900){lastTone=now;tone('contact',0);}

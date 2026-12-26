@@ -87,10 +87,11 @@ export function mountSky(root, { state, fresh = [], reduced, blocked, tone = () 
     if (time - tidiedAt < 120) return; tidiedAt = time;
     const speech = boxes('.map-encounter-say, .map-encounter-clear'), foes = boxes('.map-encounter-meter, .map-encounter-body'), medals = [];
     for (const pin of root.querySelectorAll('.world-pin[data-site]')) {
-      const medal = pin.querySelector('.sky-medal').getBoundingClientRect(), stars = pin.querySelector('.world-pin-stars');
+      // 방금 깬 메달은 그림만 커졌다 돌아온다. 그림이 아니라 단추 자리로 재야 튀는 동안 흐려지지 않는다.
+      const at = pin.getBoundingClientRect(), medal = { left: at.left, right: at.right, top: at.top, bottom: at.top + at.width }, stars = pin.querySelector('.world-pin-stars');
       const away = speech.some(s => hit(medal, s)) || foes.some(f => hit(medal, f));
       pin.toggleAttribute('data-sky-yield', away);
-      if (!away && !pin.hasAttribute('data-map-label-covered')) medals.push(pin.getBoundingClientRect());
+      if (!away && !pin.hasAttribute('data-map-label-covered')) medals.push(at);
       if (stars) { const box = stars.getBoundingClientRect(); stars.toggleAttribute('data-sky-yield', speech.concat(foes).some(o => hit(box, o))); }
     }
     // 고정 HUD(달 띠·위쪽 버튼) 밑으로 들어간 악당의 공격 칸은 숨긴다.

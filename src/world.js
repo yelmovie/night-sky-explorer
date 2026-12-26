@@ -136,7 +136,7 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
       x=nx;y=ny;left-=d;
     }
     return {...encounterStage(c.id-1,c.id,c.place,{x,y}),patrolRadius:19};
-  }),progress:state.mapHits,onSave:patch=>{const before=state.mapHits;for(const id of Object.keys(patch))if(patch[id]!==before?.[id])sky.judge(id);state.mapHits={...state.mapHits,...patch};save?.();onMapHits?.(before,patch);},blocked:()=>blocked()||rewardCardDue(),reduced:()=>reduced,tone:(kind,hits)=>{if(kind!=='victory'||!rewardCardPending())tone?.(kind,hits);},say,reach:90,contact:23,canPatrol:p=>nearestEdgePoint(p).dist<=29,...encounterLook});
+  }),pins:siteNodes.map((_,id)=>{const [x,y]=pinPoint(id);return {x,y};}),marker:root.querySelector('.world-pin[data-site="1"]'),progress:state.mapHits,onSave:patch=>{const before=state.mapHits;for(const id of Object.keys(patch))if(patch[id]!==before?.[id])sky.judge(id);state.mapHits={...state.mapHits,...patch};save?.();onMapHits?.(before,patch);},blocked:()=>blocked()||rewardCardDue(),reduced:()=>reduced,tone:(kind,hits)=>{if(kind!=='victory'||!rewardCardPending())tone?.(kind,hits);},say,reach:90,contact:23,canPatrol:p=>nearestEdgePoint(p).dist<=29,...encounterLook});
   const heroPose=completed.length?loadEncounterActor('hero'):null,allyPose=completed.length?loadEncounterActor('ally'):null;
   const guardLabels=mapLabelGuard(viewport,'.world-pin, .map-companion','.floating-controls button,#world .sky-band,#world .activity-action button,#world .map-repair summary','.world-pin-name');
   function apply(dt=0){
@@ -174,8 +174,8 @@ export function mountWorld(root,state,{onSite,onHint,onStatus,onReady,onError,sa
     // frame back ~0.25 s (audio start-up), and timing from the old timestamp put the second step only 30-100 ms after the first.
     if(walking&&time-lastStep>=300){lastStep=time-lastStep<600?lastStep+300:performance.now();onStep?.();}
     if(!paused)apply(dt);
-    sky.frame(time);
     const reactions=encounters.update({hero:player,ally:rabbit,project:p=>({x:p.x*camera.scale+camera.x,y:p.y*camera.scale+camera.y}),scale:camera.scale,now:time});
+    sky.frame(time); // 악당을 옮긴 뒤에 겹침을 잰다: 먼저 재면 지도를 미는 동안 표지가 깜빡인다
     const reactionKey=[reactions.hero,reactions.ally].map(p=>p&&[p.kind,p.direction,p.frame,p.dx.toFixed(1)].join(',')).join('/');
     const progress=images.world?reveal(time):()=>0;
     // Preserve a still frame except while the newly recorded building lights up.

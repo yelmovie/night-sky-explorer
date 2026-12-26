@@ -13,6 +13,7 @@ const ready = s => Object.assign(s, { started: true, intro: true, introFilm: tru
 const saves = {
   fresh: () => ready(freshState()),
   mid: () => ready(completedState(2)),
+  foes: () => { const s = ready(completedState(5)); s.core.reportSeen = true; return s; },
   done: () => { const s = ready(completedState(5)); s.core = { connections: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, angle: 180, restored: true, reportSeen: true }; s.mapHits = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 }; s.mapRepairs = [0, 1, 2, 3, 4]; return s; },
 };
 const problems = [], audio = new Set(), log = m => console.log('PASS: ' + m);
@@ -81,6 +82,25 @@ for (const [width, height] of process.env.SKIP_GRID ? [] : [[1280, 800], [1024, 
     await context.close();
   }
 }
+
+// 악당 다섯이 모두 서 있는 지도: 한 바퀴 오가는 동안에도, 움직임을 줄여 멈춰 서 있어도, 한 손가락으로 지도를 미는 동안에도 표지와 별 줄이 흐려지지 않고 표지를 누르면 시설 창이 뜬다.
+await Promise.all([[1280, 800], [1024, 768]].flatMap(([width, height]) => [false, true].map(async reduced => {
+  const { page, context, tag } = await open('foes', { width, height, reduced });
+  assert.equal(await page.locator('.map-encounter-foe').count(), 5, tag + ' five villains');
+  await page.addStyleTag({ content: '#world .sky-medal { scale: 1.32 !important; }' }); // 방금 깬 메달이 가장 크게 튀어 오른 순간(sky-land)에도
+  const cdp = await context.newCDPSession(page), touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: height * .62 }] : [] });
+  const pan = async () => { for (const way of [-1, 1, -1, 1]) { await touch('touchStart', width / 2); for (let i = 1; i <= 20; i++) { await touch('touchMove', width / 2 + way * i * 12); await page.waitForTimeout(8); } await touch('touchEnd'); await page.waitForTimeout(120); } };
+  const [dim] = await Promise.all([page.evaluate(async () => {
+    const seen = new Set(), end = performance.now() + 4400;
+    while (performance.now() < end) { document.querySelectorAll('#world .world-pin[data-sky-yield], #world .world-pin-stars[data-sky-yield]').forEach(el => seen.add(el.closest('.world-pin').dataset.site)); await new Promise(next => setTimeout(next, 100)); }
+    return [...seen].sort();
+  }), pan()]);
+  assert.deepEqual(dim, [], tag + ' villains stay off the markers');
+  await page.locator('#world .world-pin[data-site="5"]').tap();
+  await page.locator('dialog[open] #enter-room').waitFor({ timeout: 15000 }); // 마친 시설은 시설 창이 먼저 뜬다
+  log(`${tag}: five villains keep off the markers, tap opens the site`);
+  await context.close();
+})));
 
 // 새로 시작: 현재 점(달 관측대) 탭 → 자동 걷기 → 입장.
 {
