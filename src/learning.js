@@ -209,7 +209,9 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   function pickSentence(value){
     const target=reflectionTarget();if(!target)return;
     if(lock?.locked)return lookFirst();
-    const [group,...rest]=value.split('-'),id=rest.join('-'),store=(learningUI.picks||={}),picks=(store[scene+'-'+round()]||={});
+    const [group,...rest]=value.split('-'),id=rest.join('-'),store=(learningUI.picks||={}),key=scene+'-'+round();
+    // 새로 연 화면에서는 고른 것이 아직 없다. 적어 둔 문장에서 켜진 초록 답을 이어받아야, 하나를 다시 눌러도 문장이 지워지지 않는다(12-27).
+    const picks=store[key]=Object.keys(store[key]||{}).length?store[key]:keepRight(target.groups,target.groups,{},target.obj[target.key]);
     picks[group]=id;
     const option=target.groups.find(item=>item.key===group)?.options.find(item=>item.id===id);
     if(option&&!option.ok){
@@ -449,7 +451,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
       for(const slot of movers){const index=+slot.dataset.slot,[x,y]=orbitPoint(index,(now-(starts[index]??=now))/1000*360/orbitPeriod(index));slot.style.left=x+'%';slot.style.top=y+'%';slot.style.zIndex=Math.round(y);}
       requestAnimationFrame(spin);
     });
-    $$('[data-piece]').forEach(element=>on(element,'click',()=>selectPiece(learningUI.piece===element.dataset.piece?null:element.dataset.piece)));
+    // 「특징 묶기」는 다음 행성을 저절로 골라 준다. 그 카드를 아이가 또 눌러도 고른 채로 둔다(12-27).
+    $$('[data-piece]').forEach(element=>on(element,'click',()=>selectPiece(learningUI.piece===element.dataset.piece&&round()===0?null:element.dataset.piece)));
     $$('[data-slot],[data-group]').forEach(element=>on(element,'click',()=>place(element.hasAttribute('data-slot')?+element.dataset.slot:undefined,element.dataset.group)));
     // 자리 바로 옆에 놓거나 눌러도 가장 가까운 자리가 받는다. 맞게 놓여 도는 행성은 단추가 아니라서 빠진다.
     const near=(under,event)=>under?.closest('.orbit-board')&&nearestSlot($$('button[data-slot]'),event);

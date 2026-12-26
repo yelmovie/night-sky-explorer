@@ -75,12 +75,15 @@ export function bindMapCameraPointer(surface,{camera,player,blocked,control=()=>
   if(e.button>0||blocked()||control(e.target)||pointers.size>=2)return;
   if(!pointers.size){ignoreClick=false;moved=false;drag={x:e.clientX,y:e.clientY,from:{x:camera.x,y:camera.y}};}
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pointers.size===2){const {mid,gap}=split();pinch={world:camera.world(mid),gap:Math.max(1,gap),scale:camera.scale};mark();for(const id of pointers.keys())grab(id);}
+  if(pointers.size===2){const {mid,gap}=split();pinch={world:camera.world(mid),gap:Math.max(1,gap),scale:camera.scale,mid};mark();ignoreClick=false;for(const id of pointers.keys())grab(id);}
  });
  on(surface,'pointermove',e=>{
   if(!pointers.has(e.pointerId)||blocked())return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&pointers.size===2){const {mid,gap}=split();camera.zoomAt(pinch.scale*gap/pinch.gap,pinch.world,mid,player());onMove();return;}
+  if(pinch&&pointers.size===2){const {mid,gap}=split();
+   // 쉬는 손바닥 옆에서 표지를 톡 누른 것은 확대가 아니다(12-27). 두 손가락 사이가 정말 달라진 뒤에만 뒤따르는 click을 버린다.
+   if(Math.abs(gap-pinch.gap)+Math.hypot(mid.x-pinch.mid.x,mid.y-pinch.mid.y)>=SLIP)ignoreClick=true;
+   camera.zoomAt(pinch.scale*gap/pinch.gap,pinch.world,mid,player());onMove();return;}
   if(!drag||camera.mode==='overview')return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!moved&&Math.hypot(dx,dy)<SLIP)return;

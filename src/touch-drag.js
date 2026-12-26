@@ -25,6 +25,26 @@ export function mountSlipTap(views, on) {
     on(view, 'pointercancel', event => { if (press?.id === event.pointerId) press = null; });
   });
 }
+// 손바닥이 먼저 닿아 있으면 브라우저는 다음 손가락(isPrimary가 아님)에 click을 보내지 않는다(12-27). 톡 누른 단추에 click을 한 번 넘기고, 브라우저가 뒤늦게 보내는 click은 버린다.
+// 누르는 순간 스스로 처리하는 것(공격, 방향 단추, 점프, 선 잇는 손잡이)은 pointerdown을 막거나 멈추므로 여기 오지 않는다. 1초 넘게 닿은 것은 단추에 얹힌 손바닥이다.
+export function bindPalmTap(doc) {
+  const taps = new Map();
+  let passedAt = -Infinity;
+  doc.addEventListener('pointerdown', () => { passedAt = -Infinity; }, true);
+  doc.addEventListener('pointerdown', event => { if (!event.isPrimary && event.pointerType !== 'mouse' && !event.defaultPrevented && event.target.closest?.('button,a[href],summary,label,[role="button"]')) taps.set(event.pointerId, event); });
+  doc.addEventListener('pointercancel', event => taps.delete(event.pointerId), true);
+  doc.addEventListener('pointerup', event => {
+    const down = taps.get(event.pointerId), on = down?.target;
+    taps.delete(event.pointerId);
+    if (!on?.isConnected || on.closest(':disabled') || Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) >= SLIP || event.timeStamp - down.timeStamp > 1000) return;
+    on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: down.clientX, clientY: down.clientY }));
+    passedAt = event.timeStamp;
+  });
+  doc.addEventListener('click', event => {
+    if (!event.isTrusted || !event.detail || event.timeStamp - passedAt > 500) return;
+    passedAt = -Infinity; event.preventDefault(); event.stopImmediatePropagation();
+  }, true);
+}
 // 손끝이 자리에서 조금 벗어나도 가장 가까운 자리를 찾는다(12-26). 54px까지는 태블릿에서 이웃한 두 자리의 둘레가 겹치지 않는다(1024×768에서 간격 110px).
 export function nearestSlot(slots, { clientX, clientY }, reach = 54) {
   let nearest;

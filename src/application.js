@@ -25,7 +25,7 @@ import { getStageAction, stageNext, stageGuesses, entryScene } from './progressi
 import { startActivity, noteHelp, achievementMarkup, printSheet, replaySandbox, replaySolo } from './achievement.js';
 import { appInfo, standards, learningObjectives, studentGuide, teacherGuide, sources, challenges } from './settingsContent.js';
 import { coreClaims, currentClaim, claimMarkup, evidenceCard } from './core-claims.js';
-import { holdStill, leadFinger } from './touch-drag.js';
+import { bindPalmTap, holdStill, leadFinger } from './touch-drag.js';
 import { evidenceTag, npc, npcLine, npcConversation, kitMeter, inquiryStyle, evidenceFact, introPanel, movieMarkup, mountMovie } from './quest.js';
 import { mountNpcDialogue } from './npc-dialogue.js';
 import { films, filmMarkup, mountFilm } from './films.js';
@@ -634,6 +634,7 @@ function mountCalibration() {
 // 캡처 단계에서 받아, 지도 방향 버튼처럼 이벤트를 멈추는 곳을 처음 눌러도 배경음이 시작된다.
 document.addEventListener('pointerdown', () => sound.start(), true);
 document.addEventListener('keydown', () => sound.start(), true);
+bindPalmTap(document);
 // 파이널 창이 열리면 파이널 곡으로 넘어간다. 카드 완성 징글이 아직 울리면 끊지 않고 곡을 0에서 올린다(sound.js).
 document.addEventListener('map-finale', event => { mapFinaleOpen = !!event.detail; syncMusic(); });
 render();
