@@ -130,6 +130,21 @@ test('배치 즉시 피드백은 순서와 묶기의 실제 정답 수를 따로
   assert.equal(stageReady(state, 3), true, '선택 탐구의 오답 피드백은 핵심 성취 기록을 막지 않는다');
 });
 
+test('특징 묶기에서 선택 이름은 현재 카드만 따르고 배치 기록과 오답 단서는 유지한다', () => {
+  const draft = freshState().drafts.planets;
+  draft.groups = { mercury: 'rock', venus: 'rock' };
+  const before = structuredClone(draft);
+  assert.equal(solarFeedback(draft, 1, 'earth').text, '2/8 연결 완료 · 선택: 지구');
+  assert.equal(solarFeedback(draft, 1, 'mars').text, '2/8 연결 완료 · 선택: 화성');
+  assert.equal(solarFeedback(draft, 1, null).text, '2/8 연결 완료');
+  assert.doesNotMatch(solarFeedback(draft, 0, 'mars').text, /선택:/);
+  assert.deepEqual(draft, before);
+  draft.groups.jupiter = 'rock';
+  const hint = solarFeedback(draft, 1, 'neptune');
+  assert.equal(hint.tone, 'hint');
+  assert.match(hint.text, /목성의 겉모습.*선택: 해왕성$/);
+});
+
 test('연속 별 연결은 끝점을 이어 쓰되 자기 연결과 역방향 중복은 선 수에 넣지 않는다', () => {
   const state = freshState(), draft = state.drafts.pattern;
   draft.observed = Object.values(patternRegions).flatMap(region => region.stars.slice(0, 3));

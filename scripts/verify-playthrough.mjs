@@ -121,7 +121,9 @@ try {
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
   await lookAgain('pick-zoom-look', '.zoom-compare');
   await learn('pick-zoom-look');
-  assert.ok((await stored()).drafts.moon.zoomNote.length > 3);
+  assert.equal((await stored()).drafts.moon.zoomNote, '달은 그대로이고, 더 크게 보였어요.');
+  assert.equal(await page.locator('[data-learning="pick-zoom-look"]').count(), 0);
+  assert.equal(await page.locator('#stage-next').isEnabled(), true);
   pass('Two zoom photos are followed by a judged size-versus-appearance sentence');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -285,6 +287,15 @@ try {
   assert.ok((await page.locator('#solar-feedback').textContent()).includes('지구'));
   await page.locator('[data-group="rock"]').click();
   assert.equal(await page.locator('[data-piece="mercury"]').getAttribute('aria-pressed'), 'true');
+  const savedGroups = (await stored()).drafts.planets.groups;
+  const status = page.locator('#solar-feedback');
+  assert.match(await status.innerText(), /선택: 수성$/);
+  for (const id of ['mars', 'mars', 'mercury']) {
+    await page.locator(`[data-piece="${id}"]`).tap();
+    assert.equal(await page.locator('[data-piece][aria-pressed="true"]').getAttribute('data-piece'), id);
+    assert.ok((await status.innerText()).endsWith('선택: ' + planets.find(p => p.id === id).name));
+    assert.deepEqual((await stored()).drafts.planets.groups, savedGroups);
+  }
   pass('Keyboard placement keeps focus, wrong groups identify the planet, and grouping selects the next piece');
   for (const planet of planets) await drag(page.locator(`[data-piece="${planet.id}"]`), page.locator(`[data-group="${planet.group}"]`));
   assert.deepEqual((await stored()).drafts.planets.order, solarOrder);

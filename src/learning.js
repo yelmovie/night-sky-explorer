@@ -426,7 +426,23 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     on($('#planet-rotation'),'input',event=>{learningUI.rotation=+event.target.value;$('#planet-rotation-value').textContent=event.target.value+'°';if(viewer)viewer.setView(facing(),learningUI.zoom,true);else turnPicture();});
   }
   if(scene==='s3b'){
-    function selectPiece(id){if(lock?.locked)return lookFirst();if(id&&id!==learningUI.piece)sound?.mapCue?.('piecePick');learningUI.piece=id;$$('[data-piece]').forEach(element=>{const selected=element.dataset.piece===id;element.classList.toggle('selected',selected);element.setAttribute('aria-pressed',selected);});guide();}
+    function selectPiece(id) {
+      if (lock?.locked) return lookFirst();
+      if (id && id !== learningUI.piece) sound?.mapCue?.('piecePick');
+      learningUI.piece = id;
+      $$('[data-piece]').forEach(element => {
+        const selected = element.dataset.piece === id;
+        element.classList.toggle('selected', selected);
+        element.setAttribute('aria-pressed', selected);
+      });
+      // 카드를 고를 때는 화면을 다시 그리지 않으므로 배치할 때와 같은 기준으로 이름만 갱신한다.
+      if (round() === 1) {
+        const status = $('#solar-feedback');
+        const { text } = solarFeedback(d.planets, round(), id);
+        if (status.textContent !== text) status.textContent = text;
+      }
+      guide();
+    }
     function place(slot,group){
       if(!learningUI.piece){if(slot!==undefined){d.planets.order[slot]=null;redraw();}else notify('아래에서 행성을 먼저 골라요.');return;}
       if(lock?.locked){learningUI.piece=null;return lookFirst();}
@@ -441,7 +457,6 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
         if(n>=3)showFeedback('solar-feedback',{tone:'hint',text:`조사 자료에서 ${name}보다 숫자가 작은 행성이 몇 개인지 세어 봐요. 그다음 자리예요.`});
         else if(n===2)showFeedback('solar-feedback',{tone:'hint',text:'‘조사 자료’를 열어 봐요. 숫자가 작을수록 태양과 가까워요.'});
       }
-      if(group&&learningUI.piece)showFeedback('solar-feedback',{...solarFeedback(d.planets,1),text:`${solarFeedback(d.planets,1).text} · 선택: ${planets.find(p=>p.id===learningUI.piece).name}`});
     }
     // A planet on its right ring travels along it. Each start time lives in learningUI, so a redraw does not snap the planet back.
     const starts=learningUI.orbitStart||={},movers=$$('.orbit-slot.is-correct');

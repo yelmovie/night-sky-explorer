@@ -58,15 +58,19 @@ export function nextBody(answers, currentId) {
   return -1;
 }
 
-export function solarFeedback(draft, round) {
+export function solarFeedback(draft, round, selectedId = null) {
   // The Sun (order[0]) is fixed on the board, so only the eight planets are counted.
   const items = planets.map(p => p.id);
   const placed = items.filter((id, index) => round === 0 ? draft.order[index + 1] : draft.groups[id]);
   const correct = items.filter((id, index) => round === 0 ? draft.order[index + 1] === id : draft.groups[id] === planets.find(p => p.id === id).group);
   const misplaced = planets.find(planet => draft.groups[planet.id] && draft.groups[planet.id] !== planet.group);
   const retry = round === 0 ? '주황색 테두리의 행성을 자료와 다시 비교해 봐요.' : `${misplaced?.name}의 겉모습을 조사 자료에서 다시 봐요.`;
-  return { tone: placed.length === correct.length && correct.length ? 'success' : 'hint', text:
-    correct.length === items.length ? '모두 연결했어요!' : `${correct.length}/${items.length} 연결 완료${placed.length > correct.length ? ' · ' + retry : ''}` };
+  const progress = correct.length === items.length ? '모두 연결했어요!' : `${correct.length}/${items.length} 연결 완료${placed.length > correct.length ? ' · ' + retry : ''}`;
+  const selected = round === 1 && planets.find(planet => planet.id === selectedId);
+  return {
+    tone: placed.length === correct.length && correct.length ? 'success' : 'hint',
+    text: selected ? `${progress} · 선택: ${selected.name}` : progress,
+  };
 }
 
 export function connectStars(pattern, from, to) {
