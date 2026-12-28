@@ -21,7 +21,8 @@ const scenarios = [];
 for (const scene of Array.from({ length: 5 }, (_, i) => [`s${i + 1}a`, `s${i + 1}b`]).flat())
   for (const draft of ['empty', 'filled'])
     for (const round of ['s2a', 's3a', 's4a', 's4b'].includes(scene) ? [0] : [0, 1]) scenarios.push({ scene, draft, round });
-for (const round of [0, 1]) scenarios.push({ scene: 's2b', draft: 'filled', round, variant: 'overlay' });
+for (const round of [0, 1]) scenarios.push({ scene: 's2b', draft: 'empty', round, variant: 'retry-shape' });
+for (const variant of ['night', 'light']) scenarios.push({ scene: 's2a', draft: 'empty', round: 0, variant });
 scenarios.push({ scene: 's4a', draft: 'filled', round: 0, variant: 'blocked' });
 for (const variant of ['zoom2x', 'three']) scenarios.push({ scene: 's3a', draft: 'filled', round: 0, variant });
 // 12-25 이름표 없는 행성: 특징을 하나 찾고 이름을 일찍 눌러 되묻는 글까지 나온 화면.
@@ -37,6 +38,7 @@ function fixture({ scene, draft, variant }) {
     if (scene.endsWith('b')) {
       const preserve = { 1: ['moon', 'photos'], 2: ['phases', 'captures'], 3: ['planets', 'records'], 4: ['classification', 'viewed'], 5: ['pattern', 'observed'] }[scene[1]];
       state.drafts[preserve[0]][preserve[1]] = observed[preserve[0]][preserve[1]];
+      if (scene === 's2b') Object.assign(state.drafts.phases, { cloudy: [13], changeNote: '밝은 부분이 커졌다가 작아졌어요.' });
       if (scene === 's4b') state.drafts.classification.lightTrial = observed.classification.lightTrial;
       if (scene === 's5b') state.drafts.pattern.polaris = { pointers: ['Merak', 'Dubhe'], found: true };
     }
@@ -134,6 +136,13 @@ function inspectStage() {
     }
   }
   const heading = stage.querySelector('.activity-heading'), layout = stage.querySelector('.activity-layout'), footer = stage.querySelector('.activity-footer');
+  if (stage.querySelector('.moon-review')) {
+    const moons = [...stage.querySelectorAll('.prediction-board .moon-art')].map(el => el.getBoundingClientRect());
+    const [mine, actual] = moons;
+    if (moons.length !== 2 || !mine.width || !actual.width) add('missing-comparison-moon', stage);
+    else if (mine.right > actual.left + 1 || Math.abs(mine.width - actual.width) > 2 ||
+        Math.abs(mine.height - actual.height) > 2) add('moon-comparison-layout', stage, 'Moons must be separate and the same size');
+  }
   if (heading && layout && heading.getBoundingClientRect().bottom > layout.getBoundingClientRect().top + 2) add('heading-content-overlap', heading);
   if (layout && footer && layout.getBoundingClientRect().bottom > footer.getBoundingClientRect().top + 2) add('content-footer-overlap', footer);
   const paragraphs = new Map();
@@ -169,7 +178,16 @@ try {
         const click = async selector => page.locator(selector).first().evaluate(el => el.click()); // Never scroll a hidden control into view.
         if (item.round) await click(`[data-learning="round-${item.round}"]`);
         if (item.scene === 's4a' && item.draft === 'filled') await click('.lab-body');
-        if (item.variant === 'overlay') await click('[data-learning="overlay-phase"]');
+        if (item.variant === 'retry-shape') {
+          await click(`[data-learning="guess-${item.round}"]`);
+          await click(`[data-learning="pick-shape-${item.round ? 'right' : 'half'}"]`);
+          await page.locator('.moon-review').waitFor();
+        }
+        if (item.variant === 'night' || item.variant === 'light') {
+          await click(`[data-learning="lab-mode-${item.variant}"]`);
+          await click('[data-learning="lab-step-1"]');
+          await page.locator('.moon-lab-note').waitFor();
+        }
         if (item.variant === 'blocked') await page.locator('[data-shield]').click(); // the shield is SVG: a real tap, not el.click()
         if (item.variant === 'three') { if (!await page.locator('#planet-viewer').count()) await click('[data-learning="toggle-three"]'); await page.locator('#planet-viewer canvas').waitFor(); }
         if (item.variant === 'unnamed') { if (await page.locator('#planet-viewer').count()) await click('[data-learning="toggle-three"]'); if (await page.locator('.planet-fog').count()) await click('[data-learning="clear-cloud"]'); for (const action of ['find-1', 'name-mars']) await click(`[data-learning="${action}"]`); }

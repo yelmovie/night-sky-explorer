@@ -3,21 +3,24 @@ import { nearestStar } from './star-hit.js';
 import { chapters,planets,solarOrder,bodies,planetGroups } from './data.js';
 import { photoReady,clone,track } from './state.js';
 import { noteHelp } from './achievement.js';
-import { lunarPhaseSVG, observedMoonSVG, litWord, plantFlag } from './drawing.js';
+import { observedMoonSVG, plantFlag } from './drawing.js';
 import { button,esc,icon,nextLabel,token } from './ui.js';
 import { learningUI } from './learning-ui.js';
 import { mountLessonViewport } from './stage-viewport.js';
 import { SLIP, leadFinger, mountSlipTap, mountTouchDrag, nearestSlot } from './touch-drag.js';
-import { getStageAction, stageNext, getLearningGuide, changeNotePending, cloudAsking, lockOf, questionLock } from './progression.js';
+import { getStageAction, stageNext, getLearningGuide, cloudAsking, lockOf, questionLock } from './progression.js';
 import { pageConcepts } from './curriculum.js';
-import { phaseIllumination, phaseRecordCollection, phaseRecordStrip, renderMoonStage, cloudReadout, captureLabel } from './moon-stages.js';
+import { phaseRecordStrip, renderMoonStage } from './moon-stages.js';
 import { renderSpaceStage, orbitPoint, orbitPeriod } from './space-stages.js';
 import { planetSpots, spotsLeft, isUnnamed, suspects, judgeName } from './planet-spots.js';
-import { moonSurfaceChoices, numberSpots, phaseChoices, patternChoices, zoomChoices, phaseChangeChoices, cloudChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup, keepRight, offPicture } from './reflection-chips.js';
-import { mountFogWipe, mountShieldDrag, snapDay } from './stage-gestures.js';
-import { routeDays, isCloudy, discoveryStopLabel, discoveryProgress } from './discovery-route.js';
+import { moonSurfaceChoices, numberSpots, patternChoices, zoomChoices, phaseChangeChoices, cloudChoices, dayCompareChoices, shapeChoices, lightChoices, composeReflection, choiceMarkup, keepRight, offPicture } from './reflection-chips.js';
+import { mountFogWipe, mountShieldDrag } from './stage-gestures.js';
+import { isCloudy } from './discovery-route.js';
 import { recordPhase, recordCloudy, recordPlanet, nextPlanet, classificationFeedback, nextBody, solarFeedback, connectStars ,sortBody,sortFeedback,bodyName,needsShield} from './learning-flow.js';
 import './activity-design.css';
+import './moon-lesson.css';
+import { chooseMoon, observedShapeChoices } from './moon-observation.js';
+import { predictionRecord } from './observation-records.js';
 
 const round=()=>learningUI.round;
 const regions=['cassiopeia','dipper'];
@@ -80,6 +83,11 @@ function content(s,scene){const i=round(),helpers={tabs,title,feedback,token};re
 export function learningView(s,chrome=''){
   // 12-21 실플레이: 새로고침 뒤 1a가 「전체 모습」 칸으로 열려 첫 사진을 덮어썼다. 첫 사진만 있으면 「다른 배율」 칸으로 연다.
   if(s.scene==='s1a'&&!learningUI.enteredS1a){learningUI.enteredS1a=true;if(s.drafts.moon.photos[0]&&!s.drafts.moon.photos[1])learningUI.round=1;}
+  if(s.scene==='s2b' && learningUI.moonResume!==s.drafts.phases){
+    learningUI.moonResume=s.drafts.phases;
+    const p=s.drafts.phases.predictions;
+    if(p[14].reflection && p[14].original && !p[24].reflection) learningUI.round=1;
+  }
   const n=+s.scene[1],part=s.scene.at(-1),c=chapters[n-1],v=content(s,s.scene),next=stageNext(s,learningUI);
   const concept=pageConcepts[s.scene],guide=getLearningGuide(s,learningUI);
   const stepName=c.steps[part==='a'?0:1];
@@ -202,12 +210,13 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     if(scene==='s4a'&&d.classification.lightTrial)return {groups:lightChoices(),obj:d.classification.lightTrial,key:'conclusion'};
     if(scene==='s1b')return {groups:moonSurfaceChoices(d.moon.comparisons[round()].spots),obj:d.moon.comparisons[round()],key:'observation'};
     if(scene==='s5a'&&round()<2)return {groups:shapeChoices(regions[round()]),obj:(d.pattern.shapes||={}),key:regions[round()]};
-    if(scene==='s2b')return {groups:phaseChoices(day(),prediction().original),obj:prediction(),key:'reflection'};
+    if(scene==='s2b')return {groups:observedShapeChoices(day()),obj:prediction(),key:'reflection'};
     if(scene==='s5b')return {groups:patternChoices(regions[round()],pattern().lines),obj:pattern(),key:'reflection'};
     return null;
   }
   function pickSentence(value){
     const target=reflectionTarget();if(!target)return;
+    if(scene==='s2b' && (!prediction().original || !prediction().revealed || prediction().reflection)) return;
     if(lock?.locked)return lookFirst();
     const [group,...rest]=value.split('-'),id=rest.join('-'),store=(learningUI.picks||={}),key=scene+'-'+round();
     // 새로 연 화면에서는 고른 것이 아직 없다. 적어 둔 문장에서 켜진 초록 답을 이어받아야, 하나를 다시 눌러도 문장이 지워지지 않는다(12-27).
@@ -216,44 +225,26 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     const option=target.groups.find(item=>item.key===group)?.options.find(item=>item.id===id);
     if(option&&!option.ok){
       track(s,'retries');sound?.play('retry');
-      if(!lock)learningUI.rest=Date.now()+2500; // 다 마친 뒤 복습
-      // 겹친 그림과 기준선은 걷어 둔다. 다시 겹쳐 보면 열린다.
-      else{lock.press('pick',{missed:true});learningUI.overlayVisible=false;if(scene==='s5b')pattern().showReference=false;}
+      if(lock){lock.press('pick',{missed:true});if(scene==='s5b')pattern().showReference=false;}
+      else if(!scene.startsWith('s2'))learningUI.rest=Date.now()+2500; // 달은 힌트를 읽고 바로 다시 고른다
     }
     const sentence=composeReflection(target.groups,picks);
     target.obj[target.key]=sentence;
-    if(sentence){sound?.play('success');track(s,'reviews');learningUI.tapGuard=Date.now()+400;}
+    if(sentence){sound?.play('success');track(s,'reviews');if(!scene.startsWith('s2'))learningUI.tapGuard=Date.now()+400;}
     // 흐린 날: 「관측 못함」을 고르면 그날을 관측 못함으로 적고 담는 도구로 돌아간다.
     if(sentence&&target.cloud){delete picks.cloud;writeCloudy(d.phases.day,true);}
     redraw();
   }
   function captureDay(day){
-    // 달은 날짜 차례대로 관측한다: 빛나는 날짜보다 뒤의 관측일은 모습만 보여 주고 담지 않는다(아무 날짜나 연타해 넘기지 않게, Q4).
-    const next=discoveryProgress(d.phases.captures,d.phases.cloudy).next;
-    if(routeDays.includes(day)&&!d.phases.captures.includes(day)&&!d.phases.cloudy.includes(day)&&day!==next){
-      updateDay();commit();notify(`달은 날짜 차례대로 관측해요. ${next}일째부터 담아 봐요.`);
-      learningUI.rest=Date.now()+2500;restChoices();return;
-    }
-    // 흐린 날: 달 그림을 담지 않는다. 처음에는 어떻게 적을지 묻는 문장이 도구 자리에 나오고(다시 그림), 그다음부터는 바로 적는다.
-    if(isCloudy(d.phases,day)){if(!cloudAsking(d.phases))writeCloudy(day);return redraw();}
-    const captureButton = $('#capture-phase');
-    const restoreFocus = document.activeElement === captureButton;
-    if (recordPhase(d.phases, day)) {
+    // A date is a single tap. Reopening it never counts twice. The journal sorts the photos.
+    d.phases.day=day;
+    if(isCloudy(d.phases,day)){
+      if(!cloudAsking(d.phases))writeCloudy(day);
+    }else if(recordPhase(d.phases,day)){
       sound?.play('capture');
-      track(s, 'observations');
-      $('#capture-strip').innerHTML = phaseRecordCollection(d.phases.captures, d.phases.cloudy);
-      const stop = $(`[data-learning="seek-day-${day}"]`);
-      if (stop) {
-        stop.classList.add('discovered');
-        stop.setAttribute('aria-label', discoveryStopLabel(day, true));
-        stop.querySelector('span').textContent = '✓';
-      }
+      track(s,'observations');
     }
-    updateDay();
-    commit();
-    // 여섯 날을 다 담으면 담는 도구 자리에 「달라진 모습」 고르기가 나오도록 다시 그린다(2026-12-11).
-    if (changeNotePending(s)) return redraw();
-    if (restoreFocus && captureButton.disabled) $('#screen-title').focus({ preventScroll: true });
+    redraw();
   }
   // chimed: 맞는 문장을 골라 적는 때는 정답 차임이 이미 울렸다. 같은 순간 담기 소리를 또 내면 차임이 끊긴다(12-22 소리 겹침 점검).
   function writeCloudy(day,chimed=false){if(!recordCloudy(d.phases,day))return;if(!chimed)sound?.play('capture');track(s,'observations');notify(`${day}일째는 관측 못함으로 적었어요.`);}
@@ -283,7 +274,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
         const focus=dayButton?`[data-compare-day="${dayButton.dataset.compareDay}"]`:`[data-learning="${chip.dataset.learning}"]`;
         host.innerHTML=body();host.querySelector(focus)?.focus({preventScroll:true});
         commit();
-        const opener=$('#phase-compare');if(opener)opener.textContent=`+1 두 날 비교${c.note?' ✓':''}`;
+        const opener=$('#phase-compare');if(opener)opener.textContent=`두 날 비교${c.note?' ✓':''}`;
       });
     });
   }
@@ -299,24 +290,44 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   function action(a){
     if(advancing&&(a.startsWith('kind-')||a.startsWith('reason-')))return;
     if(a!=='capture-phase'&&!a.startsWith('day-'))sound?.play(a.startsWith('capture-')?'capture':a.startsWith('record-')?'discover':'click');
-    if(a.startsWith('round-')){learningUI.round=+a.at(-1);learningUI.body=0;learningUI.selectedStar=null;learningUI.inspectedBody=null;learningUI.piece=null;learningUI.overlayVisible=false;redraw();return;}
+    if(a.startsWith('round-')){learningUI.round=+a.at(-1);learningUI.body=0;learningUI.selectedStar=null;learningUI.inspectedBody=null;learningUI.piece=null;redraw();return;}
     if(a.startsWith('pan-')){pan(...{up:[0,-8],down:[0,8],left:[-8,0],right:[8,0]}[a.slice(4)]);return;}
-    if(a==='capture-moon'){const m=d.moon;if(!photoReady(m))return;if(round()===1&&!m.photos[0])return notify('먼저 전체 모습 사진을 한 장 담아요.');if(m.photos.some((p,j)=>j!==round()&&Math.abs(p.zoom-m.zoom)<.09))return notify('이번에는 배율을 조금 바꾸어서 찍어요.');m.photos[round()]={x:m.x,y:m.y,zoom:m.zoom,focus:m.focus};track(s,'observations');if(round()===0)learningUI.round=1;redraw();return;}
-    if(a.startsWith('spot-')){const [,x,y]=a.split('-');spot(+x,+y);return;}
-    if(a.startsWith('seek-day-')){const value=Number(a.split('-').at(-1));d.phases.day=value;captureDay(value);return;}
-    if(a.startsWith('day-')){d.phases.day=Number(a.split('-').at(-1));redraw();return;}
-    if(a==='capture-phase'){captureDay(d.phases.day);return;}
-    if(a.startsWith('side-')){
-      prediction().side=a.slice(5);
-      (learningUI.predictionAdjusted||={})[round()]=true;
+    if(a==='fit-moon'){
+      const m=d.moon;
+      const other=m.photos[1-round()]?.zoom;
+      // 한 번에 가운데와 초점을 맞추되 사진은 학생이 직접 담는다.
+      const target=round()===0?1.4:2.2;
+      const zoom=Math.abs(other-target)<.1 ? (target===1.4?1.7:1.4) : target;
+      Object.assign(m,{x:0,y:0,focus:72,zoom});
       redraw();return;
     }
-    if(a==='reveal-phase'){const p=prediction();p.original||={amount:p.amount,side:p.side};p.revealed=true;p.overlay=true;learningUI.overlayVisible=false;redraw();return;}
-    if(a==='overlay-phase'){prediction().overlay=true;track(s,'reviews');learningUI.overlayVisible=!learningUI.overlayVisible;look();redraw();return;}
+    if(a==='capture-moon'){const m=d.moon;if(!photoReady(m))return;if(round()===1&&!m.photos[0])return notify('먼저 전체 모습 사진을 한 장 담아요.');if(m.photos.some((p,j)=>j!==round()&&Math.abs(p.zoom-m.zoom)<.09))return notify('이번에는 배율을 조금 바꾸어서 찍어요.');m.photos[round()]={x:m.x,y:m.y,zoom:m.zoom,focus:m.focus};track(s,'observations');if(round()===0)learningUI.round=1;redraw();return;}
+    if(a.startsWith('spot-')){const [,x,y]=a.split('-');spot(+x,+y);return;}
+    if(a.startsWith('lab-mode-')){
+      learningUI.moonMode=a.slice(9);
+      learningUI.moonStep=0;
+      redraw();return;
+    }
+    if(a.startsWith('lab-step-')){learningUI.moonStep=Number(a.at(-1));redraw();return;}
+    if(a.startsWith('seek-day-')){captureDay(Number(a.slice(9)));return;}
+    if(a.startsWith('day-')){d.phases.day=Number(a.slice(4));redraw();return;}
+    if(a==='capture-phase'){captureDay(d.phases.day);return;}
+    if(a.startsWith('guess-')){
+      if(chooseMoon(prediction(),day(),Number(a.slice(6)))){
+        delete learningUI.picks?.['s2b-'+round()];
+        track(s,'observations');
+        redraw();
+      }
+      return;
+    }
     if(a.startsWith('planet-')){choosePlanet(a.slice(7));track(s,'observations');redraw();return;}
     if(a==='clear-cloud'){learningUI.revealed[d.planets.selected]=true;sound?.play('discover');redraw();return;}
     if(a==='toggle-three'){learningUI.three=!learningUI.three;learningUI.threeUnavailable=false;if(learningUI.three)track(s,'observations');commit();render();return;}
-    if(a==='phase-note'){const p=prediction();dialog(scene==='s2b'?'앞선 달 관측 기록':'모은 달 관측 기록',`${phaseRecordStrip(d.phases.captures,d.phases.cloudy)}${scene==='s2b'&&p.original?`<p>내 예상: 밝은 부분이 ${litWord(p.original.amount)} · ${p.original.side==='right'?'오른쪽':'왼쪽'}이 밝아요</p>`:''}${compareLine()}`);return;}
+    if(a==='phase-note'){
+      const p=d.phases;
+      dialog('달 관찰 기록', phaseRecordStrip(p.captures,p.cloudy) + compareLine() + predictionRecord(p));
+      return;
+    }
     if(a==='phase-compare'){openPhaseCompare();return;}
     if(a==='body-note'){
       // 4a 가림판 실험에서 내가 본 것을 한 번에 보여 준다(분류판의 근거).
@@ -365,56 +376,8 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
     on($('#scope-drag'),'pointerup',e=>{if(hand.up(e)==='tap'){const r=$('.scope-lens').getBoundingClientRect(),moon=$('#scope-moon');pan((r.left+r.width/2-e.clientX)/moon.offsetWidth*100,(r.top+r.height/2-e.clientY)/moon.offsetHeight*100);}});on($('#scope-drag'),'pointercancel',e=>hand.up(e));on($('#scope-drag'),'keydown',e=>{const v={ArrowUp:[0,-8],ArrowDown:[0,8],ArrowLeft:[-8,0],ArrowRight:[8,0]}[e.key];if(v){e.preventDefault();pan(...v);}});}
   mountSlipTap($$('#surface-moon,#star-view,.orbit-board,.group-targets,.sort-bins'),on);
   if(scene==='s1b'){on($('#surface-moon'),'click',e=>{const r=e.currentTarget.getBoundingClientRect();spot((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);});}
-  function updateDay(){
-    const day = d.phases.day;
-    const cloudy = isCloudy(d.phases, day);
-    const illumination = cloudy ? cloudReadout : phaseIllumination(day);
-    const slider = $('#phase-day');
-    // 여섯 날을 다 담고 문장을 고르는 동안에는 담는 도구(막대·기록 단추)가 없다.
-    if (slider) {
-      slider.value = day;
-      slider.setAttribute('aria-valuetext', `${day}일째, ${illumination}`);
-      $('#phase-day-value').textContent = day + '일째';
-    }
-    $('#day-label').textContent = day + '일째';
-    $('#phase-count').textContent = illumination;
-    $('#phase-moon-image').innerHTML = observedMoonSVG(day);
-    $('#phase-moon').classList.toggle('is-cloudy', cloudy);
-    viewer?.setDay(day);
-    const capture = $('#capture-phase');
-    if (capture) { capture.disabled = d.phases.captures.includes(day) || d.phases.cloudy.includes(day); capture.querySelector('span').textContent = captureLabel(cloudy && d.phases.cloudy.length > 0); } // 처음 만난 흐린 날에는 답(관측 못함)을 단추에 먼저 쓰지 않는다
-    if ($('#phase-compare')) $('#phase-compare').disabled = d.phases.captures.length < 2;
-    $$('.discovery-stops button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.learning===`seek-day-${day}`)));
-  }
-  if(scene==='s2a'){
-    updateDay();
-    import('./lunar-globe.js').then(({mountLunarGlobe})=>{
-      if(!disposed) viewer = mountLunarGlobe($('#phase-moon'), d.phases.day);
-    }).catch(()=>{});
-    on($('#phase-day'),'input',e=>{d.phases.day=+e.target.value;updateDay();commit();});
-    on($('#phase-day'),'change',e=>{
-      const target=snapDay(+e.target.value,routeDays,[...d.phases.captures,...d.phases.cloudy]);
-      if(target!==undefined){d.phases.day=target;captureDay(target);}
-      else if(cloudAsking(d.phases))redraw(); // 막대를 흐린 날에 놓으면 어떻게 적을지 묻는다
-    });
-  }
   if(scene==='s3a'&&$('.planet-fog')){const id=d.planets.selected;requestAnimationFrame(()=>{if(!disposed)mountFogWipe($('.planet-fog'),{signal:gestures.signal,onReveal(){if(disposed||d.planets.selected!==id)return;learningUI.revealed[id]=true;sound?.play('discover');redraw();}});});}
   if(scene==='s4a')mountShieldDrag($('.light-lab-art'),{blocked:lightBlocked(),signal:gestures.signal,onChange:setShield});
-  if(scene==='s2b'){
-    const adjustment=$('.prediction-disclosure');
-    if(adjustment){
-      adjustment.open=learningUI.predictionDisclosure===day();
-      on(adjustment,'toggle',()=>learningUI.predictionDisclosure=adjustment.open?day():null);
-    }
-    on($('#prediction-amount'),'input',e=>{
-      prediction().amount=+e.target.value;
-      (learningUI.predictionAdjusted||={})[round()]=true;
-      $('#prediction-amount-value').textContent=litWord(+e.target.value);
-      $('#prediction-moon').innerHTML=lunarPhaseSVG(prediction().amount,prediction().side);
-      $('[data-learning="reveal-phase"]')?.removeAttribute('disabled');
-      commit();
-    });
-  }
   if(scene==='s3a'){
     // 이름표 없는 목성은 줄무늬가 앞에 오게 세운다. 소용돌이가 앞에 있으면 특징 하나로 끝나서 「하나 더」 찾아볼 일이 없다.
     const facing=()=>learningUI.rotation+(d.planets.selected==='jupiter'&&isUnnamed('jupiter',d.planets.records)?120:0);
@@ -576,7 +539,7 @@ export function mountLearning(root,ctx){const {state:s,save,render,notify,dialog
   }
   guide();
   // 힌트를 읽거나 근거를 다시 보는 동안 고르기 단추가 잠시 쉰다. 벌점·기록 없음(Q4 연타 방지).
-  function restChoices(){const left=(learningUI.rest||0)-Date.now(),buttons=$$('.sentence-chip,.discovery-stops button');if(left<=0)return;buttons.forEach(b=>b.disabled=true);setTimeout(()=>{if(!disposed)buttons.forEach(b=>b.disabled=false);},left);}
+  function restChoices(){if(scene.startsWith('s2'))return;const left=(learningUI.rest||0)-Date.now(),buttons=$$('.sentence-chip,.discovery-stops button');if(left<=0)return;buttons.forEach(b=>b.disabled=true);setTimeout(()=>{if(!disposed)buttons.forEach(b=>b.disabled=false);},left);}
   restChoices();
   // 연타 보호(12-22): 문장을 맞게 고른 직후 0.4초는 도구 칸이 눌리지 않는다. 고르기 단추 자리에 새로 나온 날짜·기록 단추가 두 번째 누름을 받아 넘어가지 않게.
   {const left=(learningUI.tapGuard||0)-Date.now(),box=$('.toolbox');if(left>0&&box){box.style.pointerEvents='none';setTimeout(()=>{if(!disposed)box.style.pointerEvents='';},left);}}

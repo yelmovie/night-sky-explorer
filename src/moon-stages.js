@@ -1,11 +1,14 @@
 import { discoveryRoute, isCloudy } from './discovery-route.js';
 import './discovery-route.css';
 import { representativeDays, moonRecordStrip } from './observation-records.js';
-import { moonSVG, lunarPhaseSVG, observedMoonSVG, phase, litWord } from './drawing.js';
+import { moonSVG, lunarPhaseSVG, observedMoonSVG } from './drawing.js';
 import { learnButton as b, range, imageFor, icon } from './ui.js';
 import './moon-stages.css';
-import { moonSurfaceChoices, phaseChoices, zoomChoices, phaseChangeChoices, cloudChoices, choiceMarkup } from './reflection-chips.js';
-import { zoomNotePending, changeNotePending, cloudAsking, predictionTouched } from './progression.js';
+import { moonDay, moonOptions, comparisonText, clueDays, observedShapeChoices } from './moon-observation.js';
+import { moonLab } from './moon-lab.js';
+import './moon-lab.css';
+import { moonSurfaceChoices, zoomChoices, phaseChangeChoices, cloudChoices, choiceMarkup } from './reflection-chips.js';
+import { zoomNotePending, changeNotePending, cloudAsking } from './progression.js';
 
 const comparisonReady = card => card.spots.length >= 2 && card.observation.trim().length >= 3;
 const spotChoices = [[26, 27, '왼쪽 위'], [67, 29, '오른쪽 위'], [69, 65, '오른쪽 아래'], [32, 68, '왼쪽 아래']];
@@ -17,11 +20,6 @@ function surfaceDetail(point) {
 }
 
 export const phaseRecordStrip = moonRecordStrip;
-export const phaseRecordCollection = (days, cloudy = []) => `<section class="lunar-records" aria-label="날짜순 달 관측 기록"><p class="flow-progress">담은 달 ${Math.min(days.length, 6)}/6</p>${moonRecordStrip(representativeDays(days), cloudy)}</section>`;
-export const cloudReadout = '구름에 가려 안 보여요';
-export const captureLabel = cloudy => cloudy ? '관측 못함 기록' : '이 모습 기록';
-export const phaseIllumination = day => `밝은 부분이 ${litWord(phase(day).amount)}`;
-
 export function renderMoonStage(s, scene, i, ui, helpers) {
   const { tabs } = helpers;
   const d = s.drafts;
@@ -44,7 +42,8 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
       // 두 장을 담은 직후에는 조작 막대 자리에 비교 질문을 둔다(칸 높이를 늘리지 않는다). 답하면 막대가 돌아온다.
       tools = `
         ${asking ? choiceMarkup(zoomChoices(), ui.picks?.['s1a-' + i], m.zoomNote) : `${range('배율', 'moon-zoom', 1, 3, m.zoom, .1, '×')}${range('초점', 'moon-focus', 0, 100, m.focus)}
-        ${b(`${icon('camera')} <span>사진 담기</span>`, 'capture-moon', 'secondary', 'id="capture-moon"')}`}
+        <div class="moon-shot-row">${b(i === 1 && m.photos[0] ? '배율 바꾸기' : '자동 맞춤', 'fit-moon', 'secondary', 'id="fit-moon"')}
+        ${b(`${icon('camera')} <span>사진 담기</span>`, 'capture-moon', 'secondary', 'id="capture-moon"')}</div>`}
         <div class="photo-grid">${[0, 1].map(j => {
           const photo = m.photos[j];
           return `<div class="photo-mini ${photo ? 'is-recorded' : 'is-empty'}" aria-label="${j + 1}번 사진 ${photo ? '저장됨' : '촬영 전'}">${photo ? moonSVG() : `<span class="photo-placeholder" aria-hidden="true">${icon('camera', 24)}</span>`}<b>${photo ? photo.zoom + '×' : j + 1}</b></div>`;
@@ -71,52 +70,93 @@ export function renderMoonStage(s, scene, i, ui, helpers) {
 `;
       break;
     }
-    case 's2a': {
-      const p = d.phases;
-      instruction = '여러 날의 달 모습을 모아요.';
-      // 12-22: 흐린 날은 달 대신 구름을 보여 준다. 처음 만난 흐린 날에는 도구 자리에 「어떻게 적을까요?」가 나오고, 그다음부터는 기록 단추로 바로 적는다.
-      const cloudy = isCloudy(p, p.day);
-      main = `<div class="phase-display">
-        <header class="lunar-readout"><span class="date-tag" id="day-label">${p.day}일째</span><span id="phase-count">${cloudy ? cloudReadout : phaseIllumination(p.day)}</span></header>
-        <div id="phase-moon" class="${cloudy ? 'is-cloudy' : ''}"><div id="phase-moon-image">${observedMoonSVG(p.day)}</div><span id="phase-cloud" class="cloud-mark" aria-hidden="true"></span></div>
-        </div>
-        <div id="capture-strip">${phaseRecordCollection(p.captures, p.cloudy)}</div>`;
-      // 「두 날 비교」는 선택 활동이라 완료 조건과 무관하다. 기록 버튼과 한 줄에 두어 칸 높이를 늘리지 않는다.
-      // 여섯 날을 다 담으면 담는 도구 대신 달라진 모습을 고르는 문장이 나온다(담은 그림 띠가 근거).
-      tools = cloudAsking(p) ? choiceMarkup(cloudChoices(), ui.picks?.['s2a-' + i], '', { compact: true })
-        : changeNotePending(s) ? choiceMarkup(phaseChangeChoices(), ui.picks?.['s2a-' + i], p.changeNote, { compact: true }) : `${discoveryRoute(p.captures, p.day, p.cloudy)}${range('관찰 시점', 'phase-day', 0, 29, p.day, 1, '일째')}
-        <div class="phase-comparison-actions">${b(`${icon('camera')} <span>${captureLabel(cloudy)}</span>`, 'capture-phase', 'secondary', `id="capture-phase" ${p.captures.includes(p.day) || p.cloudy.includes(p.day) ? 'disabled' : ''}`)}
-        ${b(`+1 두 날 비교${p.compare.note ? ' ✓' : ''}`, 'phase-compare', 'secondary', `id="phase-compare" ${p.captures.length < 2 ? 'disabled' : ''}`)}</div>`;
-      break;
-    }
-    case 's2b': {
-      const day = i === 0 ? 14 : 24, p = d.phases.predictions[day];
-      instruction = `${day}일째 달을 예상하고 비교해요.`;
-      main = `${tabs(['14일째 예상', '24일째 예상'], [14, 24].map(day => {
-        const prediction = d.phases.predictions[day];
-        return prediction.revealed && prediction.overlay && prediction.reflection.trim().length >= 3;
-      }))}
-        <div class="prediction-board ${ui.overlayVisible ? 'is-overlay' : ''} ${p.revealed ? '' : 'is-predicting'}">
-          <figure class="prediction-card prediction-mine"><h3><i aria-hidden="true"></i>내 예상</h3><div class="prediction-visual" id="prediction-moon">${lunarPhaseSVG(p.amount, p.side)}</div></figure>
-          ${p.revealed ? `<figure class="prediction-card prediction-evidence"><h3><i aria-hidden="true"></i>관측 자료</h3><div class="prediction-visual">${observedMoonSVG(day)}</div></figure>` : ''}
-        </div>
-`;
-      const adjust = `<div class="prediction-adjust">${range('밝은 부분', 'prediction-amount', 0, 100, p.amount, 1).replace(/(<output[^>]*>)[^<]*/, '$1' + litWord(p.amount))}
-        <div class="choice-grid two" role="group" aria-label="밝은 쪽 고르기">${['left','right'].map(side => {
-          const label = side === 'left' ? '왼쪽' : '오른쪽';
-          return b(`${lunarPhaseSVG(50, side)} ${label}`, 'side-' + side, p.side === side ? 'choice-card selected' : 'choice-card', `aria-pressed="${p.side === side}" aria-label="${label}이 밝은 달"`);
-        }).join('')}</div></div>`;
-      const reference = b(`${icon('book')} 관측 기록`, 'phase-note', 'secondary');
-      const choices = choiceMarkup(phaseChoices(day, p.original), ui.picks?.['s2b-' + i], p.reflection, {compact: true});
-      // 12-12 T1(조작 화면 80자): 고른 뒤에도 문장 단추를 그대로 두고 고른 단추만 표시한다(결과 글·「다시 비교하기」 접기 없앰).
-      tools = p.revealed
-        ? `${choices}
-          <div class="phase-comparison-actions">${b(ui.overlayVisible ? '나란히 보기' : '겹쳐서 비교', 'overlay-phase', 'secondary')}${reference}</div>
-          <details class="prediction-disclosure"><summary>모형 조절</summary>${adjust}</details>`
-        : `${adjust}${b('예상 저장 · 관측', 'reveal-phase', 'secondary', predictionTouched(s, ui, i) ? '' : 'disabled')}${reference}`;
-      break;
-    }
+    case 's2a': return observationStage(s, ui);
+    case 's2b': return predictionStage(d.phases, i, ui, tabs);
     default: return null;
   }
+  return { main, tools, instruction };
+}
+
+function observationStage(state, ui) {
+  const p = state.drafts.phases, day = p.day, cloudy = isCloudy(p, day);
+  const askCloud = cloudAsking(p), askChange = changeNotePending(state);
+  const mode = ui.moonMode || 'days';
+  const tabs = [['days', '날짜별 달'], ['night', '보름달의 하룻밤'], ['light', '햇빛과 달']];
+  const nav = `<div class="moon-modes" role="group" aria-label="달 살펴보기">${tabs.map(([id, title]) =>
+    `<button type="button" aria-pressed="${mode === id}" data-learning="lab-mode-${id}">${title}</button>`).join('')}</div>`;
+  if (mode !== 'days') {
+    const light = mode === 'light';
+    const instruction = light ? '달의 위치를 바꿔 지구에서 보이는 모양을 살펴봐요.' : '시각을 바꿔 보름달을 찾아봐요.';
+    return {
+      instruction,
+      main: `${nav}<div class="moon-window">${moonLab(mode, ui.moonStep || 0)}</div>`,
+      tools: `<div class="moon-explain"><h2>${light ? '달 모양은 왜 바뀔까요?' : '같은 날에 본 보름달'}</h2>
+        ${light ? '<p><b>노란 화살표</b>는 햇빛이에요. 달은 태양을 향한 반쪽이 밝아요.</p><p><b>초록 화살표</b>는 달에서 반사되어 지구로 오는 빛이에요.</p><p>달이 지구 둘레를 돌면 밝은 반쪽 중 우리가 보는 부분이 달라져요.</p>'
+        : '<p>남쪽을 보고 서면 왼쪽은 동쪽, 오른쪽은 서쪽이에요.</p><p>하룻밤에는 달의 <b>자리</b>가 바뀌어요. 여러 날을 비교하면 달의 <b>모양</b>도 달라 보여요.</p><p>계절에 따라 뜨는 곳과 높이는 달라져요.</p>'}
+        ${b('날짜별 달로 돌아가기', 'lab-mode-days', 'secondary', 'id="moon-return"')}</div>`,
+    };
+  }
+  const { name, sky, shape } = moonDay(day);
+  const saved = p.captures.includes(day) || p.cloudy.includes(day);
+  const explore = !askCloud && !askChange && (p.changeNote || state.evidence[2] || ui.moonAgain || Object.values(p.predictions).some(q => q.revealed));
+  const arrows = delta => explore ? `<button type="button" class="moon-shift" data-learning="day-${day + delta}" aria-label="${delta < 0 ? '하루 전' : '하루 뒤'}" ${day + delta < 0 || day + delta > 29 ? 'disabled' : ''}>${icon(delta < 0 ? 'back' : 'arrow', 26)}</button>` : '';
+  const main = `${nav}<div class="moon-window moon-observe">
+    <h2 id="day-label">${day}일째 · ${cloudy ? '흐린 날' : name}</h2>
+    <div class="moon-focus">${arrows(-1)}
+      <div id="phase-moon" class="${cloudy ? 'is-cloudy' : ''}">
+        ${cloudy ? '<span id="phase-cloud" class="cloud-mark" role="img" aria-label="구름이 가린 하늘"></span>' : `<div id="phase-moon-image">${observedMoonSVG(day)}</div>`}
+      </div>${arrows(1)}
+    </div>
+    <div class="moon-caption" aria-live="polite"><b id="phase-count">${cloudy ? '구름에 가려 보이지 않아요.' : shape}</b>
+      <span>${cloudy ? '달을 보지 못한 날도 기록해요.' : '한반도 관찰 예시 · ' + sky}</span>
+    </div>
+    ${askChange ? `<div id="capture-strip" class="lunar-records">${moonRecordStrip(representativeDays(p.captures), p.cloudy)}</div>` : ''}
+  </div>`;
+  let tools;
+  if (askCloud || askChange) {
+    const groups = askCloud ? cloudChoices() : phaseChangeChoices();
+    tools = choiceMarkup(groups, ui.picks?.['s2a-0'], '', { compact: true });
+  } else {
+    tools = `<div class="moon-journal">
+      <h2>나의 달 관찰 기록 <b>${p.captures.length < 6 ? p.captures.length + ' / 6' : p.captures.length + '장 ✓'}</b></h2>
+      <div id="capture-strip">${discoveryRoute(p.captures, day, p.cloudy)}</div>
+      <p>달이 거의 안 보이는 삭을 0일째로 잡았어요.</p>
+      ${explore ? `<div class="moon-extras">${b(saved ? '기록했어요 ✓' : cloudy ? '관측 못함 기록' : '이 날 기록', 'capture-phase', 'secondary', `id="capture-phase" ${saved ? 'disabled' : ''}`)}
+        ${b('두 날 비교' + (p.compare.note ? ' ✓' : ''), 'phase-compare', 'secondary', `id="phase-compare" ${p.captures.length < 2 ? 'disabled' : ''}`)}</div>` : ''}
+    </div>`;
+  }
+  return { main, tools, instruction: '날짜를 눌러 여러 날의 달을 기록해요.' };
+}
+
+function predictionStage(phases, index, ui, tabs) {
+  const day = index ? 24 : 14, p = phases.predictions[day];
+  const nav = tabs(['14일째 예상', '24일째 예상'], [14, 24].map(d => {
+    const q = phases.predictions[d];
+    return q.original && q.revealed && q.overlay && q.reflection.trim().length >= 3;
+  }));
+  const reference = b(`${icon('book')} 관찰 기록 보기`, 'phase-note', 'secondary');
+  const instruction = `${day}일째 달을 예상하고 비교해요.`;
+  if (!p.revealed || !p.original) {
+    const clues = [...clueDays(phases.captures, day), day].sort((a,b) => a-b);
+    const main = `${nav}<div class="moon-window moon-puzzle"><h2>물음표 자리에 어떤 달이 올까요?</h2>
+      <div class="moon-clues">${clues.map(d => `<figure class="${d === day ? 'moon-missing' : ''}"><div>${d === day ? '?' : observedMoonSVG(d)}</div><figcaption>${d}일째</figcaption></figure>`).join('')}</div>
+      <p>${day === 14 ? '보름달이 될 때까지 밝은 부분이 점점 커져요.' : '보름달이 지나면 밝은 부분이 점점 작아져요.'}</p></div>`;
+    const tools = `<h2 class="moon-prompt">${day}일째 달을 골라요.</h2>
+      <div class="moon-options" role="group" aria-label="예상할 달 고르기">${moonOptions[day].map(({ amount, side, label }, i) =>
+        `<button type="button" data-learning="guess-${i}" aria-label="${label}"><span aria-hidden="true">${lunarPhaseSVG(amount, side)}</span>${label}</button>`).join('')}</div>${reference}`;
+    return { main, tools, instruction };
+  }
+  const mine = p.original;
+  const main = `${nav}<div class="moon-window moon-review">
+    <div class="prediction-board">
+      <figure class="prediction-card prediction-mine"><h3>내 예상</h3><div class="prediction-visual" id="prediction-moon">${lunarPhaseSVG(mine.amount, mine.side)}</div></figure>
+      <figure class="prediction-card prediction-evidence"><h3>${day}일째 관찰한 달</h3><div class="prediction-visual">${observedMoonSVG(day)}</div></figure>
+    </div>
+    <p role="status">${comparisonText(day, mine)}</p></div>`;
+  const groups = observedShapeChoices(day);
+  const choice = choiceMarkup(groups, ui.picks?.['s2b-' + index], p.reflection, { compact: true });
+  const oldNote = p.reflection && !groups[0].options.some(option => option.ok && p.reflection.includes(option.text));
+  const tools = `${oldNote ? '<p class="moon-saved">이전에 관찰한 내용이 기록에 있어요.</p>' : p.reflection ? choice.replaceAll('<button ', '<button disabled ') : choice}
+    ${p.reflection && !oldNote ? '<p class="moon-saved">✓ 관찰 기록에 담았어요.</p>' : ''}${reference}`;
   return { main, tools, instruction };
 }

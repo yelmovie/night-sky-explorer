@@ -31,9 +31,25 @@ for(const time of [1,2]){
   assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,`replay ${time} starts with nothing chosen`);
   await page.locator('[data-learning="pick-change-wax-wane"]').click();await click('map');
 }}
+// 지난 관찰을 하루씩 더 살펴볼 때, 명시적으로 기록한 날만 추가한다.
+{
+  const f=completedState(2);
+  f.scene=f.resume='s2a';f.settings.reducedMotion=true;
+  await page.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[SAVE_KEY,f]);
+  await page.reload();
+  await page.locator('[data-learning="day-4"]').click();
+  assert.deepEqual(JSON.parse(await stored()).drafts.phases.captures,f.drafts.phases.captures,'browsing a day does not record it');
+  await page.locator('#capture-phase').click();
+  assert.equal(await page.locator('#capture-phase').isDisabled(),true);
+  await page.reload();await page.locator('#capture-phase').waitFor();
+  const saved=JSON.parse(await stored());
+  assert.deepEqual([...saved.drafts.phases.captures].sort((a,b)=>a-b),[3,4,7,10,17,21,25]);
+  assert.deepEqual(saved.evidence[2],f.evidence[2],'extra observations preserve the first completed lunar record');
+  assert.equal(await page.locator('#capture-phase').isDisabled(),true);
+}
 await mkdir('.cache/series13',{recursive:true});
 const sizes=[[1280,800],[1920,1080],[1024,768],[915,412],[830,515],[375,812]];
 const measurements=[];
 for(const [w,h] of sizes){await page.setViewportSize({width:w,height:h});for(const scene of ['map','s1a','s2b','s3a','s4b','s5b']){const f=completedState(5);f.scene=scene;f.resume=scene;await page.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[SAVE_KEY,f]);await page.reload();await page.waitForTimeout(350);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(overflow,false,`${scene} ${w}x${h}`);measurements.push({scene,w,h,overflow});if(w===1280||w===915)await page.screenshot({path:`.cache/series13/${scene}-${w}x${h}.png`});}}
-assert.deepEqual(errors,[]);await writeFile('.cache/series13/record-safety.json',JSON.stringify({checks:['teacher isolation','reload exit','teacher reset denied','conflict preserved','corrupt source preserved'],measurements,errors},null,2));
+assert.deepEqual(errors,[]);await writeFile('.cache/series13/record-safety.json',JSON.stringify({checks:['teacher isolation','reload exit','teacher reset denied','conflict preserved','corrupt source preserved','moon replay clears picks','extra lunar observations preserve evidence'],measurements,errors},null,2));
 await browser.close();console.log('PASS: teacher isolation, reset guard, conflict/corrupt original protection, 36 scene/viewports, zero page errors');

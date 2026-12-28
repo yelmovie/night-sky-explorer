@@ -12,7 +12,6 @@ const stageIds = [1, 2, 3, 4, 5];
 const predictionDays = [14, 24];
 const legacyBodyIds = ["sun", "sirius", "venus", "jupiter"];
 const legacyPlanetIds = ["mars", "jupiter", "saturn"];
-// 24일째 시작값은 실제 달(약 31%·왼쪽)과 겹치지 않게 60%에서 시작한다(손대지 않은 예상이 그대로 정답이 되지 않게, 2026-12-11).
 const prediction = (side = "right", amount = 35) => ({
   amount, side, original: null, revealed: false, overlay: false, reflection: "",
 });
@@ -237,6 +236,16 @@ function normalizePrediction(raw, side) {
   if (p.original) {
     p.original = Number.isFinite(p.original.amount) && ["left", "right"].includes(p.original.side)
       ? { amount: bounded(p.original.amount, 0, 100, 35), side: p.original.side } : null;
+  }
+  // 비교는 항상 original로 그린다. 예전 모형 조절값은 그대로 보존한다.
+  if (p.original && p.revealed) {
+    p.overlay = true;
+    // 짧은 임시 메모가 완료되지 않은 답을 잠그지 않도록 한다.
+    if (!textReady(p.reflection)) p.reflection = '';
+  } else {
+    p.revealed = false;
+    p.overlay = false;
+    p.reflection = '';
   }
   return p;
 }

@@ -1,5 +1,5 @@
 import { bodies, labBodies, chapters, patternRegions, solarOrder, unnamedPlanets } from './data.js';
-import { freshState, firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
+import { firstReady, stageReady, photoReady, validCaptureDays } from './state.js';
 import { createChoiceLock } from './choice-lock.js';
 import { planetSpots, spotsLeft } from './planet-spots.js';
 import { cloudyDays, isCloudy, discoveryProgress } from './discovery-route.js';
@@ -76,9 +76,6 @@ export function lockOf(state, key) {
 const lookAgain = {
   s1a: { target: '.zoom-compare', text: '두 사진을 눌러 달의 무늬를 다시 견주어 봐요.', still: true },
   s1b: { target: '.comparison-grid', text: '확대 그림을 눌러 두 곳을 다시 견주어 봐요.', still: true },
-  cloud: { target: '#phase-moon', text: '하늘 그림을 눌러 무엇이 보이는지 다시 봐요.', still: true },
-  s2a: { target: '#capture-strip', text: '모은 달 그림을 눌러 처음부터 차례로 다시 봐요.', still: true },
-  s2b: { target: '[data-learning="overlay-phase"]', text: '‘겹쳐서 비교’를 눌러 두 달을 다시 견주어 봐요.' },
   s3b: { target: '[data-learning="solar-note"]', text: '‘조사 자료’를 열어 태양까지 거리를 다시 봐요.' },
   s4a: { target: '[data-shield]', text: '가림판을 다시 움직여 천체가 어떻게 되는지 봐요.' },
   s5a: { target: '#star-view', text: '별을 눌러 어떻게 놓여 있는지 다시 봐요.' },
@@ -86,22 +83,17 @@ const lookAgain = {
 };
 // 다 마친 뒤 복습(evidence), 북극성 찾기, 선택 탐구에는 걸지 않는다.
 const questionKey = (state, round) => state.evidence[+state.scene[1]] || state.scene === 's3b' && round === 1 || state.scene === 's5a' && round === 2 ? ''
-  : state.scene === 's2a' && cloudAsking(state.drafts.phases) ? 'cloud' : lookAgain[state.scene] ? state.scene : '';
+  : lookAgain[state.scene] ? state.scene : '';
 export function questionLock(state, round = 0) {
   const key = questionKey(state, round);
-  return key ? lockOf(state, ['s1b', 's2b', 's5a', 's5b'].includes(key) ? `${key}-${round}` : key) : null; // 묶음이 둘인 활동은 묶음마다 따로
-}
-// 2b: 예상을 한 번이라도 만졌는지. 새로고침하면 만진 표시는 사라지므로 처음 모양과 달라졌는지도 본다.
-export function predictionTouched(state, ui, round) {
-  const [mine, start] = [state, freshState()].map(s => s.drafts.phases.predictions[round ? 24 : 14]);
-  return !!ui.predictionAdjusted?.[round] || mine.amount !== start.amount || mine.side !== start.side;
+  return key ? lockOf(state, ['s1b', 's5a', 's5b'].includes(key) ? `${key}-${round}` : key) : null; // 묶음이 둘인 활동은 묶음마다 따로
 }
 // 활동을 마쳤을 때, 방금 본 것을 한 문장으로 되짚는다.
 // 12-12 T1(조작 화면 80자): 2a·3b·4a는 화면에 남은 그림·이름표와 겹치는 말을 빼고 짧게 둔다.
 const recaps = {
   s1a: '배율을 높이니 같은 달이 더 크게 보였어요.',
   s1b: '달 표면에는 밝은 곳과 어두운 곳, 둥근 구덩이가 있어요.',
-  s2a: '달의 모양은 날마다 달라 보여요.',
+  s2a: '달 모양은 약 한 달마다 되풀이돼요.',
   s2b: '달은 오른쪽부터 차올랐다가 왼쪽만 남았어요.',
   s3a: '행성마다 표면, 구름, 고리의 모습이 달랐어요.',
   s3b: '수성이 가장 가깝고 해왕성이 가장 멀어요.',
@@ -188,12 +180,16 @@ export function getLearningGuide(state, ui) {
   if (state.scene === 's2a') {
     // 흐린 날 질문은 2장을 이미 마친 저장에서도 먼저 안내한다(다음 단추가 열려 있어도).
     const p = d.phases, day = discoveryProgress(p.captures, p.cloudy).next;
+    if (ui.moonMode === 'night' || ui.moonMode === 'light') {
+      const step = ((ui.moonStep || 0) + 1) % 3;
+      return { target: `[data-learning="lab-step-${step}"]`, text: ui.moonMode === 'night' ? '시각을 바꿔 보름달의 자리를 살펴봐요.' : '달을 옮겨 밝게 보이는 쪽을 살펴봐요.' };
+    }
     if (cloudAsking(p)) return { target: '.reflection-choices', text: '관측일지에 어떻게 적을까요?' };
     // 인증서의 「달 다시 관측」: 완료 안내 대신 흐린 날 → 두 날 비교 → 다른 날 살펴보기 차례로 안내한다.
     if (ui.moonAgain) {
       if (isCloudy(p, p.day) && !p.cloudy.includes(p.day)) return { target: '#capture-phase', text: '구름에 가린 날이에요. 관측 못함으로 적어요.' };
       if (day !== undefined) return { target: `[data-learning="seek-day-${day}"]`, text: '날짜를 눌러 그날의 달을 살펴봐요.' };
-      return p.compare.note ? { target: '#phase-day', text: '막대로 다른 날의 달도 살펴보고 담아 봐요.' } : { target: '#phase-compare', text: '날짜가 다른 두 달 그림을 골라 비교해요.' };
+      return p.compare.note ? { target: '.moon-shift:not(:disabled)', text: '화살표로 하루씩 넘겨 보세요.' } : { target: '#phase-compare', text: '날짜가 다른 두 달 그림을 골라 비교해요.' };
     }
   }
   if (state.scene === 's5a' && round === 2) {
@@ -212,9 +208,10 @@ export function getLearningGuide(state, ui) {
     case 's1a': {
       const m = d.moon;
       if (zoomNotePending(state)) return { target: '.reflection-choices', text: '두 사진을 비교하고 맞는 문장을 골라요.' };
-      if (Math.abs(m.x) > 12 || Math.abs(m.y) > 12) return { target: '#scope-drag', text: '달을 손가락으로 끌어 가운데 원에 놓아요.' };
+      if (Math.abs(m.x) > 12 || Math.abs(m.y) > 12) return { target: '#fit-moon', text: '자동 맞춤을 누르거나 달을 가운데로 끌어요.' };
       if (Math.abs(m.focus - 72) > 12) return { target: '#moon-focus', text: '초점 막대로 달을 선명하게 맞춰요.' };
       const sameZoom = m.photos.some((p, index) => index !== round && Math.abs(p.zoom - m.zoom) < .09);
+      if (sameZoom && round === 1) return { target: '#fit-moon', text: '배율 바꾸기를 눌러 달을 다르게 찍어 봐요.' };
       if (!photoReady(m) || sameZoom) return { target: '#moon-zoom', text: '배율 막대를 움직여 크기를 바꿔요.' };
       if (round === 1 && !m.photos[0]) return { target: '[data-learning="round-0"]', text: '‘전체 모습’에서 첫 사진을 담아요.' };
       return { target: '#capture-moon', text: '선명해진 달을 사진으로 남겨요.' };
@@ -225,16 +222,17 @@ export function getLearningGuide(state, ui) {
         : { target: '.reflection-choices', text: '두 확대 그림을 비교하고 맞는 문장을 골라요.' };
     case 's2a': {
       const day = discoveryProgress(d.phases.captures, d.phases.cloudy).next;
-      if (changeNotePending(state)) return { target: '.reflection-choices', text: '여섯 날의 달을 보고 맞는 문장을 골라요.' };
+      if (changeNotePending(state)) return { target: '.reflection-choices', text: '기록을 왼쪽부터 보고 변화를 골라요.' };
       if (isCloudy(d.phases, d.phases.day) && !d.phases.cloudy.includes(d.phases.day)) return { target: '#capture-phase', text: '구름에 가린 날이에요. 관측 못함으로 적어요.' };
-      if (day === undefined) return { target: '#capture-phase', text: '막대로 다른 날도 살펴보고 담아 봐요.' };
+      if (day === undefined) return { target: '.moon-shift:not(:disabled)', text: '화살표로 다른 날도 살펴봐요.' };
       return { target: `[data-learning="seek-day-${day}"]`, text: `${day}일째를 눌러 달을 담아요.` };
     }
-    case 's2b':
-      return d.phases.predictions[round ? 24 : 14].revealed
-        ? { target: '.reflection-choices', text: '두 그림을 비교해 맞는 문장을 골라요.' }
-        : predictionTouched(state, ui, round) ? { target: '[data-learning="reveal-phase"]', text: '예상을 저장하고 관측 자료와 비교해요.' }
-          : { target: '.prediction-adjust', text: `${round ? 24 : 14}일째 달은 어떤 모양일까요? 앞의 기록을 보고 만들어요.` };
+    case 's2b': {
+      const day = round ? 24 : 14, p = d.phases.predictions[day];
+      return p.revealed && p.original
+        ? { target: '.reflection-choices', text: '나란히 보고 관찰한 달의 특징을 골라요.' }
+        : { target: '.moon-options', text: `${day}일째 달을 예상해 그림을 눌러요.` };
+    }
     case 's3a':
       if (!ui.three && !d.planets.records[d.planets.selected] && !ui.revealed?.[d.planets.selected]) return { target: '.planet-fog', text: '구름을 문질러 행성을 드러내요.' };
       if (unnamedPlanets.includes(d.planets.selected)) {

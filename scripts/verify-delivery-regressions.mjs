@@ -59,20 +59,36 @@ try{
     results.push({width,test:'a new place that changes the answer asks again'});
 
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions=freshState().drafts.phases.predictions;});
-    await input(page,'prediction-amount',25);await learn(page,'side-left');await learn(page,'reveal-phase');
-    await learn(page,'pick-size-smaller');assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
-    // 12-26: 틀린 뒤에는 다음 보기가 잠기고, 「겹쳐서 비교」를 다시 보면 열린다.
-    await page.locator('[data-learning="pick-size-bigger"]').click({force:true});assert.equal((await stored(page)).drafts.phases.predictions[14].reflection,'');
-    await learn(page,'overlay-phase');await page.locator('[data-learning="pick-size-bigger"]:not([disabled],[aria-disabled="true"])').waitFor();
-    await learn(page,'pick-size-bigger');await page.waitForTimeout(1700); // 14일째(거의 보름)는 밝은 쪽 방향을 묻지 않는다(2026-11-30)
-    assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true');
-    assert.equal(await page.locator('[data-learning="pick-size-bigger"]').getAttribute('aria-pressed'),'true'); // 2026-12-12: 고른 문장 단추가 결과로 남는다
-    assert.match(await page.locator('#prediction-amount-value').textContent(),/반보다 작아요/); // 2026-12-01: 백분율 대신 쉬운 말
-    await page.screenshot({path:join(output,`phase-comparison-${width}.png`)});
-    await page.locator('#stage-next').click();assert.equal(await page.locator('[data-learning="round-1"]').getAttribute('aria-pressed'),'true');
-    results.push({width,test:'incorrect answer correction, visible result, explicit next'});
+    // 두 그림을 동시에 봐야 한다. 틀린 답을 눌러도 그림이 합쳐지거나 잠기면 안 된다.
+    for(const [round,day,guess,wrong,right] of [[0,14,0,'half','round'],[1,24,1,'right','left']]){
+      assert.equal(await page.locator('[data-learning="round-'+round+'"]').getAttribute('aria-pressed'),'true');
+      const predict=page.locator('[data-learning="guess-'+guess+'"]');
+      const target=await predict.boundingBox();
+      assert.ok(target && target.width>=44 && target.height>=44, 'large touch target');
+      await predict.tap();
+      const prediction=(await stored(page)).drafts.phases.predictions[day];
+      assert.ok(prediction.revealed && prediction.overlay && prediction.original);
+      await learn(page,'pick-shape-'+wrong);
+      assert.equal((await stored(page)).drafts.phases.predictions[day].reflection,'');
+      const chips=page.locator('[data-learning="pick-shape-'+right+'"]');
+      assert.equal(await chips.isEnabled(),true,'retry immediately');
+      const [mine,actual]=await Promise.all(['#prediction-moon','.prediction-evidence'].map(selector=>page.locator(selector+' svg.moon-art').boundingBox()));
+      assert.ok(mine?.width>0 && actual?.width>0 && mine.x+mine.width<=actual.x+1,'predicted and observed moons are side by side');
+      assert.ok(Math.abs(mine.width-actual.width)<2 && Math.abs(mine.height-actual.height)<2,'same visual scale for both moons');
+      await chips.tap();
+      await page.waitForTimeout(1700);
+      assert.equal(await page.locator('[data-learning="round-'+round+'"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await chips.getAttribute('aria-pressed'),'true');
+      const record=(await stored(page)).drafts.phases.predictions[day];
+      assert.deepEqual(record.original,prediction.original);
+      assert.ok(record.reflection.length>=3);
+      await page.screenshot({path:join(output,`phase-comparison-${day}-${width}.png`)});
+      if(!round)await page.locator('#stage-next').click();
+    }
+    results.push({width,test:'tap to predict, side-by-side comparison, immediate retry and explicit next'});
     await seed(page,'s2b',1,s=>{s.drafts.phases.predictions[14].original=null;s.drafts.phases.predictions[14].reflection='이전의 부분 기록';});
     assert.equal(await page.locator('.sentence-chip[aria-pressed="true"]').count(),0,'partial legacy prediction has no fabricated comparison');
+    assert.equal(await page.locator('[data-learning^="guess-"]').count(),3,'missing prediction can be made again');
 
     await seed(page,'s3a',2,s=>{s.drafts.planets.records={};s.drafts.planets.selected='earth';});
     assert.match(await page.locator('.planet-exhibit .model-note').innerText(),/여섯 개/);

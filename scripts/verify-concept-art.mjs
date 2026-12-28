@@ -43,8 +43,8 @@ function fixture(scene) {
   return state;
 }
 
-async function openScene(scene) {
-  await page.evaluate(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key: SAVE_KEY, state: fixture(scene) });
+async function openScene(scene, state = fixture(scene)) {
+  await page.evaluate(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key: SAVE_KEY, state });
   await page.reload();
   await page.locator('main').waitFor();
   // Completing all fixture records opens the final-report dialog. Close it before auditing the underlying scene.
@@ -167,19 +167,34 @@ try {
     }
   }
 
-  // The same lunar texture must stay upright while only the lit mask changes sides. 2b는 실측 달 표면 그림을 쓴다(src/drawing.js lunarNearSide).
-  await page.setViewportSize({ width: 1280, height: 800 }); await openScene('s2b');
-  await page.locator('.prediction-disclosure > summary').click(); // 비교까지 마친 기록에서는 조절 막대가 접혀 있다.
+  // 이전 버전의 임의 밝기로 저장된 예상을 복원한다. 달 표면은 그대로 두고 밝은 부분만 바뀌어야 한다.
+  await page.setViewportSize({ width: 1280, height: 800 });
   for (const side of ['right', 'left']) {
-    await page.locator(`[data-learning="side-${side}"]`).click();
     for (const amount of [0, 25, 50, 75, 100]) {
-      await page.locator('#prediction-amount').evaluate((input, amount) => { input.value = amount; input.dispatchEvent(new Event('input', { bubbles: true })); }, amount);
-      const texture = await page.locator('#prediction-moon svg image').evaluateAll(images => images.map(image => {
-        const transforms = []; for (let node = image; node && node.id !== 'prediction-moon'; node = node.parentElement) transforms.push(node.getAttribute('transform') || '');
-        return { href: image.href.baseVal, transforms };
+      const state = fixture('s2b');
+      // 옛 조절 막대의 마지막 값이 최초 예상과 달라도, 비교 그림에는 처음 고른 모습을 그린다.
+      Object.assign(state.drafts.phases.predictions[14], {
+        original: { amount, side }, amount: 60, side: side === 'right' ? 'left' : 'right',
+      });
+      await openScene('s2b', state);
+      await verifyImages(`moon-${side}-${amount}`);
+      const texture = await page.locator('#prediction-moon svg image, .prediction-evidence svg image').evaluateAll(images => images.map(image => {
+        const transforms = [];
+        for (let node = image; node && node.tagName.toLowerCase() !== 'figure'; node = node.parentElement) transforms.push(node.getAttribute('transform') || '');
+        return { href: image.href.baseVal, transforms, predicted: !!image.closest('#prediction-moon') };
       }));
-      assert.ok(texture.length > 0);
-      for (const image of texture) { assert.ok(image.href.endsWith('/lunar-observation/near-side.webp'), image.href); assert.ok(image.transforms.every(value => !/scale\(\s*-/.test(value)), 'phase switch must not mirror lunar markings'); }
+      assert.ok(texture.some(image => image.predicted) && texture.some(image => !image.predicted), 'both moon textures are present');
+      for (const image of texture) {
+        assert.ok(image.href.endsWith('/lunar-observation/near-side.webp'), image.href);
+        assert.ok(image.transforms.every(value => !/scale\(\s*-/.test(value)), 'phase switch must not mirror lunar markings');
+      }
+      const mask = page.locator('#prediction-moon .moon-art clipPath path');
+      assert.equal((await mask.getAttribute('transform') || '').includes('scale(-1'), side === 'left', 'only the mask is mirrored');
+      const points = (await mask.getAttribute('d')).match(/-?\d+(?:\.\d+)?/g).map(Number);
+      const edges = [];
+      for (let i = 0; i < points.length; i += 2) if (points[i + 1] === 50) edges.push(points[i]);
+      assert.equal(edges.length, 2);
+      assert.ok(Math.abs((edges[0] - edges[1]) / 96 * 100 - amount) < .01, 'the saved prediction sets the lit width');
       phases.push({ side, amount, textureCount: texture.length });
       await shot(`moon-${side}-${amount}`, page.locator('#prediction-moon'));
     }

@@ -45,7 +45,7 @@ test('2a: 몇 번 더 담으면 되는지, 어느 쪽 날이 빠졌는지 지금
   assert.equal(reason([15, 16, 18, 19, 20, 22]), '15일째 앞의 날도 담으면 열려요.');
   s.drafts.phases.captures = [15, 29];
   assert.equal(getLearningGuide(s, { round: 0 }).text, '3일째를 눌러 달을 담아요.', '어느 날을 누를지 제목이 말한다');
-  assert.match(source('moon-stages.js'), /class="flow-progress">담은 달 \$\{Math\.min\(days\.length, 6\)\}\/6</, '담은 수가 기록 띠와 함께 바뀐다');
+  assert.match(source('moon-stages.js'), /나의 달 관찰 기록 .*p\.captures\.length.*6/, '달 사진 수는 구름 기록과 따로 센다');
 });
 
 test('잠긴 단추는 꺼 두지 않고 눌러 볼 수 있다', () => {

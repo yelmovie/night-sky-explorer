@@ -147,59 +147,72 @@ try {
   await complete(1);
   assert.equal(await page.locator('[data-learning="play-time"]').count(), 0);
   pass('No automatic playback can observe on the student\'s behalf');
-  // 2026-12-11: 차례가 아닌 날짜는 모습만 보여 주고 담지 않으며, 날짜 단추가 2.5초 쉰다.
-  await learn('seek-day-17');
-  assert.deepEqual((await stored()).drafts.phases.captures, [], 'An out-of-order day is shown but not recorded');
-  // 2026-12-24: 잠긴 「다음」을 누르면 넘어가지 않고, 몇 번 더 담으면 열리는지 알려 준다.
+  // 기록이 없는 상태에서 다음 단계를 누르면 남은 관찰 횟수를 안내한다.
   await page.locator('#stage-next').click({ force: true });
-  assert.equal(await page.locator('#toast.show').textContent(), '달을 6번 더 담으면 열려요.');
+  assert.match(await page.locator('#toast.show').textContent(), /6/);
   await scene('s2a');
-  assert.equal(await page.locator('[data-learning="seek-day-3"]').isDisabled(), true);
-  await page.locator('[data-learning="seek-day-3"]:not([disabled])').waitFor();
-  for (const day of [3, 7, 10, 17, 21, 25]) {
-    if (day === 17) {
-      // 2026-12-22: 10일째 다음은 흐린 날이다. 달 그림 대신 「관측 못함」으로 적어야 17일째로 간다.
-      await learn('seek-day-13');
+  // 날짜 순서와 관계없이 한 번에 한 장만 기록하며, 같은 날을 다시 눌러도 중복되지 않는다.
+  await learn('seek-day-17');
+  assert.deepEqual((await stored()).drafts.phases.captures, [17]);
+  assert.equal(await page.locator('[data-learning="seek-day-3"]').isEnabled(), true);
+  await learn('seek-day-17');
+  assert.deepEqual((await stored()).drafts.phases.captures, [17]);
+  for (const day of [3, 7, 10, 13, 21, 25]) {
+    const before = (await stored()).drafts.phases.captures;
+    await learn('seek-day-' + day);
+    if (day === 13) {
       assert.equal(await page.locator('#phase-moon.is-cloudy').count(), 1, 'Clouds hide the moon on day 13');
+      await learn('pick-cloud-gone');
+      assert.deepEqual((await stored()).drafts.phases.cloudy, []);
+      assert.equal(await page.locator('[data-learning="pick-cloud-none"]').isEnabled(), true);
       await learn('pick-cloud-none');
       const phases = (await stored()).drafts.phases;
       assert.deepEqual(phases.cloudy, [13]);
-      assert.equal(phases.captures.includes(13), false, 'A cloudy day leaves no moon picture');
+      assert.deepEqual(phases.captures, before, 'A cloudy day leaves no moon picture');
+    } else {
+      const ordered = days => [...days].sort((a, b) => a - b);
+      assert.deepEqual(ordered((await stored()).drafts.phases.captures), ordered([...before, day]), 'One tap records one moon');
     }
-    const before = (await stored()).drafts.phases.captures;
-    await learn('seek-day-' + day);
-    assert.deepEqual((await stored()).drafts.phases.captures, [...before, day], 'One tap on a day records that moon once');
   }
   const phaseCaptures = (await stored()).drafts.phases.captures;
   assert.deepEqual([...phaseCaptures].sort((a, b) => a - b), [3, 7, 10, 17, 21, 25]);
-  // 2026-12-11: 여섯 날을 다 담으면 학생이 달라진 모습을 고른 뒤에 다음 활동이 열린다.
   assert.equal(await page.locator('#stage-next').isDisabled(), true);
   await learn('pick-change-grow');
   assert.equal((await stored()).drafts.phases.changeNote, '', 'a wrong sentence is not recorded');
-  await lookAgain('pick-change-wax-wane', '#capture-strip');
+  assert.equal(await page.locator('[data-learning="pick-change-wax-wane"]').isEnabled(), true);
   await learn('pick-change-wax-wane');
   assert.match((await stored()).drafts.phases.changeNote, /커졌다가 작아졌어요/);
   await learn('seek-day-3');
-  assert.equal(await page.locator('[data-learning="capture-phase"]').isDisabled(), true);
+  assert.equal(await page.locator('#capture-phase').isDisabled(), true);
   assert.deepEqual((await stored()).drafts.phases.captures, phaseCaptures);
   await nextActivity(); await scene('s2b');
   for (const round of [0, 1]) {
-    const day = round ? 24 : 14;
-    assert.equal(await page.locator('[data-learning="reveal-phase"]').isDisabled(), true, 'the prediction is saved only after the model was touched');
-    await setRange('prediction-amount', round ? 40 : 95); await learn(round ? 'side-left' : 'side-right');
-    await learn('reveal-phase');
-    const firstPrediction = (await stored()).drafts.phases.predictions[day].original;
-    assert.equal((await stored()).drafts.phases.predictions[day].overlay, true);
-    await setRange('prediction-amount', round ? 45 : 90);
-    await learn('overlay-phase'); await learn('overlay-phase');
-    assert.deepEqual((await stored()).drafts.phases.predictions[day].original, firstPrediction);
-    if (!round) { await learn('pick-size-bigger'); assert.equal((await stored()).drafts.phases.predictions[day].reflection, ''); await lookAgain('pick-size-similar', '[data-learning="overlay-phase"]'); }
-    // 2026-11-30: 14일째(거의 보름)는 그림에서 밝은 쪽을 가릴 수 없어 방향 문장을 묻지 않는다.
-    await learn('pick-size-similar'); if (round) await learn('pick-side-same-side'); else assert.equal(await page.locator('[data-learning^="pick-side-"]').count(), 0);
-    assert.ok((await stored()).drafts.phases.predictions[day].reflection.length > 3);
-    if (!round) { await page.waitForTimeout(1700); assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'),'true'); assert.equal(await page.locator('[data-learning="pick-size-similar"]').getAttribute('aria-pressed'),'true'); await nextActivity(); await roundOpens(1); }
+    const day = round ? 24 : 14, correct = round ? 'pick-shape-left' : 'pick-shape-round';
+    assert.equal(await page.locator('[data-learning^="guess-"]').count(), 3);
+    assert.equal((await stored()).drafts.phases.predictions[day].original, null);
+    // 일부러 관찰과 다른 모양을 예상한다. 관찰 결과를 맞혀도 내 예상은 보존돼야 한다.
+    await learn(round ? 'guess-1' : 'guess-0');
+    const first = (await stored()).drafts.phases.predictions[day];
+    assert.ok(first.revealed && first.overlay);
+    assert.equal(first.original.side, 'right');
+    assert.equal(Math.round(first.original.amount), round ? 31 : 50);
+    assert.equal(await page.locator('#prediction-moon').isVisible(), true);
+    assert.equal(await page.locator('.prediction-evidence').isVisible(), true);
+    await learn(round ? 'pick-shape-right' : 'pick-shape-half');
+    assert.equal((await stored()).drafts.phases.predictions[day].reflection, '');
+    assert.equal(await page.locator(`[data-learning="${correct}"]`).isEnabled(), true);
+    await learn(correct);
+    const recorded = (await stored()).drafts.phases.predictions[day];
+    assert.ok(recorded.reflection.length >= 3);
+    assert.deepEqual(recorded.original, first.original);
+    assert.equal(await page.locator(`[data-learning="${correct}"]`).getAttribute('aria-pressed'), 'true');
+    if (!round) {
+      await page.waitForTimeout(1700);
+      assert.equal(await page.locator('[data-learning="round-0"]').getAttribute('aria-pressed'), 'true');
+      await nextActivity(); await roundOpens(1);
+    }
   }
-  pass('One tap records each day once; checked sentence choices; comparison preserves the initial prediction');
+  pass('Out-of-order dates, immediate retries and both saved predictions with their observed shapes');
   // 3차(12-22): 2장 기록 완성 전에 달빛 길을 지난다(여기서는 달 카드 길, 3D 길은 verify-moon-path.mjs).
   assert.equal(await page.locator('#stage-next').textContent(), '달빛 길 달리기');
   await page.locator('#stage-next').click();

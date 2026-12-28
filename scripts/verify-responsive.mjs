@@ -33,7 +33,8 @@ for (const scene of scenes) {
       cases.push({ scene, draft, round });
   }
 }
-for (const round of [0, 1]) cases.push({ scene: 's2b', draft: 'filled', round, variant: 'overlay' });
+for (const round of [0, 1]) cases.push({ scene: 's2b', draft: 'empty', round, variant: 'retry-shape' });
+for (const variant of ['night', 'light']) cases.push({ scene: 's2a', draft: 'empty', round: 0, variant });
 for (const scene of ['home', 'map', 'core']) cases.push({ scene, draft: 'filled', round: 0 });
 cases.push({ scene: 'core', draft: 'filled', round: 0, variant: 'connected' });
 cases.push({ scene: 's3a', draft: 'filled', round: 0, variant: 'zoom2x' });
@@ -63,7 +64,7 @@ function fixture(item) {
     // material while leaving B's answer fields and comparison records empty.
     if (item.scene.endsWith('b')) {
       if (stage === 1) state.drafts.moon.photos = observed.moon.photos;
-      if (stage === 2) state.drafts.phases.captures = observed.phases.captures;
+      if (stage === 2) Object.assign(state.drafts.phases, { captures: observed.phases.captures, cloudy: [13], changeNote: '밝은 부분이 커졌다가 작아졌어요.' });
       if (stage === 3) state.drafts.planets.records = observed.planets.records;
       if (stage === 4) Object.assign(state.drafts.classification,{viewed:observed.classification.viewed,lightTrial:observed.classification.lightTrial});
       if (stage === 5) Object.assign(state.drafts.pattern, { observed: observed.pattern.observed, polaris: { pointers: ['Merak', 'Dubhe'], found: true } }); // 2026-11-21 북극성 찾기도 A 활동
@@ -235,7 +236,7 @@ function inspectLayout() {
         }
       }
       const button = element.closest('button');
-      if (!button || button.closest('.prediction-board.is-overlay')) continue;
+      if (!button) continue;
       for (const icon of button.querySelectorAll(':scope > svg,:scope > img,:scope > i')) {
         if (icon.contains(element)) continue;
         const ir = inkRect(icon);
@@ -281,7 +282,16 @@ try {
             if (await tab.getAttribute('aria-pressed') !== 'true') throw Error('Requested activity round did not become active.');
           } else if (item.round) throw Error('Requested round has no matching activity tab.');
           if (item.scene === 's4a' && item.draft === 'filled') await page.locator('.lab-body').first().click();
-          if (item.variant === 'overlay') await page.locator('[data-learning="overlay-phase"]').click();
+          if (item.variant === 'retry-shape') {
+            await page.locator(`[data-learning="guess-${item.round}"]`).click();
+            await page.locator(`[data-learning="pick-shape-${item.round ? 'right' : 'half'}"]`).click();
+            await page.locator('.moon-review').waitFor();
+          }
+          if (item.variant === 'night' || item.variant === 'light') {
+            await page.locator(`[data-learning="lab-mode-${item.variant}"]`).click();
+            await page.locator('[data-learning="lab-step-2"]').click();
+            await page.locator('.moon-lab-note').waitFor();
+          }
           if (item.variant === 'three') { if (!await page.locator('#planet-viewer').count()) await page.locator('[data-learning="toggle-three"]').click(); await page.locator('#planet-viewer canvas').waitFor(); }
           if (item.variant === 'reference') await page.locator('[data-learning="solar-note"]').click();
           // Zoom lives in the 3D view now; open it first so the 2x check still runs.

@@ -1,0 +1,145 @@
+/* Moon lesson. Keep the painted room and reserve a stable dark sky for the diagrams. */
+#app .learning-v2[data-scene^="s2"] {
+  --moon-font: clamp(16px, min(1.85vw, 3.1vh), 23px);
+  --moon-small: clamp(15px, min(1.65vw, 2.65vh), 20px);
+  --moon-gap: clamp(6px, 1.4vh, 16px);
+}
+#app .learning-v2[data-scene^="s2"][data-layout="wide"] .activity-layout {
+  grid-template-columns: minmax(0, 1.52fr) minmax(348px, 1fr);
+  gap: clamp(12px, 1.6vw, 32px);
+}
+#app .learning-v2[data-scene^="s2"] .experiment-zone {
+  display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr);
+  gap: var(--moon-gap); min-height: 0; min-width: 0; align-items: stretch; justify-items: stretch;
+}
+#app .learning-v2[data-scene^="s2"] .toolbox {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--moon-gap);
+  justify-content: center; padding: clamp(10px,1.35vw,22px); background: #0e213be8;
+  border-color: #cfb07599; border-radius: 22px; color: #fff9eb;
+}
+#app .learning-v2[data-scene^="s2"] .toolbox .btn { margin: 0; min-width: 0; min-height: 46px; }
+#app .learning-v2[data-scene^="s2"] :is(.moon-modes, .case-tabs) {
+  display: flex; gap: 6px; justify-content: center; align-items: stretch; padding: 0; margin: 0;
+}
+#app .moon-modes button, #app .moon-shift, #app .moon-options button {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; min-width: 0;
+  color: #fff8e9; background: #1c3857; border: 1px solid #98b4d1aa; font: inherit;
+  font-size: var(--moon-small); font-weight: 700; border-radius: 14px; padding: 6px 14px;
+  cursor: pointer; touch-action: manipulation; line-height: 1.25; word-break: keep-all;
+}
+#app .moon-modes button[aria-pressed="true"], #app .moon-options button:active {
+  background: #ffe098; border-color: #fff3d2; color: #182d48;
+}
+#app .moon-window {
+  min-height: 0; min-width: 0; display: grid; align-self: stretch; justify-self: stretch;
+  background: radial-gradient(ellipse at 52% 36%, #2842678a, #0a1931d4 75%);
+  border: 1px solid #90adcf52; border-radius: 24px; padding: var(--moon-gap);
+  color: #fff9eb; font-size: var(--moon-font); text-align: center;
+  line-height: 1.35; word-break: keep-all; gap: 6px;
+}
+#app .moon-window:has(.moon-lab) { grid-template-rows: minmax(0,1fr); }
+#app :is(.moon-window, .moon-explain, .moon-journal) :is(p,h2), #app h2.moon-prompt {
+  color: inherit; margin: 0; font-size: var(--moon-font); line-height: 1.36; text-wrap: balance;
+}
+#app :is(.moon-window, .moon-explain, .moon-journal) h2, #app h2.moon-prompt {
+  color: #ffe098; font-weight: 800; font-size: calc(var(--moon-font) + 2px); text-align: center;
+}
+#app .moon-observe { grid-template-rows: auto minmax(0,1fr) auto; }
+#app .moon-focus { display: flex; align-items: center; justify-content: center; min-height: 0; }
+#app .moon-focus #phase-moon { flex: 1; min-width: 0; height: 100%; margin: 0; max-height: none; }
+#app .moon-focus #phase-moon .moon-art { height: 100%; width: 100%; margin: auto; filter: drop-shadow(0 0 12px #dee6ff20); }
+#app .moon-shift { height: 52px; width: 52px; padding: 0; border-radius: 50%; }
+#app .moon-shift:disabled { opacity: .26; }
+#app .moon-caption { display: grid; gap: 2px; text-align: center; }
+#app .moon-caption #phase-count { font-size: var(--moon-font); color: #fff8e9; }
+#app .moon-caption > span { color: #b9e6f8; font-size: var(--moon-small); }
+#app :is(.moon-journal,.moon-explain) { display: grid; gap: var(--moon-gap); text-align: center; word-break: keep-all; }
+#app .moon-explain p { font-size: var(--moon-small); color: #f7f4e8; text-align: left; line-height: 1.5; }
+#app .moon-explain b, #app .moon-journal b { color: #93f3de; }
+#app .moon-explain p:first-of-type b { color: #ffe098; }
+#app .moon-journal p { font-size: var(--moon-small); color: #c4def6; }
+#app .moon-journal h2 { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#app .moon-journal .discovery-route { background: none; border: 0; padding: 0; display: block; }
+#app .moon-journal .discovery-stops {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding: 0;
+}
+#app .moon-journal .discovery-stops button {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; min-height: 66px; padding: 6px 2px; margin: 0; background: #244362; color: #f5f8ff;
+  border: 1px solid #83a3c780; border-radius: 14px; cursor: pointer; touch-action: manipulation;
+  font: inherit; font-size: var(--moon-small); line-height: 1.25; white-space: nowrap;
+}
+#app .moon-journal .discovery-stops button.discovered { background: #123a47; border-color: #70d4b4ac; }
+#app .moon-journal .discovery-stops button[aria-pressed="true"] { background: #31537a; border-color: #e7f8fe; }
+#app .moon-journal .discovery-stops button.is-next { border-color: #ffe098; box-shadow: inset 0 0 0 2px #ffe098; }
+#app .moon-journal .discovery-stops button b { font-size: inherit; color: inherit; }
+#app .moon-journal .discovery-stops button > i { position: absolute; right: 4px; top: 1px; font-size: 16px; color: #93f3de; font-style: normal; }
+#app .moon-journal .discovery-stops span {
+  width: min(85%,clamp(34px,8vh,74px)); aspect-ratio: 1; display: grid; place-items: center; height: auto;
+}
+#app .moon-journal .discovery-stops span .moon-art { width: 100%; height: 100%; }
+#app .moon-journal .discovery-stops span .cloud-mark { width: 92%; aspect-ratio: 74/44; }
+#app .moon-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#app .moon-observe .record-strip { margin: 0; padding: 0; }
+#app .moon-observe .record-strip small { display: block; font-size: var(--moon-small); white-space: nowrap; }
+#app .moon-observe .record-strip .moon-art { width: min(100%, 8vh); height: clamp(34px, 8vh, 74px); }
+#app .moon-observe .record-strip small b { display: none; }
+#app .moon-puzzle { grid-template-rows: auto minmax(0,1fr) auto; }
+#app .moon-clues { display: flex; align-items: stretch; justify-content: center; gap: 6px; min-height: 0; }
+#app .moon-clues figure { flex: 1; margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 5px; padding: 8px 0; }
+#app .moon-clues figure > div { display: grid; place-items: center; min-height: 0; }
+#app .moon-clues .moon-art { width: 100%; height: 100%; }
+#app .moon-clues .moon-missing { background: #ffdb7410; color: #ffe098; border: 2px dashed #e8c47b96; border-radius: 18px; }
+#app .moon-missing div { font-size: clamp(40px,9vh,90px); font-weight: 800; }
+#app .moon-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; border-radius: 14px; }
+#app .moon-options button { display: grid; justify-items: center; padding: 8px 4px; gap: 8px; }
+#app .moon-options button span { display: block; width: min(100%,15vh); aspect-ratio: 1; }
+#app .moon-options .moon-art { width: 100%; height: 100%; display: block; }
+#app .moon-review { grid-template-rows: minmax(0,1fr) auto; }
+#app .learning-v2[data-scene="s2b"] .moon-review .prediction-board {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr);
+  gap: 8px; padding: 0; height: 100%; min-height: 0; width: 100%;
+}
+#app .learning-v2[data-scene="s2b"] .moon-review .prediction-card {
+  display: grid; grid-template-rows: auto minmax(0,1fr); grid-template-columns: minmax(0,1fr);
+  grid-area: auto; min-width: 0; min-height: 0; padding: 8px; gap: 6px; margin: 0;
+  background: #0c1b3273; border: 1px solid #81c9cc77; border-radius: 18px; container-type: normal;
+}
+#app .learning-v2[data-scene="s2b"] .moon-review .prediction-evidence { border-color: #ffe098b3; }
+#app .moon-review .prediction-card h3 { margin: 0; font-size: var(--moon-small); line-height: 1.3; text-align: center; }
+#app .learning-v2[data-scene="s2b"] .moon-review .prediction-visual {
+  position: relative; height: 100%; width: 100%; max-width: none; max-height: none; aspect-ratio: auto; min-height: 0;
+}
+#app .moon-review .prediction-visual .moon-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+#app .moon-saved { color: #93f3de; text-align: center; margin: 0; font-size: var(--moon-small); }
+#app .learning-v2[data-scene^="s2"] .toolbox .choice-row legend { font-size: var(--moon-font); line-height: 1.35; padding-bottom: 8px; }
+#app .learning-v2[data-scene^="s2"] .toolbox .sentence-chip { padding: 7px 6px; line-height: 1.3; font-size: var(--moon-small); }
+#app .learning-v2[data-scene^="s2"] .toolbox .inline-feedback { line-height: 1.35; font-size: var(--moon-small); }
+@media (max-height:600px), (orientation:portrait) {
+  #app .learning-v2[data-scene^="s2"] { --moon-font: 17px; --moon-small: 15px; --moon-gap: 6px; }
+  #app .moon-journal .discovery-stops span { width: 36px; }
+  #app .moon-journal .discovery-stops button { min-height: 62px; padding: 3px; gap: 2px; }
+  #app .moon-explain p { line-height: 1.32; }
+  #app .moon-modes button { padding: 5px 8px; }
+  #app .moon-options button span { width: min(100%,72px); }
+  #app .learning-v2[data-scene^="s2"] .toolbox { padding: 8px; }
+}
+#app .learning-v2[data-scene^="s2"][data-layout="portrait"] .activity-layout {
+  display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; gap: 8px;
+}
+#app .learning-v2[data-layout="portrait"] .moon-observe .record-strip { gap: 2px; }
+#app .learning-v2[data-layout="portrait"] .moon-observe .record-strip small { font-size: 12px; }
+#app .learning-v2[data-layout="portrait"] .moon-observe .record-strip .moon-art { width: 100%; height: 32px; }
+#app .learning-v2[data-layout="portrait"] .moon-shift { width: 44px; height: 44px; }
+#app .learning-v2[data-scene="s1a"] .moon-shot-row {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; grid-column: 1/-1;
+}
+#app .learning-v2[data-scene="s1a"] .moon-shot-row .btn { min-width: 0; min-height: 44px; padding: 5px; grid-area: auto; }
+#app .learning-v2[data-scene="s1a"] #fit-moon { color: #ffecb7; }
+#app .learning-v2[data-layout="portrait"][data-scene="s1a"] .photo-grid { grid-column: 1/-1; grid-row: auto; }
+#app .learning-v2[data-layout="portrait"][data-scene="s2a"] .activity-layout { grid-template-rows: minmax(0,1fr) auto; }
+#app .learning-v2[data-scene="s2b"] .sentence-chip.is-right:disabled { opacity: 1; filter: none; }
+#app .learning-v2[data-scene="s2b"] .moon-options button { width: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
+#app .learning-v2[data-scene="s2b"] .moon-clues figure > div { position: relative; }
+#app .moon-clues .moon-art { display: block; position: absolute; inset: 0; }
+#app .learning-v2[data-scene="s2a"] .moon-journal .discovery-stops button.discovered { animation: none; }

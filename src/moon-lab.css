@@ -1,0 +1,101 @@
+.moon-lab {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  text-align: center;
+  color: #fff7e5;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.moon-lab .moon-lab-note {
+  color: inherit;
+  font-size: clamp(16px, 3.45cqw, 21px);
+  text-wrap: balance;
+  line-height: 1.35;
+  padding: 0;
+  margin: clamp(4px, 2.2cqh, 12px) auto;
+}
+.moon-lab-steps, .moon-lab-directions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1.5cqw, 12px);
+}
+.moon-lab .moon-lab-steps > button {
+  min-width: 0;
+  min-height: clamp(44px, 13cqh, 60px);
+  padding: 4px 2px;
+  touch-action: manipulation;
+  font: inherit;
+  font-size: clamp(17px, 3.6cqw, 22px);
+  font-weight: 800;
+  border: 1px solid #8ca6c6;
+  border-radius: 14px;
+  background: #213959;
+  color: #fffaef;
+}
+.moon-lab .moon-lab-steps > button[aria-pressed="true"] {
+  background: #ffe098;
+  color: #1b2d4b;
+  border-color: #fff6d0;
+  box-shadow: inset 0 -3px #e9bf71;
+}
+.moon-lab .moon-lab-steps > button:focus-visible { outline: 3px solid #93f3de; outline-offset: -4px; }
+.moon-lab .moon-lab-steps > button:active { transform: scale(.97); }
+.moon-lab-space, .moon-lab-night {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  border-radius: 14px;
+  font-size: clamp(16px, 3.3cqw, 21px);
+  background: #0b1c37;
+  overflow: hidden;
+}
+.moon-lab-space > b, .moon-lab-night > b {
+  color: #93f3de;
+  padding-top: 4px;
+}
+.moon-lab-space { grid-template-columns: 60% 40%; }
+.moon-lab-space > :nth-child(even) { background: #182e4c; }
+.moon-lab-orbit, .moon-lab-track, .moon-lab .moon-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.moon-lab-seen {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.moon-lab-seen > div {
+  width: min(84cqw, 90cqh);
+  aspect-ratio: 1;
+  background: radial-gradient(circle closest-side, #0a182c 94%, #52687c 96%, transparent 98%);
+}
+.moon-lab-night { grid-template-rows: auto minmax(0, 1fr) auto; }
+.moon-lab-night[data-time="0"] { --moon-lab-horizon: 88% 125%; --moon-lab-glow: #e5a069; }
+.moon-lab-night[data-time="1"] { --moon-lab-horizon: 50% 125%; --moon-lab-glow: #4374af; }
+.moon-lab-night[data-time="2"] { --moon-lab-horizon: 12% 125%; --moon-lab-glow: #efb399; }
+.moon-lab-sky {
+  position: relative;
+  min-height: 0;
+  container-type: size;
+  background:
+    radial-gradient(1.4px 1.4px at 28% 23%, #fff9d6 72%, transparent) 0 0 / 83px 71px,
+    radial-gradient(1px 1px at 77% 74%, #def5ff 78%, transparent) 0 0 / 51px 57px,
+    radial-gradient(ellipse 85% 100% at var(--moon-lab-horizon), var(--moon-lab-glow), transparent),
+    linear-gradient(#0b1c37, #324c79);
+}
+.moon-lab-full {
+  position: absolute;
+  width: min(21cqw, 48cqh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 10px #fff0b775);
+}
+.moon-lab-directions { color: #ccd9ed; background: #101d39; padding-bottom: 3px; }
+.moon-lab-here { color: #ffe098; font-weight: 900; }

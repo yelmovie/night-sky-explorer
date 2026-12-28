@@ -15,7 +15,7 @@ import { esc, icon, moonSVG, observedMoonSVG, starChart, projectedStars, polaris
 import { button, nextLabel, range, celestialImage, planetImage, token, recordBadge } from './ui.js';
 import { conceptArt } from './concept-assets.js';
 import { learningUI } from './learning-ui.js';
-import { moonRecordStrip } from './observation-records.js';
+import { moonRecordStrip, predictionRecord } from './observation-records.js';
 import { loadMapScreen, loadObservationScreen, waitForScreen } from './screen-loaders.js';
 import './screen-loading.css';
 import { createSound } from './sound.js';
@@ -116,7 +116,7 @@ function recordMarkup(number, data) {
   // 인증서 뒤 「달 다시 관측」으로 더 살펴본 날: 처음 완성한 기록(위 띠)은 그대로 두고 아래에 따로 보여 준다.
   const extra = number === 2 ? ['captures', 'cloudy'].map(key => state.drafts.phases[key].filter(day => !(data[key] || []).includes(day))) : [[], []];
   const again = extra.flat().length ? `<p><b>다시 관측한 날</b></p>${moonRecordStrip(...extra)}` : '';
-  if (number === 2) return `${compare ? `<p><b>+1 두 날 비교</b> · ${[...compare.days].sort((first, second) => first - second).join('일째와 ')}일째 · ${esc(compare.note)}</p>` : ''}${moonRecordStrip(data.captures, data.cloudy)}${again}${data.predictions ? [14, 24].map(day => `<p><b>${day}일째 예상 비교</b> · ${esc(data.predictions[day].reflection)}</p>`).join('') : `<p>${esc(data.reflection)}</p>`}`;
+  if (number === 2) return `${compare ? `<p><b>+1 두 날 비교</b> · ${[...compare.days].sort((first, second) => first - second).join('일째와 ')}일째 · ${esc(compare.note)}</p>` : ''}${moonRecordStrip(data.captures, data.cloudy)}${again}${predictionRecord(data)}`;
   if (number === 3) return `<p>${Object.keys(data.records).map(id => planets.find(planet => planet.id === id)?.name).join(' · ')} 조사</p><div class="record-planet-strip" aria-label="태양에서 가까운 순서">${solarOrder.map(id => `<span>${token(id)}</span>`).join('')}</div>`;
   if (number === 4) return `<p>${bodies.filter(body => data.answers[body.id]?.kind === body.kind && data.answers[body.id]?.reason === body.evidence).length}개 천체를 가림판으로 확인해 별과 행성으로 나눴어요.</p><div class="record-light-pair"><figure>${celestialImage('sun','태양 모형')}<figcaption>태양 · 별</figcaption></figure><figure>${planetImage('venus','금성 모형')}<figcaption>금성 · 행성</figcaption></figure></div><p>별은 스스로 빛나요. 달과 행성은 태양빛을 반사해요.</p>${data.lightTrial?.prediction ? `<p><b>가림판 실험</b> · 내 예상: ${data.lightTrial.prediction==='darker'?'어두워짐':'그대로 밝음'}<br>가림: ${data.lightTrial.observations.includes('covered')?'반사광이 사라짐':'미관측'} · 치움: ${data.lightTrial.observations.includes('uncovered')?'반사광이 돌아옴':'미관측'}</p>` : ''}`;
   if (!data.cases) return `<p>${esc(data.reflection)}</p>`;
@@ -247,7 +247,9 @@ function kit() {
   track(state, 'reviews'); persist();
   const count = completedCount(state), bonus = Object.entries(bonusQuests).filter(([id]) => state.bonus[id] === 'done');
   const line = count === 5 ? (state.core.restored ? '연구소가 다시 밝아졌어! 네 기록은 언제든 여기서 다시 볼 수 있어.' : '다섯 기록이 모두 모였어! 중앙 관측 코어로 가져가자.') : '네가 만든 관측 기록을 여기에 보관하고 있어. 기록을 눌러 다시 볼 수 있어.';
-  dialog('연구 키트', `${npcLine('rabbit', line, count === 5 ? 'cheer' : 'write')}${kitMeter(state)}<div class="kit-list">${chapters.map(chapter => { const done = !!state.evidence[chapter.id]; return `<details class="kit-item ${done ? 'is-done' : ''}"><summary><span class="kit-check">${recordBadge(chapter.id, 40)}</span><span class="kit-name">${chapter.record}</span><em>${done ? `<span class="sr-only">완료</span>${icon('check', 18)}` : '기록 전'}</em></summary><div class="kit-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data)}${done ? button('개념영상 보기', 'concept-' + chapter.id) : ''}</div></details>`; }).join('')}</div>${achievementMarkup(state)}${bonus.length ? `<p class="kit-bonus">${icon('spark', 18)} 보너스 보상 · ${bonus.map(([, quest]) => quest.reward).join(' · ')}</p>` : ''}`);
+  dialog('연구 키트', `${npcLine('rabbit', line, count === 5 ? 'cheer' : 'write')}${kitMeter(state)}<div class="kit-list">${chapters.map(chapter => { const done = !!state.evidence[chapter.id];
+    const draft = chapter.id === 2 && !done && (state.drafts.phases.captures.length || state.drafts.phases.cloudy.length) ? state.drafts.phases : null;
+    return `<details class="kit-item ${done ? 'is-done' : ''}"><summary><span class="kit-check">${recordBadge(chapter.id, 40)}</span><span class="kit-name">${chapter.record}</span><em>${done ? `<span class="sr-only">완료</span>${icon('check', 18)}` : draft ? '기록 중' : '기록 전'}</em></summary><div class="kit-record">${recordMarkup(chapter.id, state.evidence[chapter.id]?.data || draft)}${done ? button('개념영상 보기', 'concept-' + chapter.id) : ''}</div></details>`; }).join('')}</div>${achievementMarkup(state)}${bonus.length ? `<p class="kit-bonus">${icon('spark', 18)} 보너스 보상 · ${bonus.map(([, quest]) => quest.reward).join(' · ')}</p>` : ''}`);
 }
 const paragraphs = values => values.map(value => `<p>${esc(value)}</p>`).join('');
 function settings(openLibrary = false) {
@@ -360,7 +362,7 @@ function go(scene, { fromHistory = false } = {}) {
   // 브라우저 뒤로 가기가 앱 안 앞 화면으로 가도록 화면을 옮길 때마다 기록에 쌓는다(뒤로 가기로 온 이동은 쌓지 않는다).
   if (!fromHistory && scene !== state.scene) history.pushState({ ...history.state, starlightScene: scene }, '');
   if (scene !== 's2a') learningUI.moonAgain = false;
-  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.enteredS1a = false; learningUI.sortPick = null; learningUI.sortTest = null; learningUI.sortFeedback = null; learningUI.sortStreak = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.overlayVisible = false; learningUI.predictionAdjusted = {}; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
+  if (scene !== state.scene) { screenFailure = null; dismissNotice(); learningUI.misses = {}; learningUI.polarisFirst = null; if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;} learningUI.round = 0; learningUI.enteredS1a = false; learningUI.sortPick = null; learningUI.sortTest = null; learningUI.sortFeedback = null; learningUI.sortStreak = 0; learningUI.body = 0; learningUI.selectedStar = null; learningUI.moonMode = 'days'; learningUI.moonStep = 0; learningUI.moonResume = null; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null; hintLevel = 0; }
   state.scene = scene;
   if (/^s[1-5][ab]$/.test(scene)) {
     startActivity(state, scene);
@@ -420,7 +422,7 @@ function action(name) {
     const next = getStageAction(state, learningUI.round);
     if (!next || next.disabled || next.action !== name || next.round === undefined) return;
     if(learningUI.playback){learningUI.playback.playing=false;learningUI.playback.step=0;learningUI.playback.finished=false;}
-    learningUI.round = next.round; learningUI.body = 0; learningUI.selectedStar = null; learningUI.piece = null; learningUI.overlayVisible = false; learningUI.inspectedBody = null; learningUI.pendingAdvance = null;
+    learningUI.round = next.round; learningUI.body = 0; learningUI.selectedStar = null; learningUI.piece = null; learningUI.inspectedBody = null; learningUI.pendingAdvance = null;
     render(); window.scrollTo(0, 0); $('#screen-title')?.focus({ preventScroll: true }); return;
   }
   if (name.startsWith('continue-stage-')) {

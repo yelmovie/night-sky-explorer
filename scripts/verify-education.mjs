@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { completedState } from './shot-fixture.mjs';
-import { SAVE_KEY } from '../src/state.js';
+import { freshState, SAVE_KEY } from '../src/state.js';
 import { pageConcepts } from '../src/curriculum.js';
 import { solarOrder } from '../src/data.js';
 
@@ -34,14 +34,37 @@ try {
     assert.equal(await page.locator('.is-next').count(), 1);
   }
   checks.push('10 pages retain their standard, show one current target, and avoid showing the concept as the answer');
-  await seed('s2a', state => { state.drafts.phases.captures = []; });
+  await seed('s2a', state => { state.drafts.phases = freshState().drafts.phases; });
   // One tap on a date observes and records that day's Moon.
   await learn('seek-day-3');
   assert.deepEqual((await stored()).drafts.phases.captures, [3]);
   assert.equal(await page.locator('[data-learning="seek-day-7"].is-next').count(), 1);
-  assert.match(await page.locator('#screen-title').textContent(), /7일째를 눌러/);
+  assert.match(await page.locator('#screen-title').textContent(), /7일째/);
   assert.equal(await page.locator('#phase-moon image').getAttribute('href'), '/assets/generated/lunar-observation/near-side.webp');
+  assert.match(await page.locator('.moon-caption').innerText(), /한반도.*서쪽/s);
   checks.push('Tapping a date records it, then next-date guidance and the Moon art agree');
+  const firstRecord = (await stored()).drafts.phases;
+  await learn('lab-mode-night');
+  const sky = [];
+  for (const [step, direction] of ['동쪽', '남쪽', '서쪽'].entries()) {
+    await learn('lab-step-' + step);
+    assert.equal(await page.locator('.moon-lab-here').innerText(), direction);
+    const moon = page.locator('.moon-lab-full');
+    const place = await moon.boundingBox();
+    sky.push({ x: place.x + place.width / 2, y: place.y + place.height / 2, shape: await moon.locator('.moon-art').getAttribute('aria-label') });
+  }
+  assert.ok(sky[0].x < sky[1].x && sky[1].x < sky[2].x && sky[1].y < Math.min(sky[0].y, sky[2].y));
+  assert.ok(sky[0].shape && sky.every(m => m.shape === sky[0].shape), 'same full moon across the night');
+  await learn('lab-mode-light');
+  for (const [step, [seen, cause]] of [[/상현달.*오른쪽/, /반사/], [/보름달.*둥글/, /월식/], [/하현달.*왼쪽/, /달의 밤/]].entries()) {
+    await learn('lab-step-' + step);
+    assert.match(await page.locator('.moon-lab-seen').getAttribute('aria-label'), seen);
+    assert.match(await page.locator('.moon-lab-note').innerText(), cause);
+  }
+  await page.locator('#moon-return').click();
+  assert.deepEqual((await stored()).drafts.phases, firstRecord, 'exploring time and sunlight never fills in a record');
+  assert.equal(await page.locator('[data-learning="seek-day-3"].discovered').count(), 1);
+  checks.push('The same full moon crosses the Korean sky, the lit side depends on orbital position, and records stay intact');
   await seed('s4a', state => { state.drafts.classification.viewed = []; });
   // 2026-12-01: 4a는 카드 읽기 대신 가림판 예상 → 실험으로 시작한다. 지금 할 곳 하나만 빛난다.
   assert.equal(await page.locator('.is-next').count(), 1);

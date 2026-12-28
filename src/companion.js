@@ -15,6 +15,7 @@ export function nextTask(state) {
   const scene = state.scene, drafts = state.drafts;
   if (!/^s[1-5][ab]$/.test(scene)) return '지도에서 빛나는 다음 시설로 함께 가요.';
   const number = +scene[1], part = scene.at(-1);
+  if (scene === 's2a' && ['night', 'light'].includes(learningUI.moonMode)) return getLearningGuide(state, learningUI).text;
   if (scene === 's2b' && stageReady(state, 2) && state.bonus?.path !== 'done' && !state.evidence[2]) return '날짜에 맞는 달을 들고, 달빛 길의 문을 차례로 열어요.';
   // 틀려서 잠겼거나 문장 고르기가 남아 「다음」이 닫혀 있으면 화면 제목 줄과 같은 말을 한다(12-26).
   const { round } = learningUI;
@@ -40,6 +41,12 @@ export function nextTask(state) {
 
 export function hints(state) {
   const common = nextTask(state);
+  if (state.scene === 's2a' && learningUI.moonMode === 'night') return [common,
+    '저녁과 새벽을 번갈아 눌러요. 보름달이 어느 쪽에 보이나요?',
+    '하룻밤 동안 달의 자리는 바뀌어도 모양은 거의 같아요. 날짜별 달로 돌아가 여러 날을 비교해 봐요.'];
+  if (state.scene === 's2a' && learningUI.moonMode === 'light') return [common,
+    '노란 화살표를 따라가 보세요. 달에서 태양을 향한 쪽이 밝아요.',
+    '상현달과 하현달을 번갈아 눌러요. 지구에서 보면 어느 쪽이 밝은지 살펴봐요.'];
   const details = {
     s1a: ['망원경 속 달을 손가락으로 끌어 가운데 원에 놓아요. 그다음 배율과 초점을 맞춰요.', '달이 가운데 원에 들어오면 배율과 초점을 맞춰요. 사진 둘은 배율이 달라야 해요.'],
     s1b: ['밝은 곳과 어두운 곳을 하나씩 골라요.', '확대된 두 그림을 비교하고 자료와 맞는 문장을 골라요. 두 번째 카드도 완성해요.'],

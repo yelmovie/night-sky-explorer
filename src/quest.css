@@ -375,3 +375,9 @@ dialog.movie-dialog { width: 100vw; height: 100dvh; max-width: none; max-height:
   .cert-v2 .cert-stats dt { color: var(--quest-mint) !important; }
   .cert-v2 .cert-stats dd { color: #fff6de !important; }
 }
+
+/* 달 기록은 지도에서 연구 키트를 먼저 열어도 같은 크기로 보인다. */
+#app .moon-diary { display: grid; justify-items: center; background: #122941; border: 1px solid #86a8c3; border-radius: 14px; color: #fff8e8; padding: 10px; margin-block: 10px; }
+#app .moon-diary > div { display: flex; justify-content: center; gap: 18px; }
+#app .moon-diary :is(figure,h4,p) { margin: 4px; text-align: center; color: inherit; }
+#app .moon-diary .moon-art { width: clamp(58px,10vh,100px); height: clamp(58px,10vh,100px); }

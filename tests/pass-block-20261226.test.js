@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { labBodies, patternRegions, bodies } from '../src/data.js';
 import { freshState, restore } from '../src/state.js';
-import { getLearningGuide, getStageAction, lockOf, questionLock, entryScene, predictionTouched } from '../src/progression.js';
+import { getLearningGuide, getStageAction, lockOf, questionLock, entryScene } from '../src/progression.js';
 import { phaseChoices, patternChoices, composeReflection, zoomChoices, moonSurfaceChoices, numberSpots, cloudChoices, phaseChangeChoices, lightChoices, shapeChoices, keepRight, offPicture } from '../src/reflection-chips.js';
 import { coreClaims, claimHint, claimMarkup } from '../src/core-claims.js';
 import { nextTask, hints } from '../src/companion.js';
@@ -24,10 +24,6 @@ const questions = {
   '1장 배율 문장': [at('s1a', d => { d.moon.photos = photos; }), 1, '.zoom-compare', zoomChoices()],
   '1장 비교 하나': [at('s1b', d => { d.moon.comparisons[0].spots = spots; }), 0, '.comparison-grid', moonSurfaceChoices(spots)],
   '1장 비교 둘': [at('s1b', d => { d.moon.comparisons[1].spots = spots; }), 1, '.comparison-grid', moonSurfaceChoices(spots)],
-  '2장 흐린 날': [at('s2a', d => { d.phases.captures = [3, 7, 10]; d.phases.day = 13; }), 0, '#phase-moon', cloudChoices()],
-  '2장 달라진 모습': [at('s2a', d => { sixDays(d); d.phases.day = 25; }), 0, '#capture-strip', phaseChangeChoices()],
-  '2장 14일째': [at('s2b', d => { sixDays(d); Object.assign(d.phases.predictions[14], { original: { amount: 50, side: 'right' }, revealed: true, overlay: true }); }), 0, '[data-learning="overlay-phase"]', phaseChoices(14, { amount: 50, side: 'right' })],
-  '2장 24일째': [at('s2b', d => { sixDays(d); Object.assign(d.phases.predictions[24], { original: { amount: 50, side: 'left' }, revealed: true, overlay: true }); }), 1, '[data-learning="overlay-phase"]', phaseChoices(24, { amount: 50, side: 'left' })],
   '3장 태양계 만들기': [at('s3b', () => {}), 0, '[data-learning="solar-note"]', []],
   '4장 빛 문장': [at('s4a', trial), 0, '[data-shield]', lightChoices()],
   '5장 위쪽 모양': [at('s5a', d => { d.pattern.observed = [...patternRegions.cassiopeia.stars]; }), 0, '#star-view', shapeChoices('cassiopeia')],
@@ -118,16 +114,16 @@ test('4장 나누기: 방금 틀린 천체는 가림판 자리에 다시 놓아�
   assert.match(getLearningGuide(s, { round: 0, sortPick: mystery }).text, /처음 보는 빛/);
 });
 
-test('2장 달 모양 예상: 막대나 밝은 쪽을 한 번 만진 뒤에 저장한다. 새로고침해도 고친 예상은 만진 것이다', () => {
-  const s = at('s2b', sixDays);
-  for (const round of [0, 1]) {
-    assert.equal(predictionTouched(s, {}, round), false);
-    assert.equal(getLearningGuide(s, { round }).target, '.prediction-adjust');
-    assert.equal(predictionTouched(s, { predictionAdjusted: { [round]: true } }, round), true, '처음 모양 그대로가 내 예상이면 한 번 누르기만 해도 된다');
-    const again = at('s2b', sixDays), mine = again.drafts.phases.predictions[round ? 24 : 14];
-    mine.amount += 5;
-    assert.equal(predictionTouched(again, {}, round), true);
-    assert.equal(getLearningGuide(again, { round }).target, '[data-learning="reveal-phase"]');
+test('2장 달 관찰은 오답 뒤 잠금 없이 그림과 힌트를 보고 다시 고른다', () => {
+  for (const scene of ['s2a','s2b']) {
+    const s = at(scene, sixDays);
+    for (const round of [0, 1]) {
+      assert.equal(questionLock(s, round), null);
+      if (scene === 's2b') assert.equal(getLearningGuide(s, { round }).target, '.moon-options');
+    }
+    s.drafts.phases.day = 13;
+    s.drafts.phases.cloudy = [];
+    assert.equal(questionLock(s, 0), null);
   }
 });
 
