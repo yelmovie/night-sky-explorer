@@ -125,7 +125,7 @@ export function mountConcept(host, number, { reduced = false, sound, onClose, au
     }
   }
   const timer = setTimeout(() => { if (video.readyState < 1) fallback(); }, 7000);
-  video.addEventListener('loadedmetadata', () => { clearTimeout(timer); if (!reduced) start(); }, { once: true });
+  video.addEventListener('loadedmetadata', () => { clearTimeout(timer); start(); }, { once: true });
   video.addEventListener('timeupdate', caption);
   video.addEventListener('play', () => {
     if (releasing) { releasing = false; return; }

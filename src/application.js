@@ -241,7 +241,9 @@ function showConcept(number, back = null, returnLabel = '탐구로 돌아가기'
   dialog(concepts[number].title, '<div id="concept-host"></div>', () => {
     modalCleanup = mountConcept($('#concept-host'), number, { reduced: reduced(), sound, audible: !state.settings.muted && state.settings.sfx, volume: (state.settings.sfxVolume ?? 100) / 100, narration });
     $('#dialog').classList.add('concept-dialog');
-  }, button(returnLabel, 'close-modal', 'primary'), back);
+    const video=$('#concept-host video');
+    if(returnLabel==='건너뛰기')video?.addEventListener('ended',()=>{if(video.isConnected)closeModal();},{once:true});
+  }, button('건너뛰기', 'close-modal', 'primary'), back);
 }
 function kit() {
   track(state, 'reviews'); persist();
@@ -436,7 +438,7 @@ function action(name) {
     const solo = replaySolo(state, number); endReplay(solo); go('map');
     return dialog(solo ? '다시 도전 별을 얻었어요!' : '다시 도전 완료!', `<p>${solo ? `${chapters[number - 1].place}에서 도움 없이 해냈어요. 연구 키트의 「나의 성취 기록」에 별이 생겼어요.` : '이번에는 도움을 받았어요. 다음에는 도움 없이 도전해 봐요.'}</p><p>처음 남긴 관측 기록과 보상은 그대로예요.</p>`, null, button('탐구 지도로', 'close-modal', 'primary'));
   }
-  if (name === 'complete') { const number = +state.scene[1], fresh = !state.evidence[number]; if (!completeStage(state, number)) return notify('루미의 안내를 보고 남은 기록을 완성해 주세요.'); if(fresh&&!studentSnapshot)pendingRestoration.push(number); persist(); return reward(number); }
+  if (name === 'complete') { const number = +state.scene[1], fresh = !state.evidence[number]; if (!completeStage(state, number)) return notify('루미의 안내를 보고 남은 기록을 완성해 주세요.'); if(fresh&&!studentSnapshot)pendingRestoration.push(number); persist(); return showConcept(number, () => reward(number), '건너뛰기'); }
   if (name.startsWith('reward-video-')) { const number = +name.split('-').at(-1); return showConcept(number, () => { reward(number); narration.stop(); }, '완료 화면으로'); } // 영상에서 돌아오면 이미 들은 보상 대사를 또 틀지 않는다(「다시 듣기」는 남는다)
   if (name.startsWith('library-')) return showConcept(+name.split('-')[1], () => settings(true), '영상 목록으로');
   if (name.startsWith('concept-')) return showConcept(+name.split('-')[1], state.scene === 'results' ? null : kit, state.scene === 'results' ? '내 연구 결과로' : '연구 키트로');
